@@ -22,7 +22,7 @@ function DiscoverPage() {
         </div>
 
         <div style={{ marginTop: '20px', width: '350px' }}>
-          <Input placeholder="전주시 덕진구" />
+          <Input placeholder="내장산국립공원" />
         </div>
 
         <div style={{ marginTop: '20px', width: '350px' }}>
