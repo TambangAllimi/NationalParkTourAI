@@ -1,0 +1,106 @@
+:root {
+  /* =========================
+     Colors
+  ========================= */
+
+  --color-primary: #2D5A27;
+  --color-on-primary: #FFFFFF;
+
+  --color-background: #F5F2EC;
+  --color-surface: #FFFFFF;
+
+  --color-text-primary: #1C2B1A;
+  --color-text-secondary: #4A5548;
+  --color-text-support: #5A7A52;
+
+  --color-border-soft: #C5D5B5;
+  --color-selected-bg: #EBF2E6;
+
+  --color-tab-inactive: #9AAE94;
+
+  --color-badge-bg: #F8F4ED;
+  --color-badge-text: #18372A;
+
+  --color-divider-header: #D4DECE;
+  --color-divider-tabbar: #E0E8D8;
+
+
+  /* =========================
+     Typography
+  ========================= */
+
+  --font-family-base: 'Inter', sans-serif;
+
+  --font-size-badge: 10px;
+  --font-size-caption: 13px;
+  --font-size-body: 14px;
+  --font-size-button: 15px;
+  --font-size-header: 17px;
+
+  --font-weight-regular: 400;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+
+  /* =========================
+     Button
+  ========================= */
+
+  --button-height: 50px;
+  --button-radius: 8px;
+
+
+  /* =========================
+     Input
+  ========================= */
+
+  --input-height: 46px;
+  --input-radius: 8px;
+  --input-padding-x: 14px;
+
+
+  /* =========================
+     Chip
+  ========================= */
+
+  --chip-height: 30px;
+  --chip-radius: 999px;
+  --chip-padding-x: 14px;
+  --chip-padding-y: 7px;
+
+
+  /* =========================
+     Card
+  ========================= */
+
+  --card-radius: 10px;
+  --card-padding: 14px;
+  --card-gap: 6px;
+
+
+  /* =========================
+     Badge
+  ========================= */
+
+  --badge-height: 26px;
+  --badge-radius: 999px;
+  --badge-padding-x: 11px;
+  --badge-padding-y: 7px;
+
+
+  /* =========================
+     Header
+  ========================= */
+
+  --header-height: 60px;
+  --header-padding-x: 20px;
+
+
+  /* =========================
+     Tab Bar
+  ========================= */
+
+  --tabbar-height: 72px;
+  --tab-icon-size: 22px;
+  --tab-item-gap: 4px;
+}

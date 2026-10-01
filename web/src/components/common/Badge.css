@@ -1,0 +1,19 @@
+.common-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: var(--badge-height);
+  padding: var(--badge-padding-y) var(--badge-padding-x);
+
+  background-color: var(--color-badge-bg);
+  color: var(--color-badge-text);
+
+  border-radius: var(--badge-radius);
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-badge);
+  font-weight: var(--font-weight-semibold);
+
+  box-sizing: border-box;
+}
