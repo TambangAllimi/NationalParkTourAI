@@ -1,0 +1,49 @@
+package com.npjourney.record.entity;
+
+import com.npjourney.common.entity.BaseTimeEntity;
+import com.npjourney.journey.entity.Journey;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+/** AI 여행기와 사용자 평가. 소유: record 패키지 담당(③). journey_id UNIQUE 로 Journey 당 1건. */
+@Entity
+@Table(name = "travel_story")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class TravelStory extends BaseTimeEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "story_id")
+    private Long storyId;
+
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "journey_id", nullable = false, unique = true)
+    private Journey journey;
+
+    @Column(name = "content", nullable = false)
+    private String content;
+
+    @Column(name = "rating")
+    private Short rating;
+
+    @Column(name = "reuse_intent")
+    private Boolean reuseIntent;
+
+    public static TravelStory create(Journey journey, String content) {
+        TravelStory story = new TravelStory();
+        story.journey = journey;
+        story.content = content;
+        return story;
+    }
+}

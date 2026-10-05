@@ -1,0 +1,155 @@
+package com.npjourney.journey.entity;
+
+import com.npjourney.common.embeddable.GeoPoint;
+import com.npjourney.common.entity.BaseTimeEntity;
+import com.npjourney.common.enums.DurationType;
+import com.npjourney.common.enums.JourneyStatus;
+import com.npjourney.common.enums.ParkName;
+import com.npjourney.common.enums.ReasonStatus;
+import com.npjourney.common.enums.TransportType;
+import com.npjourney.common.exception.BusinessException;
+import com.npjourney.common.exception.ErrorCode;
+import com.npjourney.session.entity.SessionCondition;
+import com.npjourney.user.entity.AppUser;
+import jakarta.persistence.AttributeOverride;
+import jakarta.persistence.AttributeOverrides;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+/**
+ * 확정된 여행 일정의 헤더. URL 에 노출되므로 UUID 를 쓰고 items 의 생명주기를 소유한다.
+ * 출발·귀가 구간은 journey_item 이 아니라 이 헤더에 둔다.
+ * 재계획·편집 등 나머지 도메인 메서드는 journey 슬라이스가 추가한다.
+ */
+@Entity
+@Table(name = "journey")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Journey extends BaseTimeEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "journey_id")
+    private UUID journeyId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private AppUser user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "session_id")
+    private SessionCondition session;
+
+    @Column(name = "region", nullable = false)
+    private ParkName region;
+
+    @Column(name = "title")
+    private String title;
+
+    @Column(name = "status", nullable = false)
+    private JourneyStatus status = JourneyStatus.PLANNING;
+
+    @Column(name = "duration_type")
+    private DurationType durationType;
+
+    @Column(name = "transport")
+    private TransportType transport;
+
+    @Column(name = "start_date")
+    private LocalDate startDate;
+
+    @Column(name = "origin_name")
+    private String originName;
+
+    @Embedded
+    @AttributeOverrides({
+            @AttributeOverride(name = "lat", column = @Column(name = "origin_lat")),
+            @AttributeOverride(name = "lng", column = @Column(name = "origin_lng"))
+    })
+    private GeoPoint origin;
+
+    @Column(name = "departure_time")
+    private OffsetDateTime departureTime;
+
+    @Column(name = "origin_travel_min")
+    private Integer originTravelMin;
+
+    @Column(name = "origin_travel_estimated", nullable = false)
+    private boolean originTravelEstimated;
+
+    @Column(name = "return_travel_min")
+    private Integer returnTravelMin;
+
+    @Column(name = "return_travel_estimated", nullable = false)
+    private boolean returnTravelEstimated;
+
+    @Column(name = "memo")
+    private String memo;
+
+    @Column(name = "reason_status", nullable = false)
+    private ReasonStatus reasonStatus = ReasonStatus.DONE;
+
+    @OneToMany(mappedBy = "journey", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("seqNo")
+    private List<JourneyItem> items = new ArrayList<>();
+
+    private Journey(AppUser user, SessionCondition session, ParkName region, String title,
+                    DurationType durationType, TransportType transport, LocalDate startDate) {
+        this.user = user;
+        this.session = session;
+        this.region = region;
+        this.title = title;
+        this.durationType = durationType;
+        this.transport = transport;
+        this.startDate = startDate;
+    }
+
+    public static Journey create(AppUser user, SessionCondition session, ParkName region, String title,
+                                 DurationType durationType, TransportType transport, LocalDate startDate) {
+        return new Journey(user, session, region, title, durationType, transport, startDate);
+    }
+
+    public void addItem(JourneyItem item) {
+        item.attachTo(this);
+        this.items.add(item);
+    }
+
+    /** 계획중 → 진행중 → 종료 순서만 허용한다. */
+    public void changeStatus(JourneyStatus next) {
+        if (!status.canChangeTo(next)) {
+            throw new BusinessException(ErrorCode.INVALID_STATUS_TRANSITION);
+        }
+        this.status = next;
+    }
+
+    public void rename(String title) {
+        this.title = title;
+    }
+
+    public void updateMemo(String memo) {
+        this.memo = memo;
+    }
+
+    public void markReasonStatus(ReasonStatus reasonStatus) {
+        this.reasonStatus = reasonStatus;
+    }
+}

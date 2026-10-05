@@ -1,0 +1,107 @@
+package com.npjourney.session.entity;
+
+import com.npjourney.common.embeddable.GeoPoint;
+import com.npjourney.common.entity.BaseCreatedEntity;
+import com.npjourney.common.enums.DurationType;
+import com.npjourney.common.enums.ParkName;
+import com.npjourney.common.enums.RestLevel;
+import com.npjourney.common.enums.TransportType;
+import com.npjourney.common.enums.WalkLevel;
+import com.npjourney.theme.entity.ThemeCard;
+import com.npjourney.user.entity.AppUser;
+import jakarta.persistence.AttributeOverride;
+import jakarta.persistence.AttributeOverrides;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+/**
+ * 이번 여행에서만 적용되는 조건(F01). 게스트 진입 단계를 고려해 대부분 NULL 을 허용한다.
+ * v6: 예산·숙박 입력 컬럼은 없다. 폼 반영·병합 메서드는 session 슬라이스가 추가한다.
+ */
+@Entity
+@Table(name = "session_condition")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class SessionCondition extends BaseCreatedEntity {
+
+    @Id
+    @Column(name = "session_id")
+    private String sessionId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private AppUser user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "theme_id")
+    private ThemeCard theme;
+
+    @Column(name = "region")
+    private ParkName region;
+
+    @Column(name = "purpose")
+    private String purpose;
+
+    @Column(name = "companion")
+    private String companion;
+
+    @Column(name = "food_pref")
+    private String foodPref;
+
+    @Column(name = "date")
+    private LocalDate date;
+
+    @Column(name = "duration_type")
+    private DurationType durationType;
+
+    @Column(name = "departure_point")
+    private String departurePoint;
+
+    @Embedded
+    @AttributeOverrides({
+            @AttributeOverride(name = "lat", column = @Column(name = "departure_lat")),
+            @AttributeOverride(name = "lng", column = @Column(name = "departure_lng"))
+    })
+    private GeoPoint departure;
+
+    @Column(name = "available_time_start")
+    private LocalTime availableTimeStart;
+
+    @Column(name = "available_time_end")
+    private LocalTime availableTimeEnd;
+
+    @Column(name = "transport")
+    private TransportType transport;
+
+    @Column(name = "max_walk_level")
+    private WalkLevel maxWalkLevel;
+
+    @Column(name = "travel_style")
+    private String travelStyle;
+
+    @Column(name = "rest_level")
+    private RestLevel restLevel;
+
+    @Column(name = "refine_text")
+    private String refineText;
+
+    private SessionCondition(String sessionId, AppUser user) {
+        this.sessionId = sessionId;
+        this.user = user;
+    }
+
+    public static SessionCondition create(String sessionId, AppUser user) {
+        return new SessionCondition(sessionId, user);
+    }
+}
