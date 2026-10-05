@@ -96,7 +96,7 @@
 - [ ] `server/` Gradle 프로젝트(Web, Validation, Data JPA, Security, PostgreSQL, Flyway, Lombok, Testcontainers, jjwt 등)
 - [ ] 패키지 뼈대: `common/ auth/ user/ session/ journey/ pipeline/{engine,orchestration,llm,search,client}/ place/ theme/ record/`
 - [ ] `application.yml`(공통), `application-local.example.yml`(DB·JWT secret 자리), `application-local.yml`은 gitignore
-- [ ] `server/docker-compose.yml`: PostgreSQL 16(포트·볼륨·초기 DB `npjourney`)
+- [ ] 저장소 루트 `docker-compose.yml` + `.env.example`: PostgreSQL 16(포트·볼륨·초기 DB `npjourney`), 비밀번호 기본값 없음
 - [ ] Flyway `V1__init_schema_v6.sql`, `spring.jpa.hibernate.ddl-auto=validate` → 검증: 빈 DB에 마이그레이션 성공, 앱 기동
 - [ ] 첫 PR(`server-init`) 머지
 

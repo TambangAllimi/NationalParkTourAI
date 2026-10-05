@@ -81,7 +81,7 @@ metadata:
 
 ### S0 FOUNDATION (기능 파이프라인 이전, 1회)
 
-TDD 대상이 아닌 기반 작업이다. 오케스트레이터(또는 Implementation)가 순차로 수행하고 DevOps가 `server/docker-compose.yml`을 만든다.
+TDD 대상이 아닌 기반 작업이다. 오케스트레이터(또는 Implementation)가 순차로 수행하고 DevOps가 저장소 루트의 `docker-compose.yml`과 `.env.example`을 만든다.
 
 - 대상: Gradle 래퍼·`build.gradle`(JDK 21), `application.yml`·`application-local.example.yml`, Flyway `V1__init_schema_v6.sql`, `common/` 전체(ErrorCode는 예상 코드를 미리 모두 등록), 엔티티와 기본 Repository, `CurrentUser` 인터페이스
 - 게이트: `contextLoads` + Flyway migrate + Testcontainers 매핑 테스트 GREEN
@@ -155,7 +155,7 @@ Required reading: {아래 매트릭스의 필수 참조 문서}"
 | Implementation A | `{d}/{controller,service,dto}/**`, `pipeline/engine/**`, `pipeline/orchestration/**`, 포트 인터페이스 | 엔티티, `src/test/**` | `rules/code-style.md`, `skills/backend-patterns/SKILL.md` |
 | Implementation B | `{d}/{entity,repository}/**`, `db/migration/V{슬라이스 번호대}__*`, 포트 어댑터·Fake | 컨트롤러, 서비스, 엔진, `src/test/**` | `rules/code-style.md`, `backend-patterns/references/persistence-patterns.md` |
 | QA | `server/src/test/**`, `docs/design/handoff/*.tdd.md`, `build.gradle` jacoco 블록 | `server/src/main/**` | `skills/tdd-workflow/SKILL.md`, `rules/code-style.md` |
-| DevOps | `server/Dockerfile`, `server/docker-compose.yml`, `.github/**` | `server/src/**`, `build.gradle` | `rules/development-workflow.md` (완료 전 검증) |
+| DevOps | `docker-compose.yml`, `.env.example`(저장소 루트), `server/Dockerfile`, `.github/**` | `server/src/**`, `build.gradle` | `rules/development-workflow.md` (완료 전 검증) |
 
 `build.gradle`의 의존성 항목은 Implementation, jacoco 블록은 QA가 소유합니다. 그 밖의 빌드 설정과 핫스팟 파일은 S0 또는 통합 담당만 바꿉니다.
 

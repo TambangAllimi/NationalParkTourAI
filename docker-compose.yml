@@ -1,5 +1,6 @@
 # 로컬 개발용 PostgreSQL (배포 산출물 아님)
-# 사용법: server/.env 를 준비한 뒤 `docker compose up -d`
+# 사용법: 저장소 루트에서 `cp .env.example .env` 후 POSTGRES_PASSWORD 를 채우고 `docker compose up -d`
+# .env 는 커밋하지 않는다(.gitignore). 비밀번호 기본값을 두지 않으므로 미설정 시 기동이 실패한다.
 services:
   postgres:
     image: postgres:16
@@ -7,7 +8,7 @@ services:
     environment:
       POSTGRES_DB: npjourney
       POSTGRES_USER: ${POSTGRES_USER:-npjourney}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD 가 필요합니다 (.env.example 참고)}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:

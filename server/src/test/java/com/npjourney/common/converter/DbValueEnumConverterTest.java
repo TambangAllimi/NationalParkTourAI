@@ -3,13 +3,22 @@ package com.npjourney.common.converter;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.npjourney.common.enums.AddedVia;
 import com.npjourney.common.enums.DataSource;
 import com.npjourney.common.enums.DbValueEnum;
+import com.npjourney.common.enums.DurationType;
+import com.npjourney.common.enums.EditType;
 import com.npjourney.common.enums.JourneyStatus;
+import com.npjourney.common.enums.MatchStatus;
 import com.npjourney.common.enums.ParkName;
 import com.npjourney.common.enums.PlaceCategory;
+import com.npjourney.common.enums.PlaceType;
 import com.npjourney.common.enums.PoiCategory;
+import com.npjourney.common.enums.ReasonStatus;
 import com.npjourney.common.enums.RegionName;
+import com.npjourney.common.enums.RestLevel;
+import com.npjourney.common.enums.SlopeType;
+import com.npjourney.common.enums.StaminaLevel;
 import com.npjourney.common.enums.TransportType;
 import com.npjourney.common.enums.WalkLevel;
 import com.npjourney.common.enums.Difficulty;
@@ -39,7 +48,17 @@ class DbValueEnumConverterTest {
 				new ConverterCase(new DifficultyConverter(), Difficulty.class),
 				new ConverterCase(new PlaceCategoryConverter(), PlaceCategory.class),
 				new ConverterCase(new JourneyStatusConverter(), JourneyStatus.class),
-				new ConverterCase(new DataSourceConverter(), DataSource.class));
+				new ConverterCase(new DataSourceConverter(), DataSource.class),
+				new ConverterCase(new StaminaLevelConverter(), StaminaLevel.class),
+				new ConverterCase(new DurationTypeConverter(), DurationType.class),
+				new ConverterCase(new SlopeTypeConverter(), SlopeType.class),
+				new ConverterCase(new PoiCategoryConverter(), PoiCategory.class),
+				new ConverterCase(new PlaceTypeConverter(), PlaceType.class),
+				new ConverterCase(new AddedViaConverter(), AddedVia.class),
+				new ConverterCase(new EditTypeConverter(), EditType.class),
+				new ConverterCase(new MatchStatusConverter(), MatchStatus.class),
+				new ConverterCase(new RestLevelConverter(), RestLevel.class),
+				new ConverterCase(new ReasonStatusConverter(), ReasonStatus.class));
 	}
 
 	@ParameterizedTest(name = "{0}")
@@ -53,6 +72,12 @@ class DbValueEnumConverterTest {
 			assertThat(dbValue).isEqualTo(((DbValueEnum) constant).dbValue());
 			assertThat(converter.convertToEntityAttribute(dbValue)).isEqualTo(constant);
 		}
+	}
+
+	@Test
+	@DisplayName("DB 에 저장되는 enum 18개가 모두 변환기 검증 대상에 포함된다")
+	void allDbEnumsCovered() {
+		assertThat(converters().map(ConverterCase::type)).hasSize(18).doesNotHaveDuplicates();
 	}
 
 	@Test

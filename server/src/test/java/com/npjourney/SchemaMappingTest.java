@@ -221,6 +221,8 @@ class SchemaMappingTest {
 
 		jdbc.update("update journey_item set seq_no = 2 where journey_id = ? and place_name = '우화정'", id);
 		jdbc.update("update journey_item set seq_no = 1 where journey_id = ? and place_name = '단풍터널'", id);
+		// 교환이 끝난 최종 상태가 제약을 만족하는지 커밋 전에 직접 검사한다(테스트는 롤백되므로)
+		jdbc.execute("set constraints all immediate");
 
 		List<String> names = jdbc.queryForList(
 				"select place_name from journey_item where journey_id = ? order by seq_no", String.class, id);
@@ -236,10 +238,11 @@ class SchemaMappingTest {
 		journey.addItem(item(1, "A"));
 		journey.addItem(item(1, "B"));
 
-		assertThatThrownBy(() -> {
-			journeyRepository.saveAndFlush(journey);
-			jdbc.execute("set constraints all immediate");
-		}).isInstanceOf(Exception.class);
+		journeyRepository.saveAndFlush(journey);
+
+		assertThatThrownBy(() -> jdbc.execute("set constraints all immediate"))
+				.isInstanceOf(DataIntegrityViolationException.class)
+				.hasMessageContaining("uq_journey_item_seq");
 	}
 
 	@Test

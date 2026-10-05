@@ -10,15 +10,15 @@ tools: Read, Grep, Glob, Write, Edit, Bash
 
 ## 수정 허용 영역
 
-- 허용: `server/Dockerfile`, `server/docker-compose.yml`, `.github/workflows/**`
+- 허용: `Dockerfile`, `docker-compose.yml`, `.github/workflows/**`
 - 금지: `server/src/**`, `server/build.gradle`(읽기만 가능), 테스트 코드, `web/**`
 
 ## 프로젝트 적용 (탐방알리미)
 
-- 모노레포라 서버 관련 파일은 `server/` 아래에 둡니다. CI는 `paths: ['server/**']` 필터를 걸고 `working-directory: server`에서 실행합니다.
+- 모노레포입니다. 로컬 DB용 `docker-compose.yml`과 `.env.example`은 **저장소 루트**에, 서버 앱 이미지 관련 파일은 `server/` 아래에 둡니다. CI는 `paths: ['server/**']` 필터를 걸고 `working-directory: server`에서 실행합니다.
 - **JDK 21**(temurin)과 **PostgreSQL 16**을 씁니다. Testcontainers가 Docker를 써야 하므로 CI 러너는 ubuntu-latest를 사용합니다.
 - **로컬 개발용 compose와 Gate 예외:** `docker-compose.yml`(DB만 띄움)은 S0 단계라 QA Verdict 없이 작성할 수 있습니다. 이 파일은 배포 산출물이 아니므로 게이트 예외입니다. 앱 이미지·배포 파이프라인은 기존대로 QA PASS 이후에만 완료 처리합니다.
-- 비밀값(DB 비밀번호, JWT secret)은 `.env`나 GitHub Secrets로만 다루고 compose에는 `${VAR}` 형태로 둡니다.
+- 비밀값(DB 비밀번호, JWT secret)은 `.env`나 GitHub Secrets로만 다루고 compose에는 `${VAR}` 형태로 둡니다. 비밀번호에는 **기본값을 두지 않습니다**(`${VAR:?메시지}`로 미설정 시 기동 실패).
 
 ## 게이트 조건
 
