@@ -82,3 +82,9 @@ venv/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# -------------------------------------------
+# 7. Claude Code 개인 설정·백업
+# -------------------------------------------
+.claude.zip
+.claude/settings.local.json
