@@ -11,6 +11,10 @@ BRANCH=$(git rev-parse --abbrev-ref HEAD)
 HEAD_SHA=$(git rev-parse --short HEAD)
 BASE="${2:-$(git merge-base HEAD feature/server-init)}"
 BASE_SHA=$(git rev-parse --short "$BASE")
+if [ -z "${2:-}" ] && git merge-base --is-ancestor HEAD feature/server-init 2>/dev/null; then
+  echo "NOTE: 이 브랜치는 이미 feature/server-init 에 머지됐다. 기본 base 로는 diff 가 비므로"
+  echo "      슬라이스 분기점(예: 첫 커밋의 부모)을 두 번째 인자로 넘겨 다시 실행한다."
+fi
 
 echo "== 브랜치/커밋"
 echo "worktree : $WT"

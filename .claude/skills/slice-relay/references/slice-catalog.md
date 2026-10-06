@@ -6,10 +6,10 @@
 
 | 슬라이스 | TODO-01 | 주차 | 의존 | 상태 | 수정 경로 (server/src/main/java/com/npjourney/…) | Flyway | ADR |
 |---|---|---|---|---|---|---|---|
-| ports | 4.7 | 2 | — | 완료(5ed6a5c) | `pipeline/{port,dto,fake}` | 없음 | 0020~0029 |
-| auth | 4.5 | 2 | — | 완료(c059477) | `auth/**`, `user/{controller,service,dto}`, `common/config/SecurityConfig`(예외) | V10~V19 | 0001~0009 |
-| session | 4.6 | 2 | auth | 진행 | `session/**`, `journey/{controller,dto}`(JRN-01 스텁) | V20~V29 | 0010~0019 |
-| engine-1 | 4.9 | 3 | ports | 대기 | `pipeline/engine/**` | 없음 | 0040~0049 |
+| ports | 4.7 | 2 | — | 통합됨(4d4451d) | `pipeline/{port,dto,fake}` | 없음 | 0020~0029 |
+| auth | 4.5 | 2 | — | 통합됨(759c5e7, 요청 반영 24c9391) | `auth/**`, `user/{controller,service,dto}`, `common/config/SecurityConfig`(예외) | V10~V19 | 0001~0009 |
+| session | 4.6 | 2 | auth | 시작 대기(npj-session, 24c9391) | `session/**`, `journey/{controller,dto}`(JRN-01 스텁) | V20~V29 | 0010~0019 |
+| engine-1 | 4.9 | 3 | ports | 시작 대기(npj-engine, 24c9391) | `pipeline/engine/**` | 없음 | 0040~0049 |
 | condition | 4.8 | 3 | session, ports | 대기 | `session/**`(병합 정책·SES-02), `user/**`(USR-02~04) | V20~V29 | 0010~0019 |
 | orchestration | 4.10 | 3 | session, engine-1 | 대기 | `pipeline/orchestration/**`, `journey/**` | V30~V39 | 0050~0059 |
 | engine-2 | 4.11 | 4 | engine-1 | 대기 | `pipeline/engine/**` | 없음 | 0040~0049 |
@@ -42,22 +42,24 @@
 ### engine-1 (4.9) — ports 통합 후
 
 ```
-[슬라이스: engine-1 — TODO-01 4.9절 + docs/design/handoff/ports.handoff.md 2.3~2.4]
-- 패키지 com.npjourney.pipeline.engine. 순수 Java·불변 record, jakarta.persistence/org.springframework.data import 금지. Spring 의존은 StayTimeProperties 바인딩(@ConfigurationProperties)과 빈 등록에 한정한다. DB·Flyway·컨트롤러 없음.
-- 입력·출력은 pipeline.dto 의 PlanInputDto → TimelineDto 를 그대로 쓴다. ports 계약(pipeline.port, pipeline.dto)은 수정 금지 — 바꿔야 하면 정지하고 보고한다.
-- 클래스: StayTimeProperties·StayTimePolicy(카테고리별 기본·최소 체류. 후보 stayMin 이 있으면 우선, 코스는 durationMin), JourneySequencer, TimeslotAssigner, ConstraintValidator(1차: 귀가 도착 마감만), JourneyEngine.plan(PlanInputDto) → TimelineDto. 이동시간이 필요하므로 plan 은 TravelTimeMatrix 를 인자로 받거나(권장: plan(PlanInputDto, TravelTimeMatrix)) 생성 시 주입받는다 — 어느 쪽인지 Handoff 2번에서 확정한다. 엔진은 포트를 직접 호출하지 않되 RatingWeightProvider 만은 주입받아 쓴다.
-- 순서 규칙: 카테고리 큰 틀 TRAIL→FOOD→SIGHTSEEING→EXPERIENCE→COMMERCIAL→LODGING(COMMERCIAL 위치는 가정, Handoff 7번). 같은 카테고리 안에서는 (score × RatingWeightProvider.weightOf) 상위 후보를 먼저 고려하고, 직전 위치에서 그리디 최근접으로 고른다. 가중치는 엔진에서 한 번만 곱한다(ports 2.4 #2). 동점은 입력 순서 유지.
-- 시간: startTime 출발 → origin→첫 장소 → 체류 → … → 마지막 장소→returnPoint. 이동시간은 TravelTimeMatrix 에서만 가져오고, 구간 누락은 계약 위반(IllegalStateException, 호출자 버그)으로 본다. estimated 플래그를 슬롯·출발·귀가 구간에 그대로 전달한다. 시간대는 입력 OffsetDateTime 의 오프셋을 유지한다.
-- 마감 초과(returnArrival > endTime): 다음 순위 후보로 교체 → 그래도 넘으면 마지막 장소 제거 → 반복. 빈 후보면 빈 slots + returnArrival=startTime.
+[슬라이스: engine-1 — TODO-01 4.9절 + docs/design/handoff/ports.handoff.md 2.2~2.4, 7.3~7.4]
+- 패키지 com.npjourney.pipeline.engine. 순수 Java·불변 record, jakarta.persistence/org.springframework.data import 금지. DB·Flyway·컨트롤러·계약 JSON 없음. 엔진 클래스를 이름이 dto 인 하위 패키지에 두지 않는다(build.gradle coverageExcludes 의 **/dto/** 에 걸려 측정에서 빠진다).
+- 입력·출력은 pipeline.dto 의 PlanInputDto → TimelineDto 를 그대로 쓴다. ports 계약(pipeline.port, pipeline.dto)은 수정 금지 — 바꿔야 하면 정지하고 보고한다. 10/7 ③④ 합의로 포트 의미가 바뀌었다는 지시가 따로 오기 전에는 현재 Handoff 를 따른다.
+- 빈 등록 금지(이 슬라이스 한정): 기존 NationalParkTourAiApplicationTests(@SpringBootTest, 프로필 없음)는 수정하지 않는다. RatingWeightProvider 실구현(③, @Profile("!fake"))이 아직 없어 포트를 주입받는 빈을 등록하면 이 테스트가 NoSuchBeanDefinitionException 으로 깨진다. 엔진 클래스는 생성자 주입을 받는 일반 클래스로만 만들고, 빈 등록(@Configuration)과 @EnableConfigurationProperties 는 orchestration 슬라이스로 넘긴다. StayTimeProperties 는 @ConfigurationProperties 를 붙인 record(코드 기본값)로 두되 테스트에서는 직접 생성한다. 이 결정을 Handoff 7번과 최종 보고에 적는다.
+- 클래스: StayTimeProperties·StayTimePolicy(후보 stayMin 우선 → durationMin → 카테고리 기본값), JourneySequencer, TimeslotAssigner, ConstraintValidator(1차: 귀가 도착 마감만), JourneyEngine. 시그니처는 new JourneyEngine(RatingWeightProvider, StayTimePolicy) + TimelineDto plan(PlanInputDto input, TravelTimeMatrix matrix). 엔진은 RatingWeightProvider 외의 포트를 호출하지 않는다. 다르게 정해야 하면 Handoff 2번에 근거와 함께 적는다.
+- 순서 규칙: 카테고리 큰 틀 TRAIL→FOOD→SIGHTSEEING→EXPERIENCE→COMMERCIAL→LODGING(COMMERCIAL 위치는 가정, Handoff 7번). 같은 카테고리 안에서는 score × weightOf(placeType, placeRefId) 상위 후보를 먼저 고려하고, 직전 위치에서 그리디 최근접으로 고른다. 가중치는 엔진에서 한 번만, 후보당 1회 호출로 곱한다(ports 2.4 #2). 동점은 입력 순서 유지. 가중치 0.0 은 제외가 아니라 최하위(AT-12 미결, 가정으로 기록).
+- 시간: startTime 출발 → origin→첫 장소 → 체류 → … → 마지막 장소→input.returnPoint(). 이동시간은 TravelTimeMatrix 에서만 가져오고, 구간 누락(returnPoint≠origin 포함)은 계약 위반(IllegalStateException, 호출자 버그)으로 본다. estimated 플래그를 슬롯·출발·귀가 구간에 그대로 전달한다. 시간대는 입력 OffsetDateTime 의 오프셋을 유지한다.
+- 마감 초과(returnArrival > endTime): 다음 순위 후보로 교체 → 그래도 넘으면 마지막 장소 제거 → 반복. endTime <= startTime 도 예외 없이 이 규칙을 거쳐 빈 결과가 된다(입력 검증은 호출자 책임).
+- 빈 결과(후보 0건 또는 전부 제거): slots 빈 목록, departure = returnArrival = startTime, originTravelMin·returnTravelMin = null, 두 estimated = false. ports 7.3 의 "returnArrival 필수 재확인"을 이 정책으로 닫는다.
 - lockedItems 는 입력으로만 받고 사용하지 않는다(6주차). staminaLevel·식사시간·restMin 규칙은 engine-2(4.11) 범위라 넣지 않는다.
-- StayTimeProperties 기본값은 코드 기본값으로 둔다(예시: FOOD 60, SIGHTSEEING 60, EXPERIENCE 90, COMMERCIAL 40, LODGING 0, TRAIL 은 durationMin). 값 확정은 팀 결정 대기로 Handoff 7번에 기록하고, application.yml 키 추가는 통합 요청으로 적는다.
-- 필수 테스트(Spring 없는 순수 JUnit): 고정 후보·행렬로 기대 순서, 시각 배정(출발·귀가 구간 포함), 마감 초과 시 교체·제거, 가중치에 따른 순서 변화, 빈 후보, 결정론(같은 입력 → equals 출력, AT-02), estimated 전달, 구간 누락 시 예외. ports 의 FakeTravelTimeService·FakeCandidateSearch 를 테스트 픽스처로 써도 된다.
-- 커버리지: engine 패키지는 jacoco 제외 대상이 아니므로 이 슬라이스가 실제로 측정된다. 패키지 기준 라인·분기 80% 미만이면 FAIL.
-- ADR: 순서 알고리즘(그리디 최근접 vs 전역 최적화)을 기록할 가치가 있으면 0040~0049 번호대로 오케스트레이터가 작성한다. 계약 JSON 은 필요 없다.
+- StayTimeProperties 기본값은 코드 기본값(예시: FOOD 60, SIGHTSEEING 60, EXPERIENCE 90, COMMERCIAL 40, LODGING 0, TRAIL 은 durationMin, 없으면 카테고리 기본값). 값 확정은 팀 결정 대기로 Handoff 7번에 기록하고, application.yml 키·기본값 제안은 통합 요청에 적는다(반영은 orchestration 이 빈을 등록할 때).
+- 필수 테스트(Spring 없는 순수 JUnit): 고정 후보·행렬로 기대 순서, 시각 배정(출발·귀가 포함, 오프셋 유지), 마감 초과 시 교체·제거, 가중치에 따른 순서 변화와 weightOf 후보당 1회 호출, 가중치 0.0, 빈 후보, endTime <= startTime, 결정론(같은 입력 → equals 출력, AT-02), estimated 전달, 구간 누락 시 예외, stayMin/durationMin/기본값 우선순위. FakeRatingWeightProvider 는 항상 1.0 이므로 가중치 테스트는 람다 스텁을 쓴다.
+- 커버리지: jacocoTestCoverageVerification 은 전체 합계라서 QA 는 jacocoTestReport.xml 에서 com/npjourney/pipeline/engine 패키지의 LINE·BRANCH 를 따로 뽑아 보고한다. 패키지 기준 80% 미만이면 FAIL. 변이 점검 1건 이상(마감 비교 연산자, 가중치 곱 등)을 기록한다.
+- ADR: 순서 알고리즘(그리디 최근접 vs 전역 최적화)을 기록할 가치가 있으면 0040~0049 번호대로 오케스트레이터가 작성한다. README 색인은 고치지 않는다.
 ```
 
 ### 이후 슬라이스 — 블록 작성 시 반드시 넣을 것
 
 - **condition (4.8):** ConditionMergePolicy 는 순수 계산(빈 필드만 채움, 폼 값 불변 테스트), `userText`가 없으면 ConditionExtraction 호출 0회, LLM 실패(LLM_CALL_FAILED)여도 세션 저장은 성공, 칩 코드 매핑은 ①과 합의된 값만.
-- **orchestration (4.10):** PlanInputDto 필수 필드(transport·walkLevel) 기본값 정책(ports Handoff 7.4 #3), Geocode empty 시 권역 대표 좌표, 외부 호출은 트랜잭션 밖, THEME_FALLBACK 응답 형태(7.4 #11) 결정, JRN-01 스텁 교체 시 계약 JSON 유지, `@ActiveProfiles("fake")`.
+- **orchestration (4.10):** 엔진 빈 등록과 StayTimeProperties 바인딩(engine-1이 보류함) — 이때 포트를 주입받는 빈이 처음 생기므로 NationalParkTourAiApplicationTests 에 @ActiveProfiles("fake") 를 붙이는 것을 통합 요청이 아닌 이 슬라이스 범위로 명시, PlanInputDto 필수 필드(transport·walkLevel) 기본값 정책(ports Handoff 7.4 #3), Geocode empty 시 권역 대표 좌표, 외부 호출은 트랜잭션 밖, THEME_FALLBACK 응답 형태(7.4 #11) 결정, JRN-01 스텁 교체 시 계약 JSON 유지, `@ActiveProfiles("fake")`.
 - **journey-read (4.12):** AFTER_COMMIT + @Async, Step E 실패해도 201, N+1 쿼리 수 테스트, 상태 전이 409.

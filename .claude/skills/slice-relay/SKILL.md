@@ -61,6 +61,6 @@ bash .claude/skills/slice-relay/scripts/preflight.sh /d/npj-{slice}
 ## 지켜야 할 것
 
 - `.env`, `application-local.yml`은 읽지 않는다. 비밀값을 출력하지 않는다.
-- 다른 워크트리의 `.claude`를 되돌리기 전에 `diff -r`로 메인과 같은지 확인한다. 다르면 되돌리지 않고 보여 준다.
+- 다른 워크트리의 `.claude`를 되돌리기 전에 `diff -rq --strip-trailing-cr`로 메인과 같은지 확인한다(줄바꿈만 다른 것은 같은 것). 워크트리에만 있는 내용이 있으면 되돌리지 않고 보여 준다.
 - 슬라이스 코드의 결함을 통합 담당이 직접 고쳐 머지하지 않는다. 해당 워크트리 세션에 돌려보낼 지시문을 만든다.
 - 프롬프트의 첫 줄은 반드시 `/backend-agent-team`이다. 그래야 새 세션에서 지휘 스킬이 실행된다.

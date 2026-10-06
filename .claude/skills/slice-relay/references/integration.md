@@ -41,13 +41,15 @@ cd server && ./gradlew clean check
 ```bash
 cd /d/npj-{other}
 # 1) .claude 수동 수정이 남아 있으면 main과 비교한다. 출력이 없을 때만 되돌린다.
-diff -r /d/NationalParkTourAI/.claude .claude --exclude=settings.local.json
+# 메인은 CRLF, 워크트리는 LF로 체크아웃되므로 줄바꿈 차이는 무시한다(안 그러면 모든 파일이 다르다고 나온다).
+# 메인에만 있는 새 파일(Only in /d/NationalParkTourAI)과 메인에서 방금 커밋한 변경은 차이로 나와도 정상이다.
+diff -rq --strip-trailing-cr /d/NationalParkTourAI/.claude .claude --exclude=settings.local.json
 git reset -q HEAD -- .claude && git checkout -- .claude && git clean -fd -- .claude
 # 2) 통합본 받기
 git merge feature/server-init
 ```
 
-- `diff -r` 출력이 있으면 되돌리지 않고 차이를 사용자에게 보여 준다(어느 쪽이 맞는지는 사용자 결정).
+- 워크트리에만 있는 내용(`Only in .claude`, 또는 메인 커밋으로 설명되지 않는 줄 차이)이 있으면 되돌리지 않고 사용자에게 보여 준다(어느 쪽이 맞는지는 사용자 결정). 파일 하나가 다르면 `diff --strip-trailing-cr`로 줄 단위 차이를 확인한다.
 - 이미 커밋이 있는 슬라이스 브랜치에 통합본을 머지하다 충돌하면 abort하고 그 워크트리 세션에 넘긴다.
 
 ## 4. 새 워크트리
