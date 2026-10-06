@@ -6,13 +6,13 @@ import java.util.Optional;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-/** WeatherClient 의 Fake 뼈대. 동작은 S5 에서 구현한다. */
+/** 날씨 정보가 없는 상황을 흉내 내는 Fake. 항상 empty. */
 @Profile("fake")
 @Component
 public class FakeWeatherClient implements WeatherClient {
 
     @Override
     public Optional<WeatherForecastDto> forecast(double lat, double lng) {
-        throw new UnsupportedOperationException("S5");
+        return Optional.empty();
     }
 }

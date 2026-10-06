@@ -6,6 +6,7 @@ import com.npjourney.common.enums.TransportType;
 import com.npjourney.common.enums.WalkLevel;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Journey Engine 입력(v6, 11필드; groupMeta 없음).
@@ -23,4 +24,15 @@ public record PlanInputDto(
         StaminaLevel staminaLevel,
         String companion,
         List<TimelineSlotDto> lockedItems) {
+
+    public PlanInputDto {
+        candidates = List.copyOf(Objects.requireNonNull(candidates, "candidates"));
+        Objects.requireNonNull(origin, "origin");
+        Objects.requireNonNull(startTime, "startTime");
+        Objects.requireNonNull(endTime, "endTime");
+        returnPoint = returnPoint == null ? origin : returnPoint;
+        Objects.requireNonNull(transport, "transport");
+        Objects.requireNonNull(walkLevel, "walkLevel");
+        lockedItems = lockedItems == null ? List.of() : List.copyOf(lockedItems);
+    }
 }

@@ -21,6 +21,6 @@ public record ExtractedConditionDto(
 
     /** 8필드가 모두 null 인 인스턴스. */
     public static ExtractedConditionDto empty() {
-        throw new UnsupportedOperationException("S4");
+        return new ExtractedConditionDto(null, null, null, null, null, null, null, null);
     }
 }
