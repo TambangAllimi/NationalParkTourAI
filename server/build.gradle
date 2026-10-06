@@ -57,8 +57,7 @@ def coverageExcludes = [
 	'**/*Application.class',
 	'**/common/config/**',
 	'**/dto/**',
-	'**/pipeline/fake/**',
-	'**/common/security/StubCurrentUserProvider.class'
+	'**/pipeline/fake/**'
 ]
 
 jacocoTestReport {
