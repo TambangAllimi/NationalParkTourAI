@@ -38,7 +38,11 @@ metadata:
 │   └── backend-devops-infra-agent.md
 ├── skills/
 │   ├── backend-agent-team/SKILL.md      # 이 문서 (유일한 오케스트레이션 문서)
-│   └── tdd-workflow/SKILL.md            # TDD 상세 패턴
+│   ├── tdd-workflow/SKILL.md            # TDD 상세 패턴 (QA)
+│   ├── backend-patterns/SKILL.md        # 구현 구조·트랜잭션·보안·외부 연동 패턴 (+references/)
+│   ├── api-design/SKILL.md              # REST 계약·응답 래퍼·에러 코드 규칙
+│   ├── architecture-decision-records/SKILL.md  # 구조 결정 기록(ADR)
+│   └── agent-introspection-debugging/SKILL.md  # 반복 실패 시 자체 진단 절차
 └── rules/
     ├── code-style.md
     └── development-workflow.md
@@ -145,19 +149,24 @@ Required reading: {아래 매트릭스의 필수 참조 문서}"
 
 충돌 해결 시 "소유자"를 판단하는 기준이며, 각 에이전트는 자기 행 이외의 영역을 수정하지 않습니다.
 
-| 에이전트 | 수정 허용 | 읽기 전용 | Required reading (주입) |
-|---|---|---|---|
 경로는 모두 저장소 루트 기준입니다. `{d}`는 ② 소유 도메인 패키지(`server/src/main/java/com/npjourney/{auth,user,session,journey}`)를 뜻합니다.
 
 | 에이전트 | 수정 허용 | 읽기 전용 | Required reading (주입) |
 |---|---|---|---|
-| Architect | `docs/design/handoff/**` | `server/**`, `docs/**` | `rules/development-workflow.md`, CSD v3·API 설계서·TODO-01의 해당 절 |
-| Implementation A | `{d}/{controller,service,dto}/**`, `pipeline/engine/**`, `pipeline/orchestration/**`, 포트 인터페이스 | 엔티티, `src/test/**` | `rules/code-style.md`, `skills/backend-patterns/SKILL.md` |
-| Implementation B | `{d}/{entity,repository}/**`, `db/migration/V{슬라이스 번호대}__*`, 포트 어댑터·Fake | 컨트롤러, 서비스, 엔진, `src/test/**` | `rules/code-style.md`, `backend-patterns/references/persistence-patterns.md` |
-| QA | `server/src/test/**`, `docs/design/handoff/*.tdd.md`, `build.gradle` jacoco 블록 | `server/src/main/**` | `skills/tdd-workflow/SKILL.md`, `rules/code-style.md` |
+| Architect | `docs/design/handoff/**` | `server/**`, `docs/**` | `rules/development-workflow.md`, `skills/api-design/SKILL.md`, CSD v3·API 설계서·TODO-01의 해당 절. 구조적 결정이 있으면 `skills/architecture-decision-records/SKILL.md`도 읽고 ADR 초안 내용을 Handoff 7번에 적는다(파일 작성은 오케스트레이터) |
+| Implementation A | `{d}/{controller,service,dto}/**`, `pipeline/engine/**`, `pipeline/orchestration/**`, 포트 인터페이스 | 엔티티, `src/test/**` | `rules/code-style.md`, `skills/backend-patterns/SKILL.md`, `skills/api-design/SKILL.md`(컨트롤러·DTO·에러 코드). 보안·필터·비동기·외부 연동이면 `skills/backend-patterns/references/integration-patterns.md` |
+| Implementation B | `{d}/{entity,repository}/**`, `db/migration/V{슬라이스 번호대}__*`, 포트 어댑터·Fake | 컨트롤러, 서비스, 엔진, `src/test/**` | `rules/code-style.md`, `skills/backend-patterns/references/persistence-patterns.md`. 포트 어댑터이면 `integration-patterns.md`도 |
+| QA | `server/src/test/**`, `docs/design/handoff/*.tdd.md`, `build.gradle` jacoco 블록 | `server/src/main/**` | `skills/tdd-workflow/SKILL.md`(+`references/test-patterns.md`, `test-infra.md`), `rules/code-style.md`, `skills/api-design/SKILL.md`(응답·에러 코드 계약 테스트) |
 | DevOps | `docker-compose.yml`, `.env.example`(저장소 루트), `server/Dockerfile`, `.github/**` | `server/src/**`, `build.gradle` | `rules/development-workflow.md` (완료 전 검증) |
 
 `build.gradle`의 의존성 항목은 Implementation, jacoco 블록은 QA가 소유합니다. 그 밖의 빌드 설정과 핫스팟 파일은 S0 또는 통합 담당만 바꿉니다.
+
+### 지침·스킬 주입 규칙
+
+- **자동 적용:** `.claude/CLAUDE.md`와 `rules/*.md`는 세션 시작 때 자동으로 읽힌다. 다만 서브에이전트에게 전달된다는 보장이 없으므로 위 표의 Required reading에 경로를 그대로 넣는다.
+- **스킬은 파일 경로로 전달한다.** 서브에이전트(`tools: Read, Grep, Glob, Write, Edit, Bash`)에는 `Skill` 도구가 없다. 오케스트레이터가 필요하면 `Skill` 도구로 직접 로드하고, 에이전트에게는 위 표의 경로를 **Read 하도록 프롬프트에 명시**한다. 스킬 파일은 폴더 안에서 이름이 정확히 `SKILL.md`여야 인식된다.
+- **ADR (`architecture-decision-records`):** 되돌리기 어려운 구조 결정(인증 방식, 프레임워크 선택 등)이 생긴 슬라이스만 작성하고, 파일은 오케스트레이터가 `docs/adr/`에 쓴다(에이전트 수정 영역 밖). 병렬 슬라이스의 번호·색인 충돌을 막기 위해 번호대를 나눈다: auth `0001~0009`, session `0010~0019`, ports `0020~0029`, 통합 담당 `0030~0039`, engine `0040~0049`(이후 슬라이스의 번호대는 `skills/slice-relay/references/slice-catalog.md`). 색인(`docs/adr/README.md`) 갱신은 슬라이스가 하지 않고 통합 담당이 머지 때 일괄 반영한다.
+- **계약 JSON (`docs/contracts/**`):** 어느 에이전트의 수정 영역에도 없다. Handoff가 확정된 뒤 오케스트레이터가 저장한다.
 
 ## 실패 처리
 
@@ -165,6 +174,7 @@ Required reading: {아래 매트릭스의 필수 참조 문서}"
 - 그 에이전트의 산출물에 **의존하는 후속 단계가 있으면 중단**하고 사용자에게 보고합니다. (S1~S3의 산출물, QA Verdict가 해당)
 - 후속 단계가 의존하지 않는 부수 작업(예: 문서 보강)의 실패는 기록하고 계속 진행합니다.
 - QA 반복 실패(3회 초과)는 정지 조건 4로 처리합니다.
+- **같은 단계가 2회 연속 실패하거나 같은 수정이 반복되면, 다시 시도하거나 정지 보고하기 전에 `skills/agent-introspection-debugging/SKILL.md` 절차(캡처 → 진단 → 격리된 복구)를 먼저 수행합니다.** 단순 재시도를 반복하지 않으며, 진단 요약은 최종 보고의 Conflicts 항목에 기록합니다.
 
 ## 경계 검증 체크리스트 (S6)
 
