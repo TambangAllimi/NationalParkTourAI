@@ -1,0 +1,21 @@
+region,category,name,address,tags,lat,lng,business_hours,price_level,suitable_for,provider,external_id,source,source_url
+정읍,관광,내장사(정읍),전북특별자치도 정읍시 내장산로 1253 (내장동),,35.4892303275,126.9027503052,,,,TOURAPI,126343,PLAN_B_공공,https://www.data.go.kr/data/15101578/openapi.do
+정읍,관광,동학농민혁명기념관,전북특별자치도 정읍시 덕천면 동학로 742,,35.6337025408,126.8301159368,,,,TOURAPI,775041,PLAN_B_공공,https://www.data.go.kr/data/15101578/openapi.do
+정읍,체험,내장산 케이블카,전북특별자치도 정읍시 내장산로 1179-11 (내장동),,35.48671503139136,126.9086141929941,,,,TOURAPI,650363,PLAN_B_공공,https://www.data.go.kr/data/15101578/openapi.do
+정읍,체험,고택문화체험관,전북특별자치도 정읍시 산외면 공동길 58,,35.6166039952,127.0201949462,,,,TOURAPI,2009156,PLAN_B_공공,https://www.data.go.kr/data/15101578/openapi.do
+정읍,식음,국화회관,전북특별자치도 정읍시 서부로 22 (연지동),,35.5701103940233,126.845535548704,,,,TOURAPI,2758165,PLAN_B_공공,https://www.data.go.kr/data/15101578/openapi.do
+정읍,식음,녹원전통찻집,전북특별자치도 정읍시 수성3로 43-3 (수성동),,35.5831277581,126.8580940089,,,,TOURAPI,2916439,PLAN_B_공공,https://www.data.go.kr/data/15101578/openapi.do
+정읍,숙박,내장산국민여가캠핑장,전북특별자치도 정읍시 내장산로 410 (부전동),,35.5240318204,126.8959805753,,,,TOURAPI,2728542,PLAN_B_공공,https://www.data.go.kr/data/15101578/openapi.do
+정읍,숙박,금강두승산글램핑,전북특별자치도 정읍시 고부면 영원로 222-15,,35.5937555334,126.7957904819,,,,TOURAPI,2749553,PLAN_B_공공,https://www.data.go.kr/data/15101578/openapi.do
+정읍,상권,샘고을시장,전북특별자치도 정읍시 태평3길 38 (시기동),,35.5634459971986,126.855774263702,,,,TOURAPI,132307,PLAN_B_공공,https://www.data.go.kr/data/15101578/openapi.do
+정읍,상권,정읍 연지시장,전북특별자치도 정읍시 연지시장3길 43 (연지동),,35.5737,126.8471,,,,TOURAPI,522533,PLAN_B_공공,https://www.data.go.kr/data/15101578/openapi.do
+무주,관광,무주 반디랜드,전북특별자치도 무주군 설천면 무설로 1324,,36.0122449953,127.7614843373,,,,TOURAPI,129561,PLAN_B_공공,https://www.data.go.kr/data/15101578/openapi.do
+무주,관광,태권도원,전북특별자치도 무주군 설천면 무설로 1482,,36.0093077233,127.7786573524,,,,TOURAPI,1904335,PLAN_B_공공,https://www.data.go.kr/data/15101578/openapi.do
+무주,체험,무주덕유산리조트 스키장,전북특별자치도 무주군 설천면 만선로 185,,35.8790365500748,127.744358608182,,,,TOURAPI,131123,PLAN_B_공공,https://www.data.go.kr/data/15101578/openapi.do
+무주,체험,무주머루와인동굴,전북특별자치도 무주군 적상면 산성로 359,,35.9649198971375,127.697516279684,,,,TOURAPI,778333,PLAN_B_공공,https://www.data.go.kr/data/15101578/openapi.do
+무주,식음,천마루,전북특별자치도 무주군 안성면 원통사로 373-7,,35.8329326323,127.6806389816,,,,TOURAPI,2759663,PLAN_B_공공,https://www.data.go.kr/data/15101578/openapi.do
+무주,식음,별미가든,전북특별자치도 무주군 설천면 구천동로 948,,35.9069619601,127.7719122326,,,,TOURAPI,135887,PLAN_B_공공,https://www.data.go.kr/data/15101578/openapi.do
+무주,숙박,무주덕유산리조트 호텔티롤,전북특별자치도 무주군 설천면 만선로 185,,35.8897544818349,127.731373439132,,,,TOURAPI,142988,PLAN_B_공공,https://www.data.go.kr/data/15101578/openapi.do
+무주,숙박,덕유대오토캠핑장,전북특별자치도 무주군 설천면 백련사길 2,,35.8900750128,127.7732125726,,,,TOURAPI,2734227,PLAN_B_공공,https://www.data.go.kr/data/15101578/openapi.do
+무주,상권,무주반딧불시장,전북특별자치도 무주군 무주읍 장터로 2,,36.0046060287,127.6534555019,,,,TOURAPI,132297,PLAN_B_공공,https://www.data.go.kr/data/15101578/openapi.do
+무주,상권,무주안성시장,전북특별자치도 무주군 안성면 칠연로 38,,35.8662117046,127.6534766109,,,,TOURAPI,132299,PLAN_B_공공,https://www.data.go.kr/data/15101578/openapi.do
