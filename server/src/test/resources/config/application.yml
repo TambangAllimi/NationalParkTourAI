@@ -1,0 +1,6 @@
+# 테스트 전용 설정. classpath:/config/ 위치의 이 파일은 메인 application.yml 에 병합되고 우선순위가 더 높다.
+# 같은 이름의 src/test/resources/application.yml 은 메인 설정을 가리므로 만들지 않는다.
+app:
+  jwt:
+    # 실제 비밀이 아닌 테스트 전용 더미 값(UTF-8 32바이트 이상). 테스트 코드의 JwtTestSupport.SECRET 과 같아야 한다.
+    secret: test-only-dummy-secret-not-a-real-key-0123456789

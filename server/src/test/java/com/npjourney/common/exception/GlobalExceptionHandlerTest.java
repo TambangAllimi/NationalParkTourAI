@@ -5,15 +5,18 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.npjourney.common.config.SecurityConfig;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,12 +26,28 @@ import org.springframework.web.bind.annotation.RestController;
 
 @WebMvcTest(GlobalExceptionHandlerTest.ThrowingController.class)
 // 테스트 클래스의 중첩 클래스는 컴포넌트 스캔에서 제외되므로 컨트롤러를 명시적으로 import 한다.
-@Import({GlobalExceptionHandler.class, SecurityConfig.class, GlobalExceptionHandlerTest.ThrowingController.class})
+@Import({GlobalExceptionHandler.class, GlobalExceptionHandlerTest.PermitAllSecurityConfig.class,
+		GlobalExceptionHandlerTest.ThrowingController.class})
 @DisplayName("전역 예외 처리: 모든 오류가 ApiResultDto 형식이며 상태 코드를 보존한다")
 class GlobalExceptionHandlerTest {
 
 	@Autowired
 	MockMvc mockMvc;
+
+	/**
+	 * 이 테스트의 목적은 오류 본문 형식이므로 인증은 끄고 모든 요청을 허용한다.
+	 * 인증 응답(401·403) 형식은 auth 슬라이스의 테스트가 실제 SecurityConfig 로 검증한다.
+	 */
+	@TestConfiguration
+	static class PermitAllSecurityConfig {
+
+		@Bean
+		SecurityFilterChain permitAllFilterChain(HttpSecurity http) throws Exception {
+			return http.csrf(csrf -> csrf.disable())
+					.authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+					.build();
+		}
+	}
 
 	@RestController
 	static class ThrowingController {
