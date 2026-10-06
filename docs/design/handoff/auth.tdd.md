@@ -1,7 +1,7 @@
 # TDD Evidence: auth (게스트·회원가입·로그인·JWT 인증)
 
 - 슬라이스: `auth` · 기준 문서: `docs/design/handoff/auth.handoff.md` (인수 조건 58개, 6.2절)
-- 모드: **RED 완료** (VERIFY 단계에서 GREEN 열과 커버리지를 채운다)
+- 모드: **RED 완료 → VERIFY 완료 (S7, QA Verdict PASS)**. GREEN 열·커버리지·Verdict 는 6절
 - 실행: `cd server && ./gradlew test` (Testcontainers PostgreSQL 16, Docker Desktop)
 - 테스트는 `server/src/test/**` 에만 있다. 프로덕션 코드·`build.gradle`·`application*.yml`·`docs/contracts`·`docs/adr` 는 건드리지 않았다.
 
@@ -55,68 +55,68 @@ A-1 이 이미 구현한 부분이라 RED 증거는 없지만 구현이 이 동�
 
 ## 2. 인수 조건 → 테스트 → RED 증거 → GREEN 증거
 
-표기: 클래스는 약칭(패키지 `com.npjourney.auth.*`, 단 `UserServiceTest` 는 `com.npjourney.user.service`). `Int` = `auth.integration`, 테스트 이름에 AC ID 가 들어 있어 `grep "AC-B3"` 으로 찾을 수 있다. RED 열의 "가드"는 1.3 의 회귀 방지 장치(RED 시점에 이미 통과)를 뜻한다. GREEN 열은 VERIFY 단계에서 채운다.
+표기: 클래스는 약칭(패키지 `com.npjourney.auth.*`, 단 `UserServiceTest` 는 `com.npjourney.user.service`). `Int` = `auth.integration`, 테스트 이름에 AC ID 가 들어 있어 `grep "AC-B3"` 으로 찾을 수 있다. RED 열의 "가드"는 1.3 의 회귀 방지 장치(RED 시점에 이미 통과)를 뜻한다. GREEN 열은 S7 VERIFY 에서 채웠다(PASS = 매핑된 테스트가 모두 존재하고 `./gradlew check --rerun-tasks` 에서 통과, 약함·대체는 괄호로 표시).
 
 | AC | 요약 | 테스트 | RED 증거 | GREEN |
 |---|---|---|---|---|
-| A1 | 게스트 201·키 3개·DB 행 | `GuestIssuanceIntegrationTest`, `UserServiceTest`, `AuthDtoValidationTest`(키 집합) | 500 `UnsupportedOperationException` / DTO 키는 가드 | |
-| A2 | 토큰 alg·sub·guest·TTL | `GuestIssuanceIntegrationTest`, `JwtTokenProviderTest` | `UnsupportedOperationException` | |
-| A3 | 호출마다 새 사용자 | `GuestIssuanceIntegrationTest`, `UserServiceTest` | 500 | |
-| A4 | 만료·위조·Basic 토큰 무시 | `GuestIssuanceIntegrationTest`(parametrized 8 + Basic), `AuthControllersWebMvcTest`, `PublicPathBearerTokenResolverTest` | 500 / resolver 뼈대 예외 | |
-| A5 | 응답에 password·loginId 없음 | `GuestIssuanceIntegrationTest` | 500(201 단언 실패) | |
-| B1 | 신규 가입 201·BCrypt | `SignupIntegrationTest`, `AuthServiceTest$SignupNewMember`, `JwtTokenProviderTest` | 500 / 예외 타입 불일치 | |
-| B2 | loginId 소문자 정규화 | `SignupIntegrationTest`, `AuthServiceTest$SignupNewMember` | 500 | |
-| B3 | loginId 경계(3/4/20/21, 문자, 공백) | `SignupIntegrationTest`(4·20자 201 = RED, 거부 10종 = 가드), `AuthDtoValidationTest` | 4·20자 500 | |
-| B4 | password 경계(7/8/64/65, 숫자만·영문만·공백·한글) | `SignupIntegrationTest`(8·64자 201 = RED, 거부 = 가드), `AuthDtoValidationTest` | 8·64자 500 | |
-| B5 | 누락·null·빈·공백, body 없음, 깨진 JSON 400, 415, 메시지 에코 없음 | `SignupIntegrationTest`, `AuthControllersWebMvcTest`, `AuthDtoValidationTest` | 에코 확인 케이스만 RED(성공 경로 선행 단언), 나머지 가드 | |
-| B6 | 중복·대소문자 중복 409, 행 불변 | `SignupIntegrationTest`, `AuthServiceTest$SignupNewMember` | 500 | |
-| B7 | UNIQUE 경쟁 → 409 | `AuthServiceTest$SignupNewMember`, `$SignupUpgrade` | 예외 타입 불일치 | |
-| B8 | 응답에 평문·해시·`$2a$` 없음 | `SignupIntegrationTest`, `AuthDtoValidationTest` | 성공 201 단언 실패 | |
-| B9 | 로그·`toString()` 에 비밀 없음 | `SignupIntegrationTest`(OutputCapture), `AuthDtoValidationTest`(toString) | 성공 흐름 선행 단언 실패 / toString 가드 | |
-| B10 | 계정마다 다른 해시 | `SignupIntegrationTest` | 500 | |
-| C1 | 승격: 같은 userId, 행 수 불변 | `GuestUpgradeIntegrationTest`, `AuthServiceTest$SignupUpgrade` | 500 / `UnsupportedOperationException` | |
-| C2 | 승격 후 Journey 유지, owned·`/me` 통과 | `GuestUpgradeIntegrationTest` | 500 | |
-| C3 | 새 토큰 guest=false, 이전 게스트 토큰 유효, `/me` DB 기준 | `GuestUpgradeIntegrationTest`, `AuthServiceTest$SignupUpgrade` | 500 / 예외 | |
-| C4 | 승격 중 중복 409, 게스트 불변, 재시도 201 | `GuestUpgradeIntegrationTest`, `AuthServiceTest$SignupUpgrade` | 500 | |
-| C5 | 이미 회원 403 고정 메시지 | `GuestUpgradeIntegrationTest`(회원 토큰, 승격 후 이전 토큰), `AuthServiceTest$SignupUpgrade` | 500 | |
-| C6 | DB 에 없는 sub → 404 | `GuestUpgradeIntegrationTest`, `AuthServiceTest$SignupUpgrade` | 500 | |
-| C7 | 만료·위조 토큰 signup → 401, 회원 미생성 | `GuestUpgradeIntegrationTest`(8), `AuthControllersWebMvcTest`(8), `PublicPathBearerTokenResolverTest` | 8건 모두 RED(401 아님) | |
-| C8 | 토큰 + 검증 실패 → 400, 승격 안 함 | `GuestUpgradeIntegrationTest` | 가드(검증이 먼저) | |
-| D1 | 로그인 200·새 토큰 | `LoginIntegrationTest`(2), `AuthServiceTest$Login` | 500 | |
-| D2 | loginId 대소문자 무시, 비밀번호 구분 | `LoginIntegrationTest` | 500 | |
-| D3 | 비밀번호 오류 401 | `LoginIntegrationTest`, `AuthServiceTest$Login`, `AuthControllersWebMvcTest` | 500 | |
-| D4 | 없는 아이디 401, 본문 동일 | `LoginIntegrationTest`(본문 전체 비교), `AuthServiceTest$Login` | 500 | |
-| D5 | 아이디 없어도 `matches` 1회(타이밍 완화) | `AuthServiceTest$Login` | 예외 타입 불일치 | |
-| D6 | 게스트로 로그인 불가 | `LoginIntegrationTest`, `AuthServiceTest$Login` | 500 | |
-| D7 | 필드 누락·공백·21자·65자 400, 형식 규칙 미적용(A3) | `LoginIntegrationTest`, `AuthControllersWebMvcTest`, `AuthDtoValidationTest` | 누락·공백 가드, 길이 경계 RED | |
-| D8 | 만료·위조 토큰 무시 | `LoginIntegrationTest`(8), `AuthControllersWebMvcTest`(8 = 가드) | Int 8건 RED(500) | |
-| D9 | 게스트 토큰 무시·병합 안 함 | `LoginIntegrationTest` | 500 | |
-| D10 | 응답에 password·hash 없음 | `LoginIntegrationTest` | 500 | |
-| E1 | 회원 `/me` 200 | `MeEndpointIntegrationTest`, `AuthControllersWebMvcTest`, `AuthServiceTest$Me` | 401(Stub)/예외 | |
-| E2 | 게스트 `/me` loginId null | `MeEndpointIntegrationTest`, `AuthServiceTest$Me` | 401/예외 | |
-| E3 | 키 집합 userId·guest·loginId | `MeEndpointIntegrationTest`, `AuthDtoValidationTest` | Int RED, DTO 가드 | |
-| E4 | 토큰 없음 401 | `MeEndpointIntegrationTest`(가드), `AuthControllersWebMvcTest`(RED), `SecurityRulesIntegrationTest` | WebMvc·Security 는 200(permitAll) 로 RED | |
-| E5 | 만료·위조 토큰 401 | `MeEndpointIntegrationTest`(8, Stub 에서 가드), `AuthControllersWebMvcTest`(8 RED) | WebMvc 8건 RED | |
-| E6 | DB 에 없는 sub → 404 | `MeEndpointIntegrationTest`, `AuthControllersWebMvcTest`, `AuthServiceTest$Me` | 401/예외 | |
-| F1 | 401 JSON·`WWW-Authenticate`, 매핑 없는 경로도 401 | `SecurityRulesIntegrationTest`(5경로), `JsonSecurityHandlersTest`, `AuthControllersWebMvcTest` | 200/404/`{}`, 핸들러 뼈대 예외 | |
-| F2 | 만료 토큰 401(오차 0초) | `SecurityRulesIntegrationTest`, `JwtPropertiesConfigTest` | 8건 RED, `JwtDecoder` 없음 | |
-| F3 | 위조·변조·none·HS512·깨진 토큰 401 | `SecurityRulesIntegrationTest`, `JwtPropertiesConfigTest` | 〃 | |
-| F4 | 값 없는 Bearer·Basic 401 | `SecurityRulesIntegrationTest`(가드), `PublicPathBearerTokenResolverTest`(RED) | resolver 뼈대 예외 | |
-| F5 | `X-User-Id` 사칭 불가, 빈은 Jwt 하나, Stub 삭제 | `SecurityRulesIntegrationTest`, `JwtPropertiesConfigTest`(AC-G4 빈) | `X-User-Id` 로 200, 빈 2개/Stub 존재 | |
-| F6 | 공개 경로 | `SecurityRulesIntegrationTest`, `GuestIssuanceIntegrationTest`(GET guest 401) | `/places/local`·GET guest 가 401 아님, guest POST 500 | |
-| F7 | 보호 경로·`denyAll` 403 | `SecurityRulesIntegrationTest`(3), `JsonSecurityHandlersTest` | 200/404, 핸들러 뼈대 예외 | |
-| F8 | 남의 리소스 403 | `SecurityRulesIntegrationTest` | Stub 때문에 401/200, 발급 500 | |
-| F9 | `JwtCurrentUserProvider` 단위 | `JwtCurrentUserProviderTest`(12) | 뼈대 `UnsupportedOperationException`/예외 타입 불일치 | |
-| F10 | 토큰 교환 시 403 | `SecurityRulesIntegrationTest` | 401 | |
-| F11 | 공개 경로에서 잘못된 토큰 무시, signup 은 401 | `SecurityRulesIntegrationTest`(Basic·GET 경로 8), `PublicPathBearerTokenResolverTest`, `GuestUpgradeIntegrationTest`(C7) | login 500 | |
-| F12 | 유효 토큰 200 | `SecurityRulesIntegrationTest`, `MeEndpointIntegrationTest` | 401(Stub) | |
-| F13 | 인증 오류에 내부 메시지 노출 안 함 | `JsonSecurityHandlersTest`, `SecurityRulesIntegrationTest`(본문이 계약과 같음) | 핸들러 뼈대 예외 | |
-| G1 | 빈·공백 secret 기동 실패, 값 미노출 | `JwtPropertiesConfigTest`(3) | 기동됨(검증 없음) | |
-| G2 | 31바이트 실패/32바이트 성공(한글 혼합) | `JwtPropertiesConfigTest`(4) | 31바이트 기동됨, 32바이트 `JwtDecoder` 없음 | |
-| G3 | TTL ≤ 0 실패, 1분 허용 | `JwtPropertiesConfigTest`(4) | 기동됨 | |
-| G4 | 빈 등록·발급↔검증·다른 키 거부 | `JwtPropertiesConfigTest`(3+) | `JwtDecoder`·`JwtCurrentUserProvider` 빈 없음 | |
-| G5 | 과거 `Clock` 토큰 만료 | `JwtPropertiesConfigTest`, `JwtTokenProviderTest` | `UnsupportedOperationException` | |
-| G6 | 회귀: 기존 테스트 GREEN, 기본 UserDetailsService 없음 | 베이스라인 4개 클래스, `JwtTestSecretConfigTest`, `SecurityRulesIntegrationTest` | RED 대상 아님(회귀 가드, 전부 GREEN) | |
+| A1 | 게스트 201·키 3개·DB 행 | `GuestIssuanceIntegrationTest`, `UserServiceTest`, `AuthDtoValidationTest`(키 집합) | 500 `UnsupportedOperationException` / DTO 키는 가드 | PASS |
+| A2 | 토큰 alg·sub·guest·TTL | `GuestIssuanceIntegrationTest`, `JwtTokenProviderTest` | `UnsupportedOperationException` | PASS |
+| A3 | 호출마다 새 사용자 | `GuestIssuanceIntegrationTest`, `UserServiceTest` | 500 | PASS |
+| A4 | 만료·위조·Basic 토큰 무시 | `GuestIssuanceIntegrationTest`(parametrized 8 + Basic), `AuthControllersWebMvcTest`, `PublicPathBearerTokenResolverTest` | 500 / resolver 뼈대 예외 | PASS |
+| A5 | 응답에 password·loginId 없음 | `GuestIssuanceIntegrationTest` | 500(201 단언 실패) | PASS |
+| B1 | 신규 가입 201·BCrypt | `SignupIntegrationTest`, `AuthServiceTest$SignupNewMember`, `JwtTokenProviderTest` | 500 / 예외 타입 불일치 | PASS |
+| B2 | loginId 소문자 정규화 | `SignupIntegrationTest`, `AuthServiceTest$SignupNewMember` | 500 | PASS |
+| B3 | loginId 경계(3/4/20/21, 문자, 공백) | `SignupIntegrationTest`(4·20자 201 = RED, 거부 10종 = 가드), `AuthDtoValidationTest` | 4·20자 500 | PASS |
+| B4 | password 경계(7/8/64/65, 숫자만·영문만·공백·한글) | `SignupIntegrationTest`(8·64자 201 = RED, 거부 = 가드), `AuthDtoValidationTest` | 8·64자 500 | PASS |
+| B5 | 누락·null·빈·공백, body 없음, 깨진 JSON 400, 415, 메시지 에코 없음 | `SignupIntegrationTest`, `AuthControllersWebMvcTest`, `AuthDtoValidationTest` | 에코 확인 케이스만 RED(성공 경로 선행 단언), 나머지 가드 | PASS |
+| B6 | 중복·대소문자 중복 409, 행 불변 | `SignupIntegrationTest`, `AuthServiceTest$SignupNewMember` | 500 | PASS |
+| B7 | UNIQUE 경쟁 → 409 | `AuthServiceTest$SignupNewMember`, `$SignupUpgrade` | 예외 타입 불일치 | PASS |
+| B8 | 응답에 평문·해시·`$2a$` 없음 | `SignupIntegrationTest`, `AuthDtoValidationTest` | 성공 201 단언 실패 | PASS |
+| B9 | 로그·`toString()` 에 비밀 없음 | `SignupIntegrationTest`(OutputCapture), `AuthDtoValidationTest`(toString) | 성공 흐름 선행 단언 실패 / toString 가드 | PASS (약함: 콘솔 출력 캡처 부정 단언이라 로깅이 꺼져 있으면 항상 통과. toString 마스킹은 DTO 테스트가 직접 검증) |
+| B10 | 계정마다 다른 해시 | `SignupIntegrationTest` | 500 | PASS |
+| C1 | 승격: 같은 userId, 행 수 불변 | `GuestUpgradeIntegrationTest`, `AuthServiceTest$SignupUpgrade` | 500 / `UnsupportedOperationException` | PASS |
+| C2 | 승격 후 Journey 유지, owned·`/me` 통과 | `GuestUpgradeIntegrationTest` | 500 | PASS |
+| C3 | 새 토큰 guest=false, 이전 게스트 토큰 유효, `/me` DB 기준 | `GuestUpgradeIntegrationTest`, `AuthServiceTest$SignupUpgrade` | 500 / 예외 | PASS |
+| C4 | 승격 중 중복 409, 게스트 불변, 재시도 201 | `GuestUpgradeIntegrationTest`, `AuthServiceTest$SignupUpgrade` | 500 | PASS |
+| C5 | 이미 회원 403 고정 메시지 | `GuestUpgradeIntegrationTest`(회원 토큰, 승격 후 이전 토큰), `AuthServiceTest$SignupUpgrade` | 500 | PASS |
+| C6 | DB 에 없는 sub → 404 | `GuestUpgradeIntegrationTest`, `AuthServiceTest$SignupUpgrade` | 500 | PASS |
+| C7 | 만료·위조 토큰 signup → 401, 회원 미생성 | `GuestUpgradeIntegrationTest`(8), `AuthControllersWebMvcTest`(8), `PublicPathBearerTokenResolverTest` | 8건 모두 RED(401 아님) | PASS |
+| C8 | 토큰 + 검증 실패 → 400, 승격 안 함 | `GuestUpgradeIntegrationTest` | 가드(검증이 먼저) | PASS |
+| D1 | 로그인 200·새 토큰 | `LoginIntegrationTest`(2), `AuthServiceTest$Login` | 500 | PASS |
+| D2 | loginId 대소문자 무시, 비밀번호 구분 | `LoginIntegrationTest` | 500 | PASS |
+| D3 | 비밀번호 오류 401 | `LoginIntegrationTest`, `AuthServiceTest$Login`, `AuthControllersWebMvcTest` | 500 | PASS |
+| D4 | 없는 아이디 401, 본문 동일 | `LoginIntegrationTest`(본문 전체 비교), `AuthServiceTest$Login` | 500 | PASS |
+| D5 | 아이디 없어도 `matches` 1회(타이밍 완화) | `AuthServiceTest$Login` | 예외 타입 불일치 | PASS (약함: Mockito 로 `matches` 호출 여부만 확인, 실제 응답 시간은 검증하지 않음. AC 문구가 호출 1회라 충족) |
+| D6 | 게스트로 로그인 불가 | `LoginIntegrationTest`, `AuthServiceTest$Login` | 500 | PASS |
+| D7 | 필드 누락·공백·21자·65자 400, 형식 규칙 미적용(A3) | `LoginIntegrationTest`, `AuthControllersWebMvcTest`, `AuthDtoValidationTest` | 누락·공백 가드, 길이 경계 RED | PASS |
+| D8 | 만료·위조 토큰 무시 | `LoginIntegrationTest`(8), `AuthControllersWebMvcTest`(8 = 가드) | Int 8건 RED(500) | PASS |
+| D9 | 게스트 토큰 무시·병합 안 함 | `LoginIntegrationTest` | 500 | PASS |
+| D10 | 응답에 password·hash 없음 | `LoginIntegrationTest` | 500 | PASS |
+| E1 | 회원 `/me` 200 | `MeEndpointIntegrationTest`, `AuthControllersWebMvcTest`, `AuthServiceTest$Me` | 401(Stub)/예외 | PASS |
+| E2 | 게스트 `/me` loginId null | `MeEndpointIntegrationTest`, `AuthServiceTest$Me` | 401/예외 | PASS |
+| E3 | 키 집합 userId·guest·loginId | `MeEndpointIntegrationTest`, `AuthDtoValidationTest` | Int RED, DTO 가드 | PASS |
+| E4 | 토큰 없음 401 | `MeEndpointIntegrationTest`(가드), `AuthControllersWebMvcTest`(RED), `SecurityRulesIntegrationTest` | WebMvc·Security 는 200(permitAll) 로 RED | PASS |
+| E5 | 만료·위조 토큰 401 | `MeEndpointIntegrationTest`(8, Stub 에서 가드), `AuthControllersWebMvcTest`(8 RED) | WebMvc 8건 RED | PASS |
+| E6 | DB 에 없는 sub → 404 | `MeEndpointIntegrationTest`, `AuthControllersWebMvcTest`, `AuthServiceTest$Me` | 401/예외 | PASS |
+| F1 | 401 JSON·`WWW-Authenticate`, 매핑 없는 경로도 401 | `SecurityRulesIntegrationTest`(5경로), `JsonSecurityHandlersTest`, `AuthControllersWebMvcTest` | 200/404/`{}`, 핸들러 뼈대 예외 | PASS |
+| F2 | 만료 토큰 401(오차 0초) | `SecurityRulesIntegrationTest`, `JwtPropertiesConfigTest` | 8건 RED, `JwtDecoder` 없음 | PASS |
+| F3 | 위조·변조·none·HS512·깨진 토큰 401 | `SecurityRulesIntegrationTest`, `JwtPropertiesConfigTest` | 〃 | PASS |
+| F4 | 값 없는 Bearer·Basic 401 | `SecurityRulesIntegrationTest`(가드), `PublicPathBearerTokenResolverTest`(RED) | resolver 뼈대 예외 | PASS |
+| F5 | `X-User-Id` 사칭 불가, 빈은 Jwt 하나, Stub 삭제 | `SecurityRulesIntegrationTest`, `JwtPropertiesConfigTest`(AC-G4 빈) | `X-User-Id` 로 200, 빈 2개/Stub 존재 | PASS |
+| F6 | 공개 경로 | `SecurityRulesIntegrationTest`, `GuestIssuanceIntegrationTest`(GET guest 401) | `/places/local`·GET guest 가 401 아님, guest POST 500 | PASS |
+| F7 | 보호 경로·`denyAll` 403 | `SecurityRulesIntegrationTest`(3), `JsonSecurityHandlersTest` | 200/404, 핸들러 뼈대 예외 | PASS |
+| F8 | 남의 리소스 403 | `SecurityRulesIntegrationTest` | Stub 때문에 401/200, 발급 500 | PASS |
+| F9 | `JwtCurrentUserProvider` 단위 | `JwtCurrentUserProviderTest`(12) | 뼈대 `UnsupportedOperationException`/예외 타입 불일치 | PASS |
+| F10 | 토큰 교환 시 403 | `SecurityRulesIntegrationTest` | 401 | PASS |
+| F11 | 공개 경로에서 잘못된 토큰 무시, signup 은 401 | `SecurityRulesIntegrationTest`(Basic·GET 경로 8), `PublicPathBearerTokenResolverTest`, `GuestUpgradeIntegrationTest`(C7) | login 500 | PASS |
+| F12 | 유효 토큰 200 | `SecurityRulesIntegrationTest`, `MeEndpointIntegrationTest` | 401(Stub) | PASS |
+| F13 | 인증 오류에 내부 메시지 노출 안 함 | `JsonSecurityHandlersTest`, `SecurityRulesIntegrationTest`(본문이 계약과 같음) | 핸들러 뼈대 예외 | PASS (대체: 핸들러 단위 + 401 본문=계약 비교. 인증 단계 500 은 통합에서 재현 불가) |
+| G1 | 빈·공백 secret 기동 실패, 값 미노출 | `JwtPropertiesConfigTest`(3) | 기동됨(검증 없음) | PASS |
+| G2 | 31바이트 실패/32바이트 성공(한글 혼합) | `JwtPropertiesConfigTest`(4) | 31바이트 기동됨, 32바이트 `JwtDecoder` 없음 | PASS |
+| G3 | TTL ≤ 0 실패, 1분 허용 | `JwtPropertiesConfigTest`(4) | 기동됨 | PASS |
+| G4 | 빈 등록·발급↔검증·다른 키 거부 | `JwtPropertiesConfigTest`(3+) | `JwtDecoder`·`JwtCurrentUserProvider` 빈 없음 | PASS |
+| G5 | 과거 `Clock` 토큰 만료 | `JwtPropertiesConfigTest`, `JwtTokenProviderTest` | `UnsupportedOperationException` | PASS |
+| G6 | 회귀: 기존 테스트 GREEN, 기본 UserDetailsService 없음 | 베이스라인 4개 클래스, `JwtTestSecretConfigTest`, `SecurityRulesIntegrationTest` | RED 대상 아님(회귀 가드, 전부 GREEN) | PASS (대체: generated password 로그 대신 `UserDetailsService` 빈 부재로 확인) |
 
 ## 3. 테스트 구성
 
@@ -130,9 +130,9 @@ A-1 이 이미 구현한 부분이라 RED 증거는 없지만 구현이 이 동�
 | 삭제 | `common/security/StubCurrentUserProviderTest` | Handoff 8.2 #4 |
 | 테스트 자원 | `src/test/resources/config/application.yml` | `app.jwt.secret` 더미값(32바이트 이상) |
 
-## 4. 커버리지 (VERIFY 단계에서 채움)
+## 4. 커버리지
 
-- 라인: _ % / 브랜치: _ %  (대상: `auth/security/**`, `auth/service`, `user/service`, 컨트롤러)
+6절 참조. 라인 93.8%(510/544) / 브랜치 90.8%(69/76), jacoco 게이트(라인·브랜치 80%) 통과.
 
 ## 5. 메모 (RED 단계에서 한 일과 가정)
 
@@ -158,3 +158,70 @@ A-1 이 이미 구현한 부분이라 RED 증거는 없지만 구현이 이 동�
 
 1. `validationMessageDoesNotEchoPassword` (AC-B5): 입력값 `"short1"+hex(3)` 은 9자·영문+숫자라 AC-B4 상 유효해 서버가 201 을 돌려줬다(테스트 결함). 7자(`"q7"+hex(5)`, 영문+숫자)로 바꿔 400 을 보장하고, 400 메시지·본문에 값이 에코되지 않는다는 단언은 그대로 유지했다.
 2. `responsesNeverExposeSecrets` (AC-B8): `body.toLowerCase()` 에 `"\"password"` 부분 문자열 단언을 걸어 400 의 `error.message`("password: …") 문자열 값에 오탐했다. 요구사항은 "password* 키 없음"이므로 JSON 을 파싱해 모든 객체 키(재귀)가 `password` 로 시작하지 않는지 검사하는 테스트 클래스 내부 헬퍼 `passwordKeysIn` 으로 교체했다. 나머지 단언(평문·`passwordHash`·`$2a$` 등)은 변경 없음.
+
+## 6. VERIFY 결과 (S7)
+
+실행: `cd server && ./gradlew check --rerun-tasks` (BUILD SUCCESSFUL, 1m 30s, `jacocoTestCoverageVerification` 통과). 수치는 `build/test-results/test/*.xml` 23개 파일과 `build/reports/jacoco/test/jacocoTestReport.xml` 을 직접 합산했다.
+
+### 6.1 테스트 실행
+
+| 구분 | 총 | 통과 | 실패 | 에러 | 스킵·비활성화 |
+|---|---|---|---|---|---|
+| 합계 | 414 | 414 | 0 | 0 | 0 |
+| 기존(베이스라인) 4개 클래스 | 56 | 56 | 0 | 0 | 0 |
+| auth 슬라이스 신규 | 358 | 358 | 0 | 0 | 0 |
+
+- `src/test/**` 에 `@Disabled`, `assumeTrue`, `assumeFalse`, `Assumptions`, `@EnabledIf`, `@DisabledIf`, `assumingThat` 은 없다(grep 0건).
+- 기존 4개 클래스: `NationalParkTourAiApplicationTests` 1, `SchemaMappingTest` 18, `DbValueEnumConverterTest` 27, `GlobalExceptionHandlerTest` 10 모두 통과. `git diff 0088285 HEAD` 로 `GlobalExceptionHandlerTest` 변경은 `SecurityConfig` import 를 허용형 테스트 `SecurityFilterChain` 으로 바꾼 설정부뿐이고, 10개 `@Test` 본문과 기대값은 그대로임을 확인했다. 나머지 3개 클래스는 diff 없음. 삭제된 테스트는 Handoff 8.2 #4 에 따른 `StubCurrentUserProviderTest` 하나뿐이다.
+
+### 6.2 커버리지 (jacoco, 분모는 build.gradle 의 coverageExcludes 적용)
+
+| 대상 | 라인 | 브랜치 |
+|---|---|---|
+| 전체 | 510/544 (93.8%) | 69/76 (90.8%) |
+| `auth/security` | 69/71 (97.2%) | 20/20 (100%) |
+| `auth/service` | 31/31 (100%) | 16/16 (100%) |
+| `auth/controller` | 5/5 (100%) | 2/2 (100%) |
+| `user/service` | 2/2 (100%) | 해당 없음 |
+| `user/controller` | 1/1 (100%) | 해당 없음 |
+| `user/entity` | 22/22 (100%) | 해당 없음 |
+| `common/exception` | 57/59 (96.6%) | 9/12 (75.0%) |
+
+- 미커버 2줄: `JsonErrorResponses` 의 `IOException` catch(출력 스트림 쓰기 실패). 정상 경로에서 재현 불가이므로 허용한다.
+- auth 대상 패키지는 모두 라인·브랜치 80% 이상이다. 80% 미만인 `journey/entity` 라인 77.8%(42/54), `common/exception` 브랜치 75.0%(9/12), `common/embeddable` 브랜치 50%(1/2), `common/enums` 브랜치 78.6% 는 auth 슬라이스 범위 밖의 기존 코드다(전체 게이트는 통과).
+
+### 6.3 인수 조건 → 테스트 검증
+
+- 58개 AC ID(A1~A5, B1~B10, C1~C8, D1~D10, E1~E6, F1~F13, G1~G6) 모두 `src/test/**` 에서 `AC-xx` 로 태깅된 테스트가 존재한다(grep 으로 확인, F3 은 `AC-F2·F3` 로 묶여 있음). 2절 GREEN 열은 58개 모두 PASS 다.
+- 단언이 빈 껍데기이거나 항상 통과하는 테스트는 찾지 못했다. 표본으로 `AuthServiceTest`, `UserServiceTest`, `GuestUpgradeIntegrationTest`, `LoginIntegrationTest`, `SecurityRulesIntegrationTest`, `JwtPropertiesConfigTest`, `SignupIntegrationTest` 를 읽어 상태 코드, 오류 코드, 메시지, DB 행 불변, 토큰 claim 을 실제로 단언함을 확인했다.
+- 약하거나 대체한 항목(Verdict 에는 영향 없음):
+
+| AC | 내용 |
+|---|---|
+| B9 | 콘솔 출력 캡처 부정 단언이다. 로그가 안 찍히면 항상 통과한다. `toString()` 마스킹은 `AuthDtoValidationTest` 가 직접 검증한다. |
+| D5 | 타이밍 완화를 `PasswordEncoder.matches` 호출(1회, 더미 해시)로만 확인한다. 실제 응답 시간은 검증하지 않는다. AC 문구와는 일치한다. |
+| F13 | 인증 단계 500 을 통합에서 재현할 수 없어 핸들러 단위 테스트와 "401 본문 = 계약 JSON" 비교로 대체했다(5.2 에 기재된 해석). |
+| G6 | "generated security password 로그 없음" 은 `UserDetailsService` 빈 부재 확인으로 대체했다(5.2 에 기재된 해석). |
+
+### 6.4 계약 JSON 일치 확인
+
+| 계약 | 비교 방식 | 사용 테스트 |
+|---|---|---|
+| `auth.guest.json` | 응답 `data` 키 집합 = 계약 `/responses/201/data` 키 집합 | `GuestIssuanceIntegrationTest`, `AuthControllersWebMvcTest`, `AuthDtoValidationTest` |
+| `auth.signup.json` | 〃 `/responses/201/data` | `SignupIntegrationTest`, `AuthControllersWebMvcTest`, `AuthDtoValidationTest` |
+| `auth.login.json` | 〃 `/responses/200/data` | `LoginIntegrationTest`, `AuthControllersWebMvcTest`, `AuthDtoValidationTest` |
+| `auth.me.json` | 〃 `/responses/200/member/data`, `/guest/data` | `MeEndpointIntegrationTest`, `AuthDtoValidationTest` |
+| `auth.error.json` | 401·403 응답 본문 전체를 계약 `/responses/401|403/body` 와 동일 비교, 401 의 `WWW-Authenticate: Bearer` 확인 | `SecurityRulesIntegrationTest`, `JsonSecurityHandlersTest` |
+
+- 모든 성공·오류 응답은 `ApiJson.successData`/`error` 로 `ApiResultDto` 래퍼(`success`, `data`, `error{code,message}`)를 확인한다.
+- 한계: 키 집합만 비교하므로 값 타입은 각 테스트의 개별 단언(`guest` boolean, `loginId` null 등)이 맡는다. 400·403·404·409 오류의 코드·메시지는 계약 파일을 직접 읽지 않고 `ErrorCode` 기본 메시지(및 C5 의 고정 메시지)와 비교한다. 계약 파일 값이 `ErrorCode` 와 일치함은 수동 대조로 확인했다(INVALID_REQUEST, UNAUTHORIZED, FORBIDDEN, USER_NOT_FOUND, DUPLICATE_LOGIN_ID, INVALID_CREDENTIALS 의 코드와 메시지). 제안: 이후 슬라이스에서 다른 계약 오류 항목도 파일에서 직접 비교하면 계약과 `ErrorCode` 의 괴리를 자동으로 잡을 수 있다(선택).
+
+### 6.5 QA Verdict
+
+**QA Verdict: PASS**
+
+- 테스트 414/414 통과, 실패·에러·스킵·비활성화 0. 오케스트레이터 관측치(414건, 라인 93.8%, 브랜치 90.8%)를 `--rerun-tasks` 로 직접 재확인했다.
+- 커버리지 라인 93.8% / 브랜치 90.8%, 대상 auth·user 패키지는 모두 80% 이상, jacoco 게이트 통과.
+- 58개 AC 모두 매핑된 테스트가 존재하고 통과. 약함·대체 항목 4건(B9, D5, F13, G6)은 6.3 에 기록했고 AC 를 미검증으로 남기지 않는다.
+- 회귀(AC-G6): 기존 4개 클래스 56건 통과, `GlobalExceptionHandlerTest` 10개 케이스 유지.
+- 실패 항목 없음(귀속 Phase 해당 없음).
