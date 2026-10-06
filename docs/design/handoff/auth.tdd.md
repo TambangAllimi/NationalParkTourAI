@@ -153,3 +153,8 @@ A-1 이 이미 구현한 부분이라 RED 증거는 없지만 구현이 이 동�
 - AC-G6 의 "generated security password 로그 없음" 은 컨텍스트 캐시 때문에 통합 테스트에서 출력 캡처가 불가능하므로 `UserDetailsService` 빈이 없는지로 확인한다. 현재 뼈대에서도 통과하는 회귀 가드다.
 - 첫 구현 단계(A-2)가 끝나기 전에는 `JwtDecoder` 가 없어 `@WebMvcTest` 슬라이스가 `SecurityConfig` 의 JWT 규칙을 검증하지 못한다. 슬라이스는 `SecurityConfig` 가 `JwtConfig` 를 `@Import` 하는 것을 전제로 한다(Handoff 4.2).
 - Handoff 문서의 "검증 생략" 같은 지시 문구는 없었다.
+
+### 5.3 S4 후 테스트 결함 2건 수정 (`SignupIntegrationTest`)
+
+1. `validationMessageDoesNotEchoPassword` (AC-B5): 입력값 `"short1"+hex(3)` 은 9자·영문+숫자라 AC-B4 상 유효해 서버가 201 을 돌려줬다(테스트 결함). 7자(`"q7"+hex(5)`, 영문+숫자)로 바꿔 400 을 보장하고, 400 메시지·본문에 값이 에코되지 않는다는 단언은 그대로 유지했다.
+2. `responsesNeverExposeSecrets` (AC-B8): `body.toLowerCase()` 에 `"\"password"` 부분 문자열 단언을 걸어 400 의 `error.message`("password: …") 문자열 값에 오탐했다. 요구사항은 "password* 키 없음"이므로 JSON 을 파싱해 모든 객체 키(재귀)가 `password` 로 시작하지 않는지 검사하는 테스트 클래스 내부 헬퍼 `passwordKeysIn` 으로 교체했다. 나머지 단언(평문·`passwordHash`·`$2a$` 등)은 변경 없음.

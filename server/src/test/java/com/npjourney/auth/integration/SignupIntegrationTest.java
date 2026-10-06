@@ -8,6 +8,8 @@ import com.npjourney.auth.support.JwtTestSupport;
 import com.npjourney.common.exception.ErrorCode;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -181,7 +183,8 @@ class SignupIntegrationTest extends AuthIntegrationTestSupport {
 	@Test
 	@DisplayName("AC-B5 400 메시지에 사용자가 입력한 비밀번호 값이 들어 있지 않다")
 	void validationMessageDoesNotEchoPassword() throws Exception {
-		String rejectedPassword = "short1" + hex(3);
+		// 7자(영문+숫자): AC-B4 의 8자 미만이라 반드시 400, 접두사 q7 + hex 로 메시지에 우연히 포함될 수 없다.
+		String rejectedPassword = "q7" + hex(5);
 
 		MvcResult result = signup(uniqueLoginId(), rejectedPassword, null);
 
@@ -238,8 +241,25 @@ class SignupIntegrationTest extends AuthIntegrationTestSupport {
 			String body = ApiJson.bodyText(result);
 			assertThat(body).doesNotContain(password).doesNotContain("passwordHash").doesNotContain("$2a$")
 					.doesNotContain("$2b$").doesNotContain("$2y$");
-			assertThat(body.toLowerCase()).doesNotContain("\"password");
+			assertThat(passwordKeysIn(ApiJson.parse(body))).as("password* 키: %s", body).isEmpty();
 		}
+	}
+
+	/** JSON 전체(재귀)에서 password 로 시작하는 객체 키를 모은다. 문자열 값은 검사하지 않는다. */
+	private static List<String> passwordKeysIn(JsonNode node) {
+		List<String> found = new ArrayList<>();
+		if (node.isObject()) {
+			for (String key : node.propertyNames()) {
+				if (key.toLowerCase().startsWith("password")) {
+					found.add(key);
+				}
+				found.addAll(passwordKeysIn(node.get(key)));
+			}
+		}
+		else if (node.isArray()) {
+			node.forEach(element -> found.addAll(passwordKeysIn(element)));
+		}
+		return found;
 	}
 
 	@Test

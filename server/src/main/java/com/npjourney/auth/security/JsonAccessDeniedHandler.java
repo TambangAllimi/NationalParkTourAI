@@ -1,5 +1,6 @@
 package com.npjourney.auth.security;
 
+import com.npjourney.common.exception.ErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,6 @@ public class JsonAccessDeniedHandler implements AccessDeniedHandler {
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response,
             AccessDeniedException accessDeniedException) {
-        throw new UnsupportedOperationException("not implemented");
+        JsonErrorResponses.write(objectMapper, response, ErrorCode.FORBIDDEN);
     }
 }

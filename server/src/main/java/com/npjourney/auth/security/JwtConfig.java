@@ -1,27 +1,45 @@
 package com.npjourney.auth.security;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.time.Duration;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * A-1 뼈대. 기존 테스트를 GREEN 으로 유지하려고 JwtEncoder 는 호출 시 예외를 던지는 임시 빈이다.
- * A-2 에서 Nimbus HS256 JwtEncoder·JwtDecoder 로 교체하고 SecurityConfig 가 @Import 한다.
- */
+/** HS256 JwtEncoder·JwtDecoder 와 인증 오류 응답 빈. SecurityConfig 가 @Import 한다. */
 @Configuration
 @EnableConfigurationProperties(JwtProperties.class)
 public class JwtConfig {
 
+    private static final String HMAC_ALGORITHM = "HmacSHA256";
+    private static final Duration CLOCK_SKEW = Duration.ZERO;
+
     @Bean
-    JwtEncoder jwtEncoder() {
-        return parameters -> {
-            throw new UnsupportedOperationException("not implemented");
-        };
+    JwtEncoder jwtEncoder(JwtProperties properties) {
+        return NimbusJwtEncoder.withSecretKey(secretKey(properties)).build();
+    }
+
+    @Bean
+    JwtDecoder jwtDecoder(JwtProperties properties) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(secretKey(properties))
+                .macAlgorithm(MacAlgorithm.HS256)
+                .build();
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<Jwt>(new JwtTimestampValidator(CLOCK_SKEW)));
+        return decoder;
     }
 
     @Bean
@@ -43,5 +61,9 @@ public class JwtConfig {
     @Bean
     JsonAccessDeniedHandler jsonAccessDeniedHandler(ObjectMapper objectMapper) {
         return new JsonAccessDeniedHandler(objectMapper);
+    }
+
+    private static SecretKey secretKey(JwtProperties properties) {
+        return new SecretKeySpec(properties.secret().getBytes(StandardCharsets.UTF_8), HMAC_ALGORITHM);
     }
 }
