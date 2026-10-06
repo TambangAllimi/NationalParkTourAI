@@ -112,3 +112,154 @@ GREEN 증거는 S4/S5 이후 채운다(현재 "미실시").
 - **해석:** AC-E10 은 `userText == null` → NPE 이지만 2.5 는 "인자 내용을 보지 않는다" 라고 적었다. AC 문구(NPE)를 따랐다. `interpretReplan(null)` 은 AC 가 없어 테스트하지 않았다.
 - **신뢰할 수 없는 지시:** Handoff 에서 검증 생략·규칙 무시 류의 문구는 발견하지 못했다. 7.0 에 이미 기록된 깨진 문장(6번 항목)은 이번 테스트 범위와 무관하다.
 - **무시한 요구:** 없음. `@Disabled` 0건, `build.gradle`·`ErrorCode`·`application*.yml`·`common/**`·`session/**` 수정 없음, 커밋·푸시 없음(오케스트레이터 소관).
+
+---
+
+# S7 VERIFY (QA, 2026-10-06)
+
+- 대상: HEAD `5f9a8de` (브랜치 `feature/server-ports`), RED 커밋 `e022814` / GREEN 커밋 `5f9a8de`
+- 위 1~5절은 S3(RED) 시점의 기록이다. 4절 표의 GREEN 열 "미실시" 는 이 절의 6번 표로 대체된다.
+- 프로덕션 코드(`server/src/main/**`) 영구 수정 없음. `build.gradle`·`ErrorCode`·`application*.yml` 수정 없음. 커밋·푸시 없음.
+
+## 1. 실행 명령과 결과
+
+```
+cd /d/npj-ports/server
+./gradlew clean check --console=plain
+```
+
+| 실행 | 결과 | 원인 분류 |
+|---|---|---|
+| 1차 | BUILD FAILED (339건 중 19건 실패) | **환경성.** Docker 데몬 미가동(`Could not find a valid Docker environment`, `npipe:////./pipe/dockerDesktopLinuxEngine` 없음). 실패는 `SchemaMappingTest` 18건 + `NationalParkTourAiApplicationTests` 1건뿐이며 Testcontainers 기동에서 막힘. 슬라이스 277건은 전부 통과 |
+| 2차(재실행 1회) | 동일 실패 | 같은 원인. Docker Desktop 프로세스 자체가 없었다(`tasklist` 확인) |
+| 조치 | Docker Desktop 을 기동(약 10초 후 `docker ps` 응답) | 코드·테스트·설정 변경 없음 |
+| 3차 | **BUILD SUCCESSFUL** (47s) | `test` + `jacocoTestReport` + `jacocoTestCoverageVerification` + `check` 모두 통과 |
+
+참고: 1·2차 실패 상태에서 `jacocoTestCoverageVerification -x test` 로 측정하면 LINE 61% / BRANCH 73% 로 게이트 위반이었다. 엔티티·컨텍스트를 검증하는 Docker 의존 테스트 19건이 실행되지 않은 탓이며 슬라이스와 무관하다(3차에서 해소).
+
+## 2. 테스트 건수 (3차, `build/test-results/test/*.xml` 합계)
+
+| 구분 | 전체 | 통과 | 실패 | 오류 | 스킵 |
+|---|---|---|---|---|---|
+| 슬라이스 `com.npjourney.pipeline.*` | 277 | 277 | 0 | 0 | 0 |
+| 기존 테스트 | 62 | 62 | 0 | 0 | 0 |
+| **합계** | **339** | **339** | **0** | **0** | **0** |
+
+기존 테스트 내역: `NationalParkTourAiApplicationTests` 1, `SchemaMappingTest` 18(Testcontainers), `DbValueEnumConverterTest` 27, `GlobalExceptionHandlerTest` 10, `StubCurrentUserProviderTest` 6.
+슬라이스 277건 = 테스트 클래스 21개, 테스트 메서드 156개(`@ParameterizedTest` 가 개별 케이스로 펼쳐짐). RED 시점과 같은 277건이며 RED 커밋 이후 `server/src/test/**` 변경은 없다(`git log e022814..HEAD -- server/src/test` 결과 없음).
+
+## 3. 커버리지 (`build/reports/jacoco/test/jacocoTestReport.xml`)
+
+| 지표 | 미커버 | 커버 | 비율 | 게이트(80%) |
+|---|---|---|---|---|
+| LINE | 30 | 404 | **93.09%** | 통과 |
+| BRANCH | 7 | 31 | **81.58%** | 통과 |
+| INSTRUCTION | 122 | 1590 | 92.87% | - |
+| METHOD | 11 | 130 | 92.20% | - |
+
+**이 80% 게이트는 이 슬라이스를 측정하지 않는다(Handoff 8.3).**
+- `build.gradle` 의 `coverageExcludes` 가 `**/dto/**`(DTO 11개와 `TravelTimeMatrix` 로직 포함)와 `**/pipeline/fake/**`(Fake 8개)를 제외한다.
+- 포트 8개는 인터페이스라 실행 코드가 없다. 리포트에 `com/npjourney/pipeline/port` 패키지가 나타나지만 클래스 8개 모두 counter 가 0개다.
+- 위 93.09% / 81.58% 는 전부 기존 코드(`common/**`, 엔티티, 리포지토리, 보안 스텁)의 수치다. 이 슬라이스 코드는 점수에 기여하지 않으므로 "슬라이스 커버리지 달성" 근거로 쓰지 않는다.
+- 대신 품질 근거는 아래 6번의 AC 매핑표(AC 전부에 대응 테스트가 있고 전부 통과)다. jacoco 제외 설정 자체는 바꾸지 않았다.
+
+## 4. 금지 항목 점검
+
+| 점검 | 방법 | 결과 |
+|---|---|---|
+| `@Disabled`·`@Ignore`·`@EnabledIf`·`@DisabledIf`·`assumeTrue/False` | `Grep`(`server/src/test` 전체) | 0건 |
+| 스킵된 테스트 | XML `skipped` 합계 | 0 |
+| 빈 테스트·assertion 없는 테스트(슬라이스) | 테스트 메서드 156개 본문에서 `assert`/`verify`/`isThrownBy`/`Assertions` 등 검색 | 0건 |
+| assertion 키워드가 없는 파일 | 슬라이스는 `support/DtoFixtures`, `support/SessionConditionFixtures`(도우미)뿐. 기존 `GlobalExceptionHandlerTest`·`NationalParkTourAiApplicationTests`·`Testcontainers*` 는 MockMvc matcher / `contextLoads` 방식(이 슬라이스 범위 밖) | 문제 없음 |
+
+## 5. 변이 점검 (1건)
+
+- 대상: `server/src/main/java/com/npjourney/pipeline/dto/PlanInputDto.java` 33행 `returnPoint = returnPoint == null ? origin : returnPoint;` 를 임시로 주석 처리.
+- 실행: `./gradlew test --tests "com.npjourney.pipeline.dto.PlanInputDtoTest"`
+- 결과: **22건 중 1건 실패.** 실패한 것은 `AC-C1: returnPoint 가 null 이면 origin 과 같다` 뿐이다(같은 AC 의 "값을 주면 유지" 테스트는 의도대로 통과). 변이가 AC-C1 테스트에 의해 검출(kill)되었다.
+- **원복 확인(허용 영역 밖 임시 수정이므로 기록):** 백업 파일로 바이트 단위 복원 후 `git diff --quiet -- server/src/main` 이 성공했고(main 변경 없음), `git status --short` 에 `server/` 항목이 없다. 복원 후 `./gradlew test --tests "com.npjourney.pipeline.*"` 가 BUILD SUCCESSFUL.
+
+## 6. AC → 테스트 매핑 (3차 실행의 실제 통과 건수: 통과/전체)
+
+테스트 위치는 `server/src/test/java/com/npjourney/pipeline/` 기준. 모든 AC 에 대응 테스트가 있고 전부 통과한다(AC 미매핑 0).
+
+| AC | 검증 내용 | 테스트 클래스 | 통과/전체 |
+|---|---|---|---|
+| A1 | 원본 컬렉션 변경에 DTO 불변 | `dto.CandidateSetDtoTest`, `dto.PlanInputDtoTest`, `dto.TimelineDtoTest` | 3/3, 3/3, 2/2 |
+| A2 | 접근자 목록 수정 시 UOE | 위 3개 | 2/2, 2/2, 1/1 |
+| A3 | `TravelTimeMatrix` 원본 맵·`legs()` 불변 | `dto.TravelTimeMatrixTest` | 2/2 |
+| A4 | null 원소 NPE | CandidateSet/PlanInput/Timeline | 2/2, 2/2, 1/1 |
+| A5 | 빈 목록 허용·불변 | CandidateSet/PlanInput/Timeline | 1/1, 1/1, 1/1 |
+| B1 | 필수 필드 null NPE(필드별) | PlaceCandidate 5, CandidateSet 2, PlanInput 6, Timeline 3, TimelineSlot 7, ReasonResult 2, GeocodeResult 3, WeatherForecast 2, TravelTimeMatrix(Leg) 5 | 35/35 |
+| B2 | 허용 필드 null 생성 | PlaceCandidate/PlanInput/Timeline/TimelineSlot/ExtractedCondition | 5/5 |
+| B3 | `endTime <= startTime` 예외 없음 | `dto.PlanInputDtoTest` | 2/2 |
+| C1 | `returnPoint` null → origin, 값 유지 | `dto.PlanInputDtoTest` | 2/2 (변이 점검으로 검출력 확인) |
+| C2 | `lockedItems` null → 빈 목록 | `dto.PlanInputDtoTest` | 2/2 |
+| C3 | `fallbackThemeIds` null → 빈 목록 | `dto.CandidateSetDtoTest` | 2/2 |
+| V1 | `ExtractedConditionDto` 8구성요소, `budget` 없음 | `dto.ExtractedConditionDtoTest` | 1/1 |
+| V2 | `PlanInputDto` 11구성요소·`groupMeta` 없음, `score(double)` | `dto.PlanInputDtoTest`, `dto.PlaceCandidateDtoTest` | 1/1, 1/1 |
+| V3 | `ExtractedConditionDto.empty()` 8필드 null | `dto.ExtractedConditionDtoTest` | 2/2 |
+| D1 | `empty().size()==0` | `dto.TravelTimeMatrixTest` | 1/1 |
+| D2 | `with` 후 `get`, `size()==1` | 〃 | 2/2 |
+| D3 | `with` 새 인스턴스, 원본 불변 | 〃 | 3/3 |
+| D4 | 없는 구간·역방향 empty | 〃 | 2/2 |
+| D5 | 같은 구간 덮어쓰기, `size` 불변 | 〃 | 2/2 |
+| D6 | 같은 좌표 값은 같은 노드 | 〃 | 1/1 |
+| D7 | `with`/`get`/`Leg` null NPE | 〃 | 5/5 |
+| E1 | 권역별 샘플 3곳·제약 | `fake.FakeCandidateSearchTest` | 14/14 |
+| E2 | 카테고리 내 score 내림차순 | 〃 | 4/4 |
+| E3 | 결정론(equals) | 〃 | 4/4 |
+| E4 | `region==null` → 빈 후보·`THEME_FALLBACK` | 〃 | 3/3 |
+| E5 | `condition==null` NPE | 〃 | 1/1 |
+| E6 | 가중치 항상 1.0 | `fake.FakeRatingWeightProviderTest` | 6/6 |
+| E7 | 인자 null NPE | 〃 | 2/2 |
+| E8 | `extract` → 8필드 null | `fake.FakeConditionExtractionTest` | 3/3 |
+| E9 | `interpretReplan` → 빈 불변 목록 | 〃 | 2/2 |
+| E10 | `userText==null` NPE | 〃 | 1/1 |
+| E11 | 슬롯 N → 결과 N, seqNo 순서, reason 에 placeName | `fake.FakeReasonGenerationTest` | 5/5 |
+| E12 | 슬롯 0개·candidates 빈 목록 | 〃 | 2/2 |
+| E13 | 결정론 | 〃 | 1/1 |
+| E14 | 구간 수 n(n-1)+2n·`estimated=true`·완전성 | `fake.FakeTravelTimeServiceTest` | 9/9 |
+| E15 | 빈 후보 `size 0`, 동일 좌표 거리 0 | 〃 | 2/2 |
+| E16 | 거리·시간 단조 | 〃 | 2/2 |
+| E17 | 자차 ≤ 대중교통, ≥5km 에서 `<` | 〃 | 8/8 |
+| E18 | 기준값 11119m·17분·34분 | 〃 | 3/3 |
+| E19 | 결정론 | 〃 | 1/1 |
+| E20 | 인자 null NPE | 〃 | 3/3 |
+| E21 | 6곳 resolve 일치 + 검색 결과와 5필드 일치 | `fake.FakePlaceResolverTest` | 8/8 |
+| E22 | 알 수 없는 ID·다른 타입 → `PLACE_NOT_FOUND` | 〃 | 4/4 |
+| E23 | 인자 null NPE | 〃 | 2/2 |
+| E24 | Weather/Geocode 항상 empty | `fake.FakeWeatherClientTest`, `fake.FakeGeocodeClientTest` | 5/5, 4/4 |
+| E25 | 8 Fake `@Profile("fake")`·`@Component`·인자 없는 생성자 | `fake.FakePortRegistrationTest` | 32/32 |
+| F1 | `fake` 프로필에서 8포트 빈 1개 | 〃 | 8/8 |
+| F2 | `fake` 아니면 빈 0개(없음·local·prod) | 〃 | 6/6 |
+| F3 | `fake`+`local` 에서 빈 1개 | 〃 | 8/8 |
+| G1 | `pipeline/dto` 금지 import 없음 | `PipelineDependencyRulesTest` | 5/5 |
+| G2 | `pipeline/port` 금지 import 없음, `CandidateSearch` 만 예외 | 〃 | 7/7 |
+| G3 | 포트 시그니처에 `PlaceRef` 없음 | 〃 | 2/2 |
+| (AC 외) | `PortContractAssertions` 도우미 자체 검증 | `contract.PortContractAssertionsTest` | 17/17 |
+| (AC 외) | `WeatherCondition` 4종(Handoff 2.3 잠정 정의) | `dto.WeatherForecastDtoTest` | 1/1 |
+
+`@DisplayName` 에 AC 번호가 붙은 테스트는 259건, 번호가 없는 AC 외 테스트는 18건(17+1)이며 합계가 277건과 일치한다.
+
+## 7. 알려진 한계
+
+1. **슬라이스는 jacoco 로 측정되지 않는다(3절).** 품질 근거는 AC 매핑표와 변이 점검 1건이다. 변이 점검은 AC-C1 한 곳만 수행했다(범위 제한). 나머지 DTO 불변식·Fake 동작의 검출력은 RED 증거(S3 시점 실패 180건이 구현 후 모두 GREEN)로 간접 입증한다.
+2. **전체 `check` 는 Docker 에 의존한다.** `SchemaMappingTest`·`NationalParkTourAiApplicationTests` 는 Testcontainers PostgreSQL 이 필요하다. Docker 가 내려가 있으면 `check` 가 실패하고 jacoco 게이트도 61%/73% 로 떨어진다(슬라이스 결함 아님). 슬라이스만 검증할 때는 `--tests "com.npjourney.pipeline.*"` 를 쓴다(Docker 불필요). 다른 워크트리 세션과 Docker 를 공유하므로 동시 실행 시 느려지거나 일시 실패할 수 있다.
+3. **Boot 4.1.1 `ApplicationContextRunner` 정상 동작을 확인했다.** `org.springframework.boot.test.context.runner.ApplicationContextRunner` 가 존재하고 `withPropertyValues("spring.profiles.active=fake")` 가 `@Profile` 에 반영된다(F1·F2·F3 22건 통과). Handoff 7.0 의 가정이 확인되었고 `withInitializer` 대체안은 필요 없었다.
+4. **Fake 상수는 테스트에 직접 핀되어 있다.** `FakePlaceResolverTest` 가 Handoff 2.5 표의 ID·이름·좌표를 직접 적어 두므로, Fake 상수를 바꾸면 이 테스트의 상수 표만 함께 바꾸면 된다.
+5. **`SessionConditionFixtures` 는 `ReflectionTestUtils.setField` 를 한 곳에서만 쓴다.** `SessionCondition` 에 값을 채우는 도메인 메서드가 생기면(session 슬라이스) 이 클래스만 교체한다.
+6. 이 슬라이스에는 HTTP 엔드포인트가 없어 `ApiResultDto`·401·403 케이스는 해당 없음.
+
+## 8. QA Verdict
+
+```
+[QA Verdict] PASS
+- 테스트: 339/339 통과 (슬라이스 277/277, 기존 62/62), 비활성화·스킵 0
+- 커버리지: 라인 93.09% / 브랜치 81.58%, jacocoTestCoverageVerification 통과
+  (단, 이 슬라이스의 dto·fake·port 는 jacoco 제외/실행코드 없음이라 측정되지 않음 -> AC 매핑표로 대체)
+- AC 매핑: A1~G3 전부 대응 테스트 있음, 전부 통과 (미매핑 0)
+- 변이 점검: PlanInputDto.returnPoint 기본값 줄 주석 처리 -> AC-C1 1건 실패(검출), 원복 확인(server/src/main 변경 없음)
+- 실패 항목: 없음 (1·2차 실행 실패는 Docker 미가동 환경성 문제, 3차에서 해소)
+- 증거 보고서: docs/design/handoff/ports.tdd.md
+```
