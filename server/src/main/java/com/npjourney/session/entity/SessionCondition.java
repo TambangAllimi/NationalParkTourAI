@@ -7,6 +7,7 @@ import com.npjourney.common.enums.ParkName;
 import com.npjourney.common.enums.RestLevel;
 import com.npjourney.common.enums.TransportType;
 import com.npjourney.common.enums.WalkLevel;
+import com.npjourney.session.dto.SessionConditionRequestDto;
 import com.npjourney.theme.entity.ThemeCard;
 import com.npjourney.user.entity.AppUser;
 import jakarta.persistence.AttributeOverride;
@@ -103,5 +104,13 @@ public class SessionCondition extends BaseCreatedEntity {
 
     public static SessionCondition create(String sessionId, AppUser user) {
         return new SessionCondition(sessionId, user);
+    }
+
+    /**
+     * 폼 값(themeId 제외 13필드)을 null 포함 그대로 덮어쓰고 theme 연관을 인자로 정한다.
+     * theme 은 form.themeId() 로 조회한 엔티티이거나 null 이다(서비스가 보장). 보완 값은 건드리지 않는다.
+     */
+    public void applyForm(SessionConditionRequestDto form, ThemeCard theme) {
+        throw new UnsupportedOperationException("S4");
     }
 }

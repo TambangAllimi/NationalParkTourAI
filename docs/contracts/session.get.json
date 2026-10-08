@@ -1,0 +1,39 @@
+{
+  "id": "SES-03",
+  "description": "세션 조건 조회. 본인 세션만 조회한다(토큰의 sub 와 세션 소유자가 다르면 403). 응답 data 는 SES-01 응답과 같은 모양이다. travelStyle·restLevel 은 SES-02 이후 값이 생길 수 있다.",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/sessions/{sessionId}",
+    "pathVariables": { "sessionId": "3f6c2a1e-8b4d-4c7a-9e2f-5d1b7a9c0e34" },
+    "headers": { "Authorization": "Bearer <accessToken (세션 소유자)>" },
+    "body": null
+  },
+  "responses": {
+    "200": {
+      "success": true,
+      "data": {
+        "sessionId": "3f6c2a1e-8b4d-4c7a-9e2f-5d1b7a9c0e34",
+        "themeId": 1,
+        "region": "NAEJANGSAN",
+        "purpose": "단풍 구경",
+        "companion": "부모님",
+        "foodPref": "한식",
+        "date": "2026-10-17",
+        "durationType": "DAY_TRIP",
+        "departurePoint": "전주시 덕진구",
+        "departureLat": 35.847,
+        "departureLng": 127.13,
+        "availableTimeStart": "08:00",
+        "availableTimeEnd": "18:00",
+        "transport": "PRIVATE_CAR",
+        "maxWalkLevel": "NORMAL",
+        "travelStyle": null,
+        "restLevel": null
+      },
+      "error": null
+    },
+    "401": { "success": false, "data": null, "error": { "code": "UNAUTHORIZED", "message": "인증이 필요합니다." } },
+    "403": { "success": false, "data": null, "error": { "code": "FORBIDDEN", "message": "접근 권한이 없습니다." } },
+    "404": { "success": false, "data": null, "error": { "code": "SESSION_NOT_FOUND", "message": "조건 세션을 찾을 수 없습니다." } }
+  }
+}
