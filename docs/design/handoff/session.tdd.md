@@ -151,3 +151,74 @@ JourneyStubIntegrationTest > AC-F5 ...             [HTTP 상태: ...INTERNAL_ERR
 - **리플렉션 사용처:** `SessionConditionApplyFormTest#preservesRefinedValues`(AC-G3, 지시대로 허용), `SessionConditionResponseDtoTest#mapsRefinedValues`(보완 값 `travelStyle`·`restLevel` 사전 준비 — SES-02 도메인 메서드가 아직 없어 같은 사유). 검증은 공개 getter로만 한다. 서비스 단위 테스트의 `ThemeCard` 식별자는 리플렉션 대신 Mockito mock(`getThemeId()`)으로 준비했다.
 - **해석:** "Repository.save 반환값을 사용"(Handoff 4.1)을 `SaveForm#buildsResponseFromSaveReturnValue`로 고정했다. `assertOwner`는 정확히 1회(D6). AC-E6은 응답 본문에 토큰·다른 사용자 ID·`Exception`·`\tat `·`com.npjourney.`이 없음을 확인한다.
 - Handoff·계획 문서에서 검증 생략이나 규칙 무시를 요구하는 문구는 발견하지 못했다.
+
+---
+
+# GREEN / VERIFY (S7)
+
+- 대상 커밋: RED `b66ea44` → GREEN `8cf9909` (슬라이스 시작 부모 `ef73938`). 작업 트리 clean 상태에서 측정. 작성: QA (VERIFY 모드). 프로덕션·테스트 코드 수정 없음, 커밋 없음.
+
+## 7. 실행 증거
+
+```
+cd /d/npj-session/server
+./gradlew clean check        # test → jacocoTestCoverageVerification → check → jacocoTestReport
+  -> BUILD SUCCESSFUL in 52s (Testcontainers PostgreSQL, Docker 실행 중)
+```
+
+| 구분 | 전체 | 통과 | 실패 | 오류 | skip |
+|---|---|---|---|---|---|
+| 전체 (`build/test-results/test/*.xml` 집계) | 844 | 844 | 0 | 0 | 0 |
+| 새 테스트 (`session/**`, `journey/**`) | 153 | 153 | 0 | 0 | 0 |
+| G6 회귀: FakeCandidateSearchTest / FakePlaceResolverTest | 26 / 14 | 26 / 14 | 0 | 0 | 0 |
+
+- RED 때의 844건과 같은 수이며, RED 실패 96건이 모두 GREEN이 됐다.
+- `@Disabled`: `grep -rn "@Disabled" server/src/test` → 0건.
+- 테스트 불변: `git diff --name-only b66ea44 8cf9909 -- server/src/test` → 비어 있음. GREEN 커밋은 `server/src/main/**`만 바꿨다(테스트를 고쳐 통과시키지 않았다).
+
+## 8. 커버리지 (JaCoCo, `build/reports/jacoco/test/jacocoTestReport.xml`)
+
+측정 제외(`build.gradle` `coverageExcludes`): `**/*Application.class`, `**/common/config/**`, `**/dto/**`, `**/pipeline/fake/**`. 따라서 `session/dto`, `journey/dto`(요청·응답 record, `SessionConditionResponseDto.from` 포함)는 분모에 없다. `from`은 `SessionConditionResponseDtoTest`(4)와 통합 테스트가 따로 검증한다. `jacocoTestCoverageVerification`(LINE 0.80, BRANCH 0.80)이 `check`에 걸려 있고 통과했다.
+
+| 범위 | 라인 | 분기 |
+|---|---|---|
+| **전체(제외 적용 후)** | 600/629 = **95.4%** | 84/92 = **91.3%** |
+| session/controller (`SessionController`) | 3/3 = 100% | 분기 없음 |
+| session/service (`SessionConditionService`) | 17/17 = 100% | 4/4 = 100% |
+| session/entity (`SessionCondition`) | 22/22 = 100% | 4/4 = 100% |
+| journey/controller (`JourneyController`) | 2/2 = 100% | 분기 없음 |
+| journey/service (`StubJourneyService`, `StubJourneyFactory`) | 46/46 = 100% | 7/8 = 87.5% |
+
+- 놓친 분기 1개: `StubJourneyFactory.java:68` `segments.stream().anyMatch(...) || RETURN_TRAVEL_ESTIMATED`. 고정 데이터에서 ①→② 구간이 항상 `estimated=true`라 단락 평가 오른쪽이 실행되지 않는다. 고정값 스텁에서는 도달할 수 없는 분기이고 기준(80%)을 넘으므로 결함으로 보지 않는다.
+- 참고(이 슬라이스 범위 밖): `journey/entity` 라인 77.8%는 이번 슬라이스가 건드리지 않은 기존 엔티티(`Journey`, `JourneyItem`)이며 전체 기준은 충족한다.
+
+## 9. VERIFY 점검 결과
+
+| # | 점검 | 결과 | 근거 |
+|---|---|---|---|
+| 1 | AC 매핑(6.1 A1~H4 전부) | 충족 | 4장 표의 모든 AC가 1개 이상 테스트에 매핑되고 해당 테스트가 모두 통과. `@DisplayName`에 AC ID가 붙어 있다(G6만 기존 `FakeCandidateSearchTest`·`FakePlaceResolverTest`로 확인, 26+14 통과, `withRegion(null)` 사용 테스트 포함). 필수 AC(B1, B4, C1, C2, D1, D3, D4, E1, F1, F2, F5, F8, F9, H1, H2) 모두 GREEN |
+| 2 | enum 허용값 밖 400 | 충족 | `SessionControllerWebMvcTest#rejectsEnumOutOfRange`(6), `SessionApiIntegrationTest#rejectsEnumOutOfRangeWithoutRow`(6, 행 미생성) |
+| 3 | themeId 없음 404 | 충족 | `SessionApiIntegrationTest#rejectsUnknownTheme`(`Long.MAX_VALUE`, 행 미생성), `SaveForm#rejectsUnknownTheme`(`save` never) |
+| 4 | 토큰 없음 401 | 충족 | 웹 슬라이스 2클래스 + 통합 2클래스, 세 경로 모두. `verifyNoInteractions`(E5) |
+| 5 | 남의 세션 403 (SES-03, JRN-01) | 충족 | `SessionApiIntegrationTest#otherUsersSessionIsForbidden`·`orphanSessionIsForbidden`, `JourneyStubIntegrationTest#otherUsersSessionIsForbidden`·`orphanSessionIsForbidden` (`data=null`, `assertNoLeak`) |
+| 6 | 래퍼·필드명 계약 일치, JRN-01 값까지 | 충족 | `ApiJson.successData`/`error`가 최상위 키 집합을 정확히 비교. JRN-01은 `assertThat(data).isEqualTo(contractNode(JOURNEY_CONTRACT, "/responses/201/data"))`(JsonNode 동등) + `assertSameShape` |
+| 7 | JRN-01 DB 미저장 | 충족 | `JourneyStubIntegrationTest#doesNotPersistAnything`: `journey`·`journey_item` 행 수 불변, 그 세션의 journey 0건, `session_condition` 행 불변 |
+| 8 | 계약 JSON을 실제로 읽는가 | 충족 | `ApiJson.contract(file)` = `MAPPER.readTree(Path.of("..","docs","contracts").resolve(file))`. SES-01 요청 body도 `SessionFixtures.contractCreateBody`가 계약 `/request/body`를 복사해 만든다. 응답 기대값을 테스트에 하드코딩 복제하지 않았다 |
+| 9 | DB 값 검증(S5 시간대 수정) | 충족 | `SessionApiIntegrationTest#storesRowWithDbValues`: `available_time_start`=08:00, `departure_lat`=35.847, `user_id`=토큰 `sub`. AC-B5 `storesUnvalidatedValuesAsIs`도 통과(`@JdbcType(LocalTimeJdbcType.class)` 효과 확인) |
+| 10 | 코드 규칙 스팟 체크 | 충족 | `SessionCondition`: setter 없음, 상태 변경은 `applyForm`만(AC-G5 통과). 컨트롤러 2개는 `ApiResultDto<*ResponseDto>`만 반환, `CurrentUserProvider`·Repository 미주입. `session/**`·`journey/**`에 `IllegalArgumentException`·로거(`log.`, `@Slf4j`) 0건 → 요청/엔티티 로깅 없음. `StubJourneyService`는 `SessionConditionService`만 주입, 트랜잭션 없음 |
+
+## 10. 메모 (VERIFY)
+
+- Handoff·tdd 문서에서 검증 생략·규칙 무시를 요구하는 문구는 발견하지 못했다.
+- 비결함 관찰: (1) `StubJourneyFactory:68` 도달 불가 분기(8장). (2) dto 패키지는 정책상 커버리지 분모에서 빠지므로 `SessionConditionResponseDto.from`의 분기(theme·departure null)는 숫자로 보고되지 않는다. 단위 테스트 4건이 null/값 경우를 모두 다룬다.
+
+## 11. QA Verdict
+
+```
+[QA Verdict] PASS
+- 테스트: 844/844 통과 (실패 0, 오류 0, skip 0), @Disabled 0, RED→GREEN 사이 테스트 변경 0
+- 커버리지(제외 적용): 전체 라인 95.4% / 분기 91.3%
+  session/{controller,service,entity}, journey/{controller} 라인·분기 100%, journey/service 라인 100% / 분기 87.5%
+- 실패 항목: 없음
+- 증거 보고서: docs/design/handoff/session.tdd.md
+```
