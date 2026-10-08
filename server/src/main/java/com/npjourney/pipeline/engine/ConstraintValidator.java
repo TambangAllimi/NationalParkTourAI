@@ -8,7 +8,8 @@ import java.time.OffsetDateTime;
  */
 final class ConstraintValidator {
 
+    /** 귀가 도착이 마감과 같거나 이르면 만족한다(순간 비교라 오프셋이 달라도 된다). */
     boolean meetsReturnDeadline(TimelineDto timeline, OffsetDateTime endTime) {
-        throw new UnsupportedOperationException("S4");
+        return !timeline.returnArrival().isAfter(endTime);
     }
 }
