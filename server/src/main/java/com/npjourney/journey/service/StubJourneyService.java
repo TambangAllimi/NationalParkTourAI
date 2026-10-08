@@ -16,6 +16,7 @@ public class StubJourneyService {
     private final SessionConditionService sessionConditionService;
 
     public JourneyResponseDto create(String sessionId) {
-        throw new UnsupportedOperationException("S4");
+        sessionConditionService.getOwnedSession(sessionId);
+        return StubJourneyFactory.naejangsanDayTrip();
     }
 }
