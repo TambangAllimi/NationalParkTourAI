@@ -6,6 +6,7 @@ import com.npjourney.common.enums.JourneyStatus;
 import com.npjourney.common.enums.ParkName;
 import com.npjourney.common.enums.ReasonStatus;
 import com.npjourney.common.enums.TransportType;
+import com.npjourney.journey.entity.Journey;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -38,5 +39,10 @@ public record JourneyResponseDto(
         items = List.copyOf(items);
         segments = List.copyOf(segments);
         mapRoute = List.copyOf(mapRoute);
+    }
+
+    /** 엔티티를 응답 DTO 로 변환한다(트랜잭션 안에서 호출, LAZY 연관은 읽지 않는다). */
+    public static JourneyResponseDto from(Journey journey) {
+        throw new UnsupportedOperationException("S4");
     }
 }

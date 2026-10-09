@@ -133,6 +133,18 @@ public class Journey extends BaseTimeEntity {
         this.items.add(item);
     }
 
+    /** 출발지와 출발·귀가 이동 정보를 헤더에 기록한다. */
+    public void recordDeparture(String originName, GeoPoint origin, OffsetDateTime departureTime,
+                                Integer originTravelMin, boolean originTravelEstimated,
+                                Integer returnTravelMin, boolean returnTravelEstimated) {
+        throw new UnsupportedOperationException("S4");
+    }
+
+    /** 소유 사용자와 세션 참조를 한 번만 연결한다(둘 다 non-null, 이미 연결돼 있으면 예외). */
+    public void assignOwner(AppUser user, SessionCondition session) {
+        throw new UnsupportedOperationException("S4");
+    }
+
     /** 계획중 → 진행중 → 종료 순서만 허용한다. */
     public void changeStatus(JourneyStatus next) {
         if (!status.canChangeTo(next)) {
