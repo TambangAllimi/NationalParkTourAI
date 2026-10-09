@@ -1,5 +1,6 @@
 package com.npjourney.journey.dto;
 
+import com.npjourney.common.embeddable.SourceInfo;
 import com.npjourney.common.enums.AddedVia;
 import com.npjourney.common.enums.DataSource;
 import com.npjourney.common.enums.PlaceCategory;
@@ -30,6 +31,25 @@ public record JourneyItemResponseDto(
 
     /** 엔티티를 항목 응답 DTO 로 변환한다. */
     public static JourneyItemResponseDto from(JourneyItem item) {
-        throw new UnsupportedOperationException("S4");
+        SourceInfo sourceInfo = item.getSourceInfo();
+        return new JourneyItemResponseDto(
+                item.getItemId(),
+                item.getSeqNo(),
+                item.getPlaceRef().getPlaceType(),
+                item.getPlaceRef().getPlaceRefId(),
+                item.getPlaceName(),
+                item.getCategory(),
+                item.getPoint().getLat(),
+                item.getPoint().getLng(),
+                item.getArrivalTime(),
+                item.getDepartureTime(),
+                item.getDurationMin(),
+                item.getTravelTimeToNextMin(),
+                item.isTravelEstimated(),
+                item.isCompleted(),
+                item.getRecommendReason(),
+                sourceInfo == null ? null : sourceInfo.getSource(),
+                sourceInfo == null ? null : sourceInfo.getSourceUrl(),
+                item.getAddedVia());
     }
 }

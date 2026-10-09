@@ -1,12 +1,21 @@
 package com.npjourney.pipeline.orchestration;
 
+import com.npjourney.common.dto.GeoPointDto;
 import com.npjourney.common.enums.RestLevel;
+import com.npjourney.common.enums.StaminaLevel;
+import com.npjourney.common.enums.TransportType;
+import com.npjourney.common.enums.WalkLevel;
+import com.npjourney.common.exception.BusinessException;
+import com.npjourney.common.exception.ErrorCode;
 import com.npjourney.pipeline.dto.PlaceCandidateDto;
+import com.npjourney.pipeline.dto.PlanInputDto;
 import com.npjourney.pipeline.port.GeocodeClient;
 import com.npjourney.session.entity.SessionCondition;
 import com.npjourney.user.repository.UserProfileRepository;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -25,19 +34,93 @@ public class PlanInputAssembler {
     static final int BASIC_REST_MIN = 15;
     static final int OFTEN_REST_MIN = 30;
 
-    private static final String NOT_IMPLEMENTED = "S4";
+    private static final TransportType DEFAULT_TRANSPORT = TransportType.PRIVATE_CAR;
+    private static final WalkLevel DEFAULT_WALK_LEVEL = WalkLevel.NORMAL;
+    private static final String DEFAULT_ORIGIN_NAME = "출발지";
 
     private final Clock clock;
     private final GeocodeClient geocodeClient;
     private final UserProfileRepository userProfileRepository;
 
     public ScheduleWindow resolveWindow(SessionCondition session) {
-        throw new UnsupportedOperationException(NOT_IMPLEMENTED);
+        LocalDate date = session.getDate() != null ? session.getDate() : LocalDate.now(clock.withZone(ZONE));
+        OffsetDateTime start = toOffset(date, orDefault(session.getAvailableTimeStart(), DEFAULT_START));
+        OffsetDateTime end = toOffset(date, orDefault(session.getAvailableTimeEnd(), DEFAULT_END));
+        if (!end.isAfter(start)) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, INVALID_WINDOW_MESSAGE);
+        }
+        return new ScheduleWindow(date, start, end);
     }
 
     public AssembledPlanInput assemble(SessionCondition session, String userId, ScheduleWindow window,
             List<PlaceCandidateDto> candidates) {
-        throw new UnsupportedOperationException(NOT_IMPLEMENTED);
+        String departureText = departureTextOf(session);
+        GeoPointDto origin = resolveOrigin(session, departureText);
+        PlanInputDto input = new PlanInputDto(
+                candidates,
+                origin,
+                window.startTime(),
+                window.endTime(),
+                null,
+                restMinOf(session.getRestLevel()),
+                session.getTransport() != null ? session.getTransport() : DEFAULT_TRANSPORT,
+                session.getMaxWalkLevel() != null ? session.getMaxWalkLevel() : DEFAULT_WALK_LEVEL,
+                staminaLevelOf(userId),
+                session.getCompanion(),
+                null);
+        return new AssembledPlanInput(input, originNameOf(session, departureText));
+    }
+
+    private GeoPointDto resolveOrigin(SessionCondition session, String departureText) {
+        GeoPointDto sessionPoint = sessionPointOf(session);
+        if (sessionPoint != null) {
+            return sessionPoint;
+        }
+        if (departureText == null) {
+            return RegionAnchors.pointOf(session.getRegion());
+        }
+        return geocodeClient.geocode(departureText)
+                .map(result -> new GeoPointDto(result.lat(), result.lng()))
+                .orElseGet(() -> RegionAnchors.pointOf(session.getRegion()));
+    }
+
+    private static String originNameOf(SessionCondition session, String departureText) {
+        if (departureText != null) {
+            return departureText;
+        }
+        return sessionPointOf(session) != null ? DEFAULT_ORIGIN_NAME : RegionAnchors.nameOf(session.getRegion());
+    }
+
+    private StaminaLevel staminaLevelOf(String userId) {
+        return userProfileRepository.findById(userId)
+                .map(profile -> profile.getStaminaLevel())
+                .orElse(null);
+    }
+
+    /** 세션 출발 좌표. lat·lng 둘 다 있을 때만 "좌표 있음"이고, 아니면 null. */
+    private static GeoPointDto sessionPointOf(SessionCondition session) {
+        var departure = session.getDeparture();
+        if (departure == null || departure.getLat() == null || departure.getLng() == null) {
+            return null;
+        }
+        return new GeoPointDto(departure.getLat(), departure.getLng());
+    }
+
+    /** 앞뒤 공백을 제거한 출발지 문자열. 비어 있으면 null. */
+    private static String departureTextOf(SessionCondition session) {
+        String text = session.getDeparturePoint();
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        return text.strip();
+    }
+
+    private static LocalTime orDefault(LocalTime value, LocalTime fallback) {
+        return value != null ? value : fallback;
+    }
+
+    private static OffsetDateTime toOffset(LocalDate date, LocalTime time) {
+        return date.atTime(time).atZone(ZONE).toOffsetDateTime();
     }
 
     static Integer restMinOf(RestLevel level) {
