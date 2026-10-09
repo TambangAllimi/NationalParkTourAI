@@ -6,12 +6,12 @@
 
 | 슬라이스 | TODO-01 | 주차 | 의존 | 상태 | 수정 경로 (server/src/main/java/com/npjourney/…) | Flyway | ADR |
 |---|---|---|---|---|---|---|---|
-| ports | 4.7 | 2 | — | 통합됨(4d4451d) | `pipeline/{port,dto,fake}` | 없음 | 0020~0029 |
-| auth | 4.5 | 2 | — | 통합됨(759c5e7, 요청 반영 24c9391) | `auth/**`, `user/{controller,service,dto}`, `common/config/SecurityConfig`(예외) | V10~V19 | 0001~0009 |
-| session | 4.6 | 2 | auth | 시작 대기(npj-session, 24c9391) | `session/**`, `journey/{controller,dto}`(JRN-01 스텁) | V20~V29 | 0010~0019 |
-| engine-1 | 4.9 | 3 | ports | 시작 대기(npj-engine, 24c9391) | `pipeline/engine/**` | 없음 | 0040~0049 |
-| condition | 4.8 | 3 | session, ports | 대기 | `session/**`(병합 정책·SES-02), `user/**`(USR-02~04) | V20~V29 | 0010~0019 |
-| orchestration | 4.10 | 3 | session, engine-1 | 대기 | `pipeline/orchestration/**`, `journey/**` | V30~V39 | 0050~0059 |
+| ports | 4.7 | 2 | — | 통합됨(10/6 리베이스 이전 이력) | `pipeline/{port,dto,fake}` | 없음 | 0020~0029 |
+| auth | 4.5 | 2 | — | 통합됨(00d282c) | `auth/**`, `user/{controller,service,dto}`, `common/config/SecurityConfig`(예외) | V10~V19 | 0001~0009 |
+| session | 4.6 | 2 | auth | 통합됨(f9d9d8c) | `session/**`, `journey/{controller,dto,service}`(JRN-01 스텁) | V20~V29 | 0010~0019 |
+| engine-1 | 4.9 | 3 | ports | 통합됨(c3ab0d0) | `pipeline/engine/**` | 없음 | 0040~0049 |
+| condition | 4.8 | 3 | session, ports | 시작 대기(npj-condition) | `session/**`(병합 정책·SES-02), `user/**`(USR-02~04) | V20~V29 | 0010~0019 |
+| orchestration | 4.10 | 3 | session, engine-1 | 시작 대기(npj-orchestration) | `pipeline/orchestration/**`, `journey/**` | V30~V39 | 0050~0059 |
 | engine-2 | 4.11 | 4 | engine-1 | 대기 | `pipeline/engine/**` | 없음 | 0040~0049 |
 | journey-read | 4.12 | 4 | orchestration | 대기 | `journey/**`, `common/config/AsyncConfig`(통합 요청) | V30~V39 | 0050~0059 |
 | edit | 5주차 | 5 | journey-read | 대기 | `journey/**`(편집), `pipeline/orchestration/**` | V30~V39 | 0060~0069 |
@@ -58,8 +58,42 @@
 - ADR: 순서 알고리즘(그리디 최근접 vs 전역 최적화)을 기록할 가치가 있으면 0040~0049 번호대로 오케스트레이터가 작성한다. README 색인은 고치지 않는다.
 ```
 
+### condition (4.8) — session 통합 후 (orchestration 과 병렬)
+
+```
+[슬라이스: condition — TODO-01 4.8절 + docs/design/handoff/session.handoff.md(계약) + ports.handoff.md 의 ConditionExtraction]
+- 범위: SES-02(대화 보정), USR-02 프로필 조회, USR-03 프로필 upsert, USR-04 프리필. 엔드포인트·필드명은 docs/api/api설계문서.md 의 SES-02·USR-02~04 정의 그대로. 인증은 CurrentUserProvider(본인 세션만, SES-03 과 같은 404 → 403 순서).
+- ConditionMergePolicy(session/ 아래 순수 계산 클래스, 불변 record 입출력): merge(현재 조건, 추출 결과) → (applied, conflicts). 비어 있는 필드만 채우고 폼으로 이미 값이 있는 필드는 절대 덮어쓰지 않는다. 값이 다르면 conflicts 에 넣는다.
+- SessionCondition 도메인 메서드 추가: applyQuickAnswers(칩 코드 → travelStyle·restLevel·foodPref), applyExtracted(병합 결과 반영). setter 금지. 기존 applyForm 은 바꾸지 않는다(applyForm 은 travelStyle·restLevel·refineText 를 건드리지 않는다).
+- 칩 코드 매핑표는 ①과 아직 합의 전이면 가정으로 두고 Handoff 7번에 표로 적는다(한 클래스/enum 에 격리해 나중에 값만 바꾸게).
+- SES-02 흐름: 칩 매핑 → userText 가 비어 있지 않을 때만 ConditionExtraction 호출 → 병합 → 저장. 충돌은 event_log(type condition_conflict)에 남긴다. record 패키지(EventLog, EventLogRepository)는 다른 팀원 소유이므로 기존 생성자·팩토리만 쓰고, 고쳐야 하면 통합 요청에 적는다.
+- LLM 실패(ConditionExtraction 예외 또는 실패 결과): 칩·폼 반영분은 저장하고 응답은 성공으로 하되 추출 실패를 응답 필드로 알린다(필드 형태는 API 설계서 우선, 없으면 가정으로 기록). 외부 호출은 트랜잭션 밖에서 한다(읽기 → 호출 → 짧은 트랜잭션으로 저장).
+- USR-02: 프로필 행이 없으면 404 가 아니라 null 필드 응답. USR-03: upsert(UserProfile 도메인 메서드, setter 금지). USR-04: profile + 최근 세션 1건(참고용, 수정 안 함).
+- 병렬 경계: orchestration 슬라이스가 동시에 진행된다. journey/**, pipeline/orchestration/**, pipeline/engine/** 는 수정하지 않는다. SessionConditionService.getOwnedSession 과 SessionConditionResponseDto 의 기존 시그니처는 orchestration 이 쓰므로 바꾸지 않는다(추가만).
+- 이 슬라이스에서 ConditionExtraction 을 주입받는 빈이 처음 생긴다. 기존 공용 @SpringBootTest 에는 fake 프로필이 이미 붙어 있다. 새 통합 테스트도 SessionIntegrationTestSupport 를 상속하거나 @ActiveProfiles("fake") 를 붙인다. LLM 호출 횟수 검증은 Fake 대신 Mockito mock/spy 를 쓴다.
+- 필수 테스트: 폼 값 불변(병합 단위 테스트), userText 없으면 ConditionExtraction 호출 0회, LLM 실패여도 칩 반영분 저장 + 성공 응답, 충돌 시 event_log 1행, 남의 세션 403·없는 세션 404·토큰 없음 401, USR-02 프로필 없음 → null 필드, USR-03 두 번 호출 시 1행 유지, 계약 JSON 일치.
+- 계약 JSON: docs/contracts/session.refine.json, user.profile.get.json, user.profile.put.json, user.prefill.json (요청·응답 쌍, ApiResultDto 래퍼). ①이 MSW 에 그대로 쓴다.
+- Flyway 는 V20~V29(필요할 때만). 새 ErrorCode 가 필요하면 통합 요청. ADR 은 칩 매핑·병합 정책을 기록할 가치가 있으면 0010~0019.
+```
+
+### orchestration (4.10) — session·engine-1 통합 후 (condition 과 병렬)
+
+```
+[슬라이스: orchestration — TODO-01 4.10절 + docs/design/handoff/{engine-1,session,ports}.handoff.md(계약)]
+- 범위: JRN-01 POST /api/v1/journeys 를 스텁에서 실제 생성 흐름으로 교체한다. StubJourneyService·StubJourneyFactory 와 그 단위 테스트는 삭제하고(RED 커밋에 삭제 이유를 적는다), JourneyController·journey DTO·엔드포인트·docs/contracts/journey.stub.json 의 키는 유지한다. 실제 흐름의 응답 예시는 docs/contracts/journey.create.json 으로 새로 만든다.
+- 패키지: pipeline/orchestration(JourneyOrchestrator, PlanInputAssembler, JourneyAssembler, 엔진 빈 설정), journey/service(JourneyService.save), journey/entity(도메인 메서드 추가만).
+- 엔진 빈 등록: pipeline/orchestration 의 @Configuration 에 @Bean JourneyEngine journeyEngine(RatingWeightProvider, StayTimePolicy). StayTimePolicy·StayTimeProperties 는 engine-1 이 이미 빈으로 등록했다(JourneyEngineConfig) — 다시 등록하지 않는다. 공용 @SpringBootTest 의 fake 프로필은 통합 때 이미 붙였다.
+- JourneyOrchestrator.create(sessionId): 트랜잭션 없이 세션 확인(SessionConditionService.getOwnedSession 재사용, 404 → 403) → PlanInputDto 조립 → B CandidateSearch → C TravelTimeService 행렬 → D JourneyEngine.plan(input, matrix) → JourneyAssembler → JourneyService.save(짧은 트랜잭션). 지연 로딩 연관은 트랜잭션 밖에서 건드리지 않는다(필요한 값은 조회 시점에 DTO/record 로 꺼낸다).
+- PlanInputDto 조립(Asia/Seoul): origin = 세션 출발 좌표 → 없으면 GeocodeClient(departurePoint) → empty 면 권역(region/park) 대표 좌표(상수 표, 가정으로 기록). startTime/endTime = date + availableTimeStart/End. returnPoint = origin(1차). transport·walkLevel 이 null 이면 기본값(ports Handoff 7.4 #3 을 여기서 결정, Handoff 7번에 기록). staminaLevel 은 UserProfile 을 읽기만 한다(없으면 null, AT-13 결정은 engine-2). restMin 은 rest_level 매핑(가정으로 표 기록).
+- 엔진 호출 전 걸러야 할 것(engine-1 7.4 #6): 후보 0건, endTime <= startTime. 이때의 오류 응답(ErrorCode 이름·HTTP 상태)을 정하고 ErrorCode 추가는 통합 요청에 적는다. 엔진이 빈 타임라인을 돌려준 경우의 처리도 같이 정한다.
+- 행렬: 엔진은 구간 누락 시 IllegalStateException(호출자 버그). 행렬이 origin·후보 전체를 덮는지 계약 테스트로 확인한다(Fake 기준). returnPoint ≠ origin 은 다루지 않는다(replan, ports 7.4 #1).
+- JourneyAssembler: TimelineDto → Journey·JourneyItem(장소명·좌표·출처 스냅샷, 출발·귀가 헤더 값, estimated). 제목 생성 규칙은 CSD 우선, 없으면 가정으로 기록. 엔티티 상태 변경은 도메인 메서드로만.
+- reasonStatus: 저장 시 PENDING(추천 이유 생성 Step E 는 journey-read 슬라이스, AFTER_COMMIT). THEME_FALLBACK 응답 형태(ports 7.4 #11)를 정한다.
+- 병렬 경계: condition 슬라이스가 동시에 진행된다. session/**, user/** 는 읽기만 한다(SessionConditionService·SessionCondition·UserProfileRepository 를 호출만, 수정 금지). pipeline/engine/**·pipeline/port·pipeline/dto 도 수정하지 않는다.
+- 필수 테스트: Fake 포트 + Testcontainers 로 JRN-01 전체 흐름 201(저장된 journey·journey_item 행 확인), 보행량·동반자를 바꾸면 결과가 달라짐(3주차 확인 사항), 후보 0건·시간 역전 오류 응답, 출발 좌표 없음 → Geocode → 대표 좌표 폴백, 남의 세션 403·없는 세션 404·토큰 없음 401, 외부 포트 호출이 트랜잭션 밖인지(TransactionSynchronizationManager.isActualTransactionActive() 로 확인), 응답 키가 계약 JSON 과 일치, 생성 소요시간을 로그로 1회 측정해 보고.
+- Flyway 는 V30~V39(필요할 때만). ADR 은 0050~0059(예: 오케스트레이션의 트랜잭션 경계, 폴백 정책).
+```
+
 ### 이후 슬라이스 — 블록 작성 시 반드시 넣을 것
 
-- **condition (4.8):** ConditionMergePolicy 는 순수 계산(빈 필드만 채움, 폼 값 불변 테스트), `userText`가 없으면 ConditionExtraction 호출 0회, LLM 실패(LLM_CALL_FAILED)여도 세션 저장은 성공, 칩 코드 매핑은 ①과 합의된 값만.
-- **orchestration (4.10):** 엔진 빈 등록과 StayTimeProperties 바인딩(engine-1이 보류함) — 이때 포트를 주입받는 빈이 처음 생기므로 NationalParkTourAiApplicationTests 에 @ActiveProfiles("fake") 를 붙이는 것을 통합 요청이 아닌 이 슬라이스 범위로 명시, PlanInputDto 필수 필드(transport·walkLevel) 기본값 정책(ports Handoff 7.4 #3), Geocode empty 시 권역 대표 좌표, 외부 호출은 트랜잭션 밖, THEME_FALLBACK 응답 형태(7.4 #11) 결정, JRN-01 스텁 교체 시 계약 JSON 유지, `@ActiveProfiles("fake")`.
 - **journey-read (4.12):** AFTER_COMMIT + @Async, Step E 실패해도 201, N+1 쿼리 수 테스트, 상태 전이 409.

@@ -19,7 +19,9 @@
 - 응답은 ApiResultDto, 오류는 BusinessException + ErrorCode(입력 오류는 INVALID_REQUEST). 입력 오류에 IllegalArgumentException 을 쓰지 않는다(500 으로 처리됨).
 - CRUD 영역 엔티티: setter 금지, 상태 변경은 도메인 메서드로만, 컨트롤러 밖 노출 금지(응답은 XxxResponseDto.from). 계산 영역·DTO: record, 불변, jakarta.persistence/org.springframework.data import 금지. (ADR-0030)
 - 인증은 JWT(Authorization: Bearer). 사용자 식별은 CurrentUserProvider 로만 하고 X-User-Id 헤더는 없다. @WebMvcTest 에서는 CurrentUserProvider 를 @MockitoBean 으로 대체한다.
-- 포트(pipeline.port)를 주입받는 빈이 있는 @SpringBootTest 에는 @ActiveProfiles("fake") 를 붙인다(실제 ③④ 구현은 @Profile("!fake")).
+- 포트(pipeline.port)를 주입받는 빈이 있는 @SpringBootTest 에는 @ActiveProfiles("fake") 를 붙인다(실제 ③④ 구현은 @Profile("!fake")). 기존 공용 테스트(NationalParkTourAiApplicationTests, AuthIntegrationTestSupport, SessionIntegrationTestSupport)에는 통합 때 이미 붙였다. 새 @SpringBootTest 도 같게 한다.
+- LocalTime 컬럼: application.yml 의 hibernate.jdbc.time_zone=UTC 때문에 9시간 밀려 저장된다. 엔티티 필드에 @JdbcType(LocalTimeJdbcType.class) 를 붙이고, DB 값을 직접 읽는 테스트로 확인한다(session 슬라이스 Conflicts 1).
+- 동시에 진행 중인 다른 슬라이스의 수정 경로는 읽기만 한다(슬라이스 블록의 "병렬 경계" 참고). 고쳐야 하면 통합 요청에 적는다.
 - 핫스팟(build.gradle, ErrorCode, application*.yml, db/migration/V1__*, SecurityConfig)은 수정하지 않고 최종 보고의 "통합 요청"에 적는다.
 - 다른 팀원 소유 영역(place, theme, record, pipeline/llm|search|client)과 web/ 은 수정하지 않는다. 머지된 슬라이스의 계약(pipeline.port, pipeline.dto)은 바꾸지 않는다 — 바꿔야 하면 정지하고 보고한다.
 - docs/contracts/**, docs/adr/** 는 에이전트 수정 영역 밖이므로 오케스트레이터가 직접 쓴다. docs/adr/README.md 색인은 고치지 않는다.
