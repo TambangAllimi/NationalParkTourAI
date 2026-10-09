@@ -24,6 +24,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Arrays;
 import java.util.List;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -40,6 +41,8 @@ import org.hibernate.type.descriptor.jdbc.LocalTimeJdbcType;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class SessionCondition extends BaseCreatedEntity {
+
+    private static final String TAG_DELIMITER = ",";
 
     @Id
     @Column(name = "session_id")
@@ -138,22 +141,63 @@ public class SessionCondition extends BaseCreatedEntity {
      * foodPref 는 현재 값이 비어 있을 때만 채운다. 그 밖의 필드는 건드리지 않는다.
      */
     public void applyQuickAnswers(List<QuickAnswer> quickAnswers) {
-        throw new UnsupportedOperationException("S4");
+        for (QuickAnswer quickAnswer : quickAnswers) {
+            quickAnswer.travelStyleTag().ifPresent(this::addTravelStyleTag);
+            quickAnswer.restLevel().ifPresent(level -> this.restLevel = level);
+            quickAnswer.foodPref().ifPresent(food -> this.foodPref = fillIfBlank(this.foodPref, food));
+        }
     }
 
     /** Step A 8필드 중 applied 가 non-null 이고 엔티티 현재 값이 비어 있는 항목만 채운다(폼 값 이중 방어). */
     public void applyExtracted(ExtractedConditionDto applied) {
-        throw new UnsupportedOperationException("S4");
+        this.region = fillIfNull(this.region, applied.region());
+        this.companion = fillIfBlank(this.companion, applied.companion());
+        this.durationType = fillIfNull(this.durationType, applied.durationType());
+        this.transport = fillIfNull(this.transport, applied.transport());
+        this.maxWalkLevel = fillIfNull(this.maxWalkLevel, applied.maxWalkLevel());
+        this.foodPref = fillIfBlank(this.foodPref, applied.foodPref());
+        this.travelStyle = fillIfBlank(this.travelStyle, applied.travelStyle());
+        this.restLevel = fillIfNull(this.restLevel, applied.restLevel());
     }
 
     /** userText 가 null·공백이 아니면 refineText 를 원문으로 덮어쓴다. 아니면 변화 없음. */
     public void applyRefineText(String userText) {
-        throw new UnsupportedOperationException("S4");
+        if (userText == null || userText.isBlank()) {
+            return;
+        }
+        this.refineText = userText;
     }
 
     /** Step A 8필드를 null 포함 그대로 내보낸다. */
     public ExtractedConditionDto toExtractedCondition() {
-        throw new UnsupportedOperationException("S4");
+        return new ExtractedConditionDto(region, companion, durationType, transport, maxWalkLevel, foodPref,
+                travelStyle, restLevel);
+    }
+
+    /** 콤마 구분 태그 목록에 없을 때만 뒤에 덧붙인다. 태그는 strip 한 값의 정확 일치로 비교한다. */
+    private void addTravelStyleTag(String tag) {
+        if (isBlank(travelStyle)) {
+            this.travelStyle = tag;
+            return;
+        }
+        boolean alreadyTagged = Arrays.stream(travelStyle.split(TAG_DELIMITER))
+                .map(String::strip)
+                .anyMatch(tag::equals);
+        if (!alreadyTagged) {
+            this.travelStyle = travelStyle + TAG_DELIMITER + tag;
+        }
+    }
+
+    private static <T> T fillIfNull(T current, T candidate) {
+        return current == null ? candidate : current;
+    }
+
+    private static String fillIfBlank(String current, String candidate) {
+        return isBlank(current) && candidate != null ? candidate : current;
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     private static GeoPoint toDeparture(Double lat, Double lng) {

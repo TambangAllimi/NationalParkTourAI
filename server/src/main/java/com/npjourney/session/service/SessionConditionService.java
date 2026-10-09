@@ -9,11 +9,13 @@ import com.npjourney.session.dto.SessionConditionRequestDto;
 import com.npjourney.session.dto.SessionConditionResponseDto;
 import com.npjourney.session.dto.SessionPrefillResponseDto;
 import com.npjourney.session.entity.SessionCondition;
+import com.npjourney.session.policy.ConditionConflict;
 import com.npjourney.session.policy.ConditionMergeResult;
 import com.npjourney.session.policy.QuickAnswer;
 import com.npjourney.session.repository.SessionConditionRepository;
 import com.npjourney.theme.entity.ThemeCard;
 import com.npjourney.theme.repository.ThemeCardRepository;
+import com.npjourney.user.dto.UserProfileResponseDto;
 import com.npjourney.user.entity.AppUser;
 import com.npjourney.user.repository.AppUserRepository;
 import com.npjourney.user.repository.UserProfileRepository;
@@ -71,7 +73,10 @@ public class SessionConditionService {
      */
     @Transactional
     public RefineInputResult applyRefineInput(String sessionId, List<QuickAnswer> quickAnswers, String userText) {
-        throw new UnsupportedOperationException("S4");
+        SessionCondition session = getOwnedSession(sessionId);
+        session.applyQuickAnswers(quickAnswers);
+        session.applyRefineText(userText);
+        return new RefineInputResult(SessionConditionResponseDto.from(session), session.toExtractedCondition());
     }
 
     /**
@@ -80,12 +85,29 @@ public class SessionConditionService {
      */
     @Transactional
     public SessionConditionResponseDto applyExtractionResult(String sessionId, ConditionMergeResult merge) {
-        throw new UnsupportedOperationException("S4");
+        SessionCondition session = getOwnedSession(sessionId);
+        session.applyExtracted(merge.applied());
+        String ownerId = session.getUser().getUserId();
+        for (ConditionConflict conflict : merge.conflicts()) {
+            eventLogRepository.save(ConditionConflictEvents.of(ownerId, sessionId, conflict));
+        }
+        return SessionConditionResponseDto.from(session);
     }
 
     /** USR-04: 존재(404) → 소유권(403) → 프로필(없으면 empty) + 본인 최신 세션 1건(없으면 null). */
     public SessionPrefillResponseDto prefill(String userId) {
-        throw new UnsupportedOperationException("S4");
+        if (!appUserRepository.existsById(userId)) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+        }
+        currentUserProvider.assertOwner(userId);
+        UserProfileResponseDto profile = userProfileRepository.findById(userId)
+                .map(UserProfileResponseDto::from)
+                .orElseGet(UserProfileResponseDto::empty);
+        SessionConditionResponseDto lastSession = sessionConditionRepository
+                .findFirstByUser_UserIdOrderByCreatedAtDesc(userId)
+                .map(SessionConditionResponseDto::from)
+                .orElse(null);
+        return new SessionPrefillResponseDto(profile, lastSession);
     }
 
     private ThemeCard findThemeOrNull(Long themeId) {

@@ -1,6 +1,7 @@
 package com.npjourney.session.policy;
 
 import com.npjourney.common.enums.RestLevel;
+import java.util.Arrays;
 import java.util.Optional;
 
 /**
@@ -27,21 +28,23 @@ public enum QuickAnswer {
 
     /** 정확 일치·대소문자 구분·strip 안 함. null·공백·미지정 코드는 empty. */
     public static Optional<QuickAnswer> fromCode(String code) {
-        throw new UnsupportedOperationException("S4");
+        return Arrays.stream(values())
+                .filter(quickAnswer -> quickAnswer.name().equals(code))
+                .findFirst();
     }
 
     /** travelStyle 에 중복 없이 덧붙일 태그. */
     public Optional<String> travelStyleTag() {
-        throw new UnsupportedOperationException("S4");
+        return Optional.ofNullable(travelStyleTag);
     }
 
     /** 설정(덮어쓰기)할 휴식 빈도. */
     public Optional<RestLevel> restLevel() {
-        throw new UnsupportedOperationException("S4");
+        return Optional.ofNullable(restLevel);
     }
 
     /** 현재 값이 비어 있을 때만 채울 음식 선호. */
     public Optional<String> foodPref() {
-        throw new UnsupportedOperationException("S4");
+        return Optional.ofNullable(foodPref);
     }
 }
