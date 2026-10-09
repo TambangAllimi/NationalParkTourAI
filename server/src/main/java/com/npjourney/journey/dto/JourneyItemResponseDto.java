@@ -1,0 +1,29 @@
+package com.npjourney.journey.dto;
+
+import com.npjourney.common.enums.AddedVia;
+import com.npjourney.common.enums.DataSource;
+import com.npjourney.common.enums.PlaceCategory;
+import com.npjourney.common.enums.PlaceType;
+import java.time.OffsetDateTime;
+
+/** 일정 항목(18필드). travelTimeToNextMin 은 마지막 항목에서 null, recommendReason 은 PENDING 이면 null. */
+public record JourneyItemResponseDto(
+        Long itemId,
+        int seqNo,
+        PlaceType placeType,
+        Long placeRefId,
+        String placeName,
+        PlaceCategory category,
+        Double lat,
+        Double lng,
+        OffsetDateTime arrivalTime,
+        OffsetDateTime departureTime,
+        Integer durationMin,
+        Integer travelTimeToNextMin,
+        boolean travelEstimated,
+        boolean completed,
+        String recommendReason,
+        DataSource source,
+        String sourceUrl,
+        AddedVia addedVia) {
+}

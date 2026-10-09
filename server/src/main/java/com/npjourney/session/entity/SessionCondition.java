@@ -7,6 +7,7 @@ import com.npjourney.common.enums.ParkName;
 import com.npjourney.common.enums.RestLevel;
 import com.npjourney.common.enums.TransportType;
 import com.npjourney.common.enums.WalkLevel;
+import com.npjourney.session.dto.SessionConditionRequestDto;
 import com.npjourney.theme.entity.ThemeCard;
 import com.npjourney.user.entity.AppUser;
 import jakarta.persistence.AttributeOverride;
@@ -24,6 +25,8 @@ import java.time.LocalTime;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcType;
+import org.hibernate.type.descriptor.jdbc.LocalTimeJdbcType;
 
 /**
  * 이번 여행에서만 적용되는 조건(F01). 게스트 진입 단계를 고려해 대부분 NULL 을 허용한다.
@@ -76,9 +79,11 @@ public class SessionCondition extends BaseCreatedEntity {
     private GeoPoint departure;
 
     @Column(name = "available_time_start")
+    @JdbcType(LocalTimeJdbcType.class)
     private LocalTime availableTimeStart;
 
     @Column(name = "available_time_end")
+    @JdbcType(LocalTimeJdbcType.class)
     private LocalTime availableTimeEnd;
 
     @Column(name = "transport")
@@ -103,5 +108,32 @@ public class SessionCondition extends BaseCreatedEntity {
 
     public static SessionCondition create(String sessionId, AppUser user) {
         return new SessionCondition(sessionId, user);
+    }
+
+    /**
+     * 폼 값(themeId 제외 13필드)을 null 포함 그대로 덮어쓰고 theme 연관을 인자로 정한다.
+     * theme 은 form.themeId() 로 조회한 엔티티이거나 null 이다(서비스가 보장). 보완 값은 건드리지 않는다.
+     */
+    public void applyForm(SessionConditionRequestDto form, ThemeCard theme) {
+        this.theme = theme;
+        this.region = form.region();
+        this.purpose = form.purpose();
+        this.companion = form.companion();
+        this.foodPref = form.foodPref();
+        this.date = form.date();
+        this.durationType = form.durationType();
+        this.departurePoint = form.departurePoint();
+        this.departure = toDeparture(form.departureLat(), form.departureLng());
+        this.availableTimeStart = form.availableTimeStart();
+        this.availableTimeEnd = form.availableTimeEnd();
+        this.transport = form.transport();
+        this.maxWalkLevel = form.maxWalkLevel();
+    }
+
+    private static GeoPoint toDeparture(Double lat, Double lng) {
+        if (lat == null && lng == null) {
+            return null;
+        }
+        return new GeoPoint(lat, lng);
     }
 }
