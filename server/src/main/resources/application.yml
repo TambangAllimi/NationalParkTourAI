@@ -25,6 +25,22 @@ app:
   jwt:
     secret: ${JWT_SECRET:}                 # HS256, 32바이트 이상. 비어 있으면 인증 슬라이스가 기동을 거부해야 함
     access-token-ttl-minutes: 120
+  engine:
+    stay-time:                 # 체류시간(분). 코드 기본값과 같음. 팀 확정 대기(engine-1 Handoff 7.4 #1)
+      default-minutes:
+        TRAIL: 120             # 코스 durationMin 이 없을 때만
+        FOOD: 60
+        SIGHTSEEING: 60
+        EXPERIENCE: 90
+        COMMERCIAL: 40
+        LODGING: 0
+      minimum-minutes:
+        TRAIL: 60
+        FOOD: 30
+        SIGHTSEEING: 30
+        EXPERIENCE: 60
+        COMMERCIAL: 20
+        LODGING: 0
 
 management:
   endpoints:

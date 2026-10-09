@@ -19,6 +19,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -33,6 +34,7 @@ import tools.jackson.databind.JsonNode;
  * 포트 주입 빈이 없으므로 fake 프로필은 쓰지 않는다(auth 통합 테스트와 같은 조건).
  */
 @SpringBootTest
+@ActiveProfiles("fake")
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 public abstract class SessionIntegrationTestSupport {

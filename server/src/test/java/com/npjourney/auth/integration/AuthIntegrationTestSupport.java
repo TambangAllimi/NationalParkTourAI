@@ -22,6 +22,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -39,6 +40,7 @@ import tools.jackson.databind.json.JsonMapper;
  * 테스트 실패로 번지지 않게 한다. 정상 토큰도 서버가 아니라 {@link JwtTestSupport} 로 만든다.
  */
 @SpringBootTest
+@ActiveProfiles("fake")
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, AuthIntegrationTestSupport.ProbeController.class})
 abstract class AuthIntegrationTestSupport {
