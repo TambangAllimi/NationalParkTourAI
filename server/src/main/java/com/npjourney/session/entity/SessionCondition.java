@@ -7,7 +7,9 @@ import com.npjourney.common.enums.ParkName;
 import com.npjourney.common.enums.RestLevel;
 import com.npjourney.common.enums.TransportType;
 import com.npjourney.common.enums.WalkLevel;
+import com.npjourney.pipeline.dto.ExtractedConditionDto;
 import com.npjourney.session.dto.SessionConditionRequestDto;
+import com.npjourney.session.policy.QuickAnswer;
 import com.npjourney.theme.entity.ThemeCard;
 import com.npjourney.user.entity.AppUser;
 import jakarta.persistence.AttributeOverride;
@@ -22,6 +24,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -128,6 +131,29 @@ public class SessionCondition extends BaseCreatedEntity {
         this.availableTimeEnd = form.availableTimeEnd();
         this.transport = form.transport();
         this.maxWalkLevel = form.maxWalkLevel();
+    }
+
+    /**
+     * 칩을 목록 순서대로 적용한다. travelStyle 태그는 중복 없이 덧붙이고, restLevel 은 설정(덮어씀),
+     * foodPref 는 현재 값이 비어 있을 때만 채운다. 그 밖의 필드는 건드리지 않는다.
+     */
+    public void applyQuickAnswers(List<QuickAnswer> quickAnswers) {
+        throw new UnsupportedOperationException("S4");
+    }
+
+    /** Step A 8필드 중 applied 가 non-null 이고 엔티티 현재 값이 비어 있는 항목만 채운다(폼 값 이중 방어). */
+    public void applyExtracted(ExtractedConditionDto applied) {
+        throw new UnsupportedOperationException("S4");
+    }
+
+    /** userText 가 null·공백이 아니면 refineText 를 원문으로 덮어쓴다. 아니면 변화 없음. */
+    public void applyRefineText(String userText) {
+        throw new UnsupportedOperationException("S4");
+    }
+
+    /** Step A 8필드를 null 포함 그대로 내보낸다. */
+    public ExtractedConditionDto toExtractedCondition() {
+        throw new UnsupportedOperationException("S4");
     }
 
     private static GeoPoint toDeparture(Double lat, Double lng) {

@@ -22,8 +22,10 @@ import com.npjourney.common.config.SecurityConfig;
 import com.npjourney.common.exception.BusinessException;
 import com.npjourney.common.exception.ErrorCode;
 import com.npjourney.common.exception.GlobalExceptionHandler;
+import com.npjourney.session.service.SessionConditionService;
 import com.npjourney.user.controller.UserController;
 import com.npjourney.user.dto.GuestSessionResponseDto;
+import com.npjourney.user.service.UserProfileService;
 import com.npjourney.user.service.UserService;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -59,6 +61,10 @@ class AuthControllersWebMvcTest {
 	AuthService authService;
 	@MockitoBean
 	UserService userService;
+	@MockitoBean
+	UserProfileService userProfileService;
+	@MockitoBean
+	SessionConditionService sessionConditionService;
 
 	private MvcResult postJson(String url, String body, String tokenOrNull) throws Exception {
 		var request = post(url).contentType(MediaType.APPLICATION_JSON).content(body);

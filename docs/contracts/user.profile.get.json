@@ -1,0 +1,42 @@
+{
+  "id": "USR-02",
+  "description": "내 프로필 조회. path userId 는 토큰의 sub(본인)와 같아야 한다(다르면 403). 프로필이 아직 없으면(첫 방문) 404 가 아니라 200 이고 data 의 7개 키가 모두 null 이다(200NoProfile). 일부 필드만 null 일 수 있다. 조회는 프로필을 만들지 않는다. updatedAt 의 오프셋 표기는 +09:00 이 아니라 Z 일 수 있으니 파싱해서 쓴다.",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/users/{userId}/profile",
+    "pathVariables": { "userId": "0b9f1c3e-6d52-4f0e-9c1a-2f6e8b7a41d3" },
+    "headers": { "Authorization": "Bearer <accessToken (본인)>" },
+    "body": null
+  },
+  "responses": {
+    "200": {
+      "success": true,
+      "data": {
+        "userId": "0b9f1c3e-6d52-4f0e-9c1a-2f6e8b7a41d3",
+        "staminaLevel": "LIGHT",
+        "travelStyle": "힐링,사진",
+        "foodPref": "한식",
+        "mobilityPref": "PRIVATE_CAR",
+        "interests": "역사,문화,사진",
+        "updatedAt": "2026-10-09T10:30:00+09:00"
+      },
+      "error": null
+    },
+    "200NoProfile": {
+      "success": true,
+      "data": {
+        "userId": null,
+        "staminaLevel": null,
+        "travelStyle": null,
+        "foodPref": null,
+        "mobilityPref": null,
+        "interests": null,
+        "updatedAt": null
+      },
+      "error": null
+    },
+    "401": { "success": false, "data": null, "error": { "code": "UNAUTHORIZED", "message": "인증이 필요합니다." } },
+    "403": { "success": false, "data": null, "error": { "code": "FORBIDDEN", "message": "접근 권한이 없습니다." } },
+    "404": { "success": false, "data": null, "error": { "code": "USER_NOT_FOUND", "message": "사용자를 찾을 수 없습니다." } }
+  }
+}
