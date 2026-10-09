@@ -174,3 +174,155 @@ cd server
 
 - S4 완료 기준: `pipeline.orchestration.*`·`journey.{entity,dto,controller,contract}.*` GREEN, 스텁 두 클래스 삭제(G7), 단 `JourneyServiceTest#S1~S3` 는 S5.
 - `OrchestrationFixtures.NO_CANDIDATE_CODE` 와 계약 JSON 의 400 항목이 `NO_CANDIDATE_FOUND` 교체 지점이다(Handoff 8.5 #2).
+
+---
+
+# VERIFY 결과 (S7) - backend-qa-testing-agent
+
+- 단계: S7 (QA VERIFY 모드) / 대상: HEAD `a78b837` + 작업 트리의 `JourneyService.save` 구현(미커밋 상태). 프로덕션 코드, `build.gradle`, 계약 JSON, ADR 은 수정하지 않았고 커밋도 하지 않았다.
+- 환경: Windows, JDK 21, Gradle 9.7.1, Docker Desktop 29.3.1 켜짐(`docker info` 확인), Testcontainers PostgreSQL, `fake` 프로필.
+- 위 1~6절은 S3 RED 시점 기록이다. 아래 수치는 모두 이번 실행 결과이다.
+
+## V1. 실행 명령과 결과
+
+| 명령 | 결과 |
+|---|---|
+| `cd server && ./gradlew clean check` (= test + jacocoTestReport + jacocoTestCoverageVerification) | **BUILD SUCCESSFUL** (1m 5s). 8 tasks executed. `jacocoTestCoverageVerification` 통과(LINE, BRANCH 각 최소 0.80) |
+| 테스트 결과 XML 합산(`server/build/test-results/test/*.xml`, 82개 스위트) | **전체 1202 / 실패 0 / 오류 0 / skipped 0, 통과 1202** |
+
+- 베이스라인 959건(시작 시) 대비 **+243건**. 산식: 스텁 테스트 3종 삭제 -46, 신규·재작성 +289, 959 - 46 + 289 = 1202. S3 RED 실행의 전체 1202건과 같다(S4/S5 에서 테스트 파일 증감 없음).
+- RED 때 실패했던 183건은 모두 GREEN 이다. 작업 트리의 변경 파일은 `JourneyService.java` 하나뿐이다(`git status`).
+- G8 근거: `git diff ccdb916 HEAD --stat` 이 `server/src/test/**/session/**`, `docs/contracts/journey.stub.json`·`session.*.json`, `server/src/main/**/{session,user,pipeline/engine,pipeline/port,pipeline/dto,pipeline/fake}`, `server/build.gradle` 에서 **빈 출력(변경 없음)**. `SessionContractFilesTest` 5/5, `SessionControllerWebMvcTest` 38/38 통과.
+
+슬라이스 주요 클래스 결과(전부 skipped 0, failures 0, errors 0): `OrchestrationDependencyRulesTest` 27, `JourneyCreateIntegrationTest` 36, `JourneyCreateFailureIntegrationTest` 14, `JourneyCreateOriginIntegrationTest` 11, `JourneyCreateConditionsIntegrationTest` 4, `JourneyCreateTransactionIntegrationTest` 5, `JourneyControllerWebMvcTest` 27, `JourneyResponseDtoTest` 32, `JourneyOrchestratorTest` 19, `JourneyAssemblerTest` 19, `JourneyServiceTest` 6, `JourneyDomainMethodsTest` 18, `OrchestrationContractTest` 5, `OrchestrationConfigTest` 3, `JourneyCreateContractFileTest` 12 (+ `PlanInputAssemblerTest` 중첩 클래스 51).
+
+## V2. `@Disabled` / `assumeTrue` 점검
+
+- `grep -rE "@Disabled|assumeTrue|Assumptions" server/src/test` 결과 `@Disabled` **0건**. `assumeTrue` 는 `JourneyCreateTransactionIntegrationTest#noConnectionIsHeldDuringExternalCalls`(AC-T5) **1곳**뿐이다.
+- AC-T5 는 **실행되어 통과**했다. 테스트 리포트 XML 의 해당 `testcase` 에 `<skipped>`/`<failure>` 요소가 없고 전체 skipped 합계가 0 이다. 즉 `DataSource` 가 Hikari 로 측정 가능했고 외부 포트 호출 시점의 사용 중 커넥션이 0 이었다.
+
+## V3. 커버리지 (JaCoCo XML: `server/build/reports/jacoco/test/jacocoTestReport.xml`)
+
+분모 제외(build.gradle `coverageExcludes`): `*Application`, `common/config/**`, `**/dto/**`, `pipeline/fake/**`.
+
+| 범위 | LINE | BRANCH |
+|---|---|---|
+| **전체** | **857/882 = 97.2%** | **184/192 = 95.8%** (INSTRUCTION 97.2%) |
+| `pipeline/orchestration` | 114/114 = 100% | 40/40 = 100% |
+| - `PlanInputAssembler` | 51/51 | 32/32 |
+| - `JourneyOrchestrator` | 26/26 | 4/4 |
+| - `JourneyAssembler` | 22/22 | 4/4 |
+| - `RegionAnchors` / `ScheduleWindow` / `AssembledPlanInput` / `OrchestrationConfig` | 4/4, 5/5, 4/4, 2/2 | 분기 없음 |
+| `journey/service` (`JourneyService`) | 5/5 = 100% | 분기 없음 |
+| `journey/controller` (`JourneyController`) | 2/2 = 100% | 분기 없음 |
+| `journey/entity` | 67/75 = 89.3% | 5/6 = 83.3% |
+| - `Journey` | 37/41 = 90.2% | 5/6 = 83.3% |
+| - `JourneyItem` | 21/25 = 84.0% | 분기 없음 |
+| - `JourneyEditLog` | 9/9 | 분기 없음 |
+| `journey/dto` | **측정 제외**(`**/dto/**`). JaCoCo XML 에 패키지 자체가 없다 | |
+
+- `journey/entity` 의 미커버 라인은 모두 **이 슬라이스 범위 밖의 기존 도메인 메서드**다: `Journey.rename`(l.170-171), `updateMemo`(l.174-175), `changeStatus` 의 한 분기(l.154), `JourneyItem.markCompleted`/`unmarkCompleted`(l.116-121). 이 슬라이스가 추가한 `recordDeparture`, `assignOwner`, `schedule` 은 모두 실행된다. 위 메서드는 journey-read 슬라이스(JRN-04~06) 테스트 몫이다.
+- `journey/dto` 는 제외 대상이라 수치가 빠지지만 **AC-M 이 `from` 의 분기를 직접 검증한다**(`JourneyResponseDtoTest`, 32건): origin null 3종(객체 null / lat 만 / 둘 다)은 `origin=null` 과 `mapRoute` 항목만(M5), `departureTime` null 은 `timing=null`(M2), `returnTravelMin` null·항목 없음·마지막 `departureTime` null 은 `returnArrivalTime=null`(M2), `routeEstimated` 4조합(M3, parameterized), seqNo 역순 정렬(M4), `sourceInfo` null(M5), 항목 0개는 `segments=[]`·`mapRoute=[origin]`(M5), 첫 항목 구간 `(0,…)` 과 이후 구간(M1). 즉 `from` 의 각 헬퍼(`endpointOf`, `timingOf`, `returnArrivalOf`, `segmentsOf`, `isRouteEstimated`, `mapRouteOf`) 분기에 대응하는 테스트가 있다.
+
+## V4. AC 추적성 (기계적 grep)
+
+방법: `src/test/java/com/npjourney/{pipeline/orchestration,journey}` 의 `@DisplayName("...")` 236줄과 `@ParameterizedTest(name = "AC-...")` 에서 `AC-` 접두 또는 `·`/`,`/`~`/공백 뒤 `X<n>` 토큰을 AC 번호별로 검색했다(`AC-E10`, `AC-F12` 처럼 `·F12` 형태로 병기된 번호 포함).
+
+- Handoff 6번의 AC 그룹 A1~13, B1~4, C1~10, D1~9, E1~11, F1~12, T1~5, R1~3, J1~7, M1~8, N1~5, S1~5, O1~10, L1~2, Q1~4, H1~3, G1~7 은 **전부 존재**한다(최소 1개의 DisplayName).
+- 1차 grep(`AC-` 접두만 검색)에서 `E10`, `F12`, `G8` 이 빠졌고, 분석 결과는 다음과 같다.
+  - `E10`: `PlanInputAssemblerTest$OriginChain` 의 `AC-D1·E10`, `AC-D2·E10`, `AC-D3·E10`, `AC-D6·E10` 로 존재(병기 표기라 1차 패턴이 못 잡음).
+  - `F12`: `JourneyControllerWebMvcTest`(`AC-F10·F12` 5건, `AC-F6·F12`, `AC-F1·F12`)와 `JourneyCreateIntegrationTest`(`AC-F1·F12`, `AC-F3·F11·F12`, `AC-F5·F12`)로 존재.
+  - `M7`, `N4`, `G6` 은 `@DisplayName` 이 아니라 `@ParameterizedTest(name = "AC-M7: ...")`, `"AC-N4: ..."`, `"AC-G6: ..."` 로 표기되어 있다. 존재.
+  - **`G8` 은 AC 번호가 붙은 테스트가 없다.** 설계상(S3 4절 매핑) G8 은 새 테스트가 아니라 기존 session 테스트의 불변·통과로 충족한다. V1 의 `git diff` 빈 출력과 `SessionContractFilesTest`, `SessionControllerWebMvcTest` 통과로 **충족**을 확인했다. 누락이 아니라 "테스트 없는 AC" 로 기록한다.
+- G7: `OrchestrationDependencyRulesTest`(스텁 파일 삭제, `StubJourney` 클래스명 미언급 2건) 통과. 실제로 `server/src/main/java/com/npjourney/journey/service` 에는 `JourneyService.java` 하나만, `src/test/.../journey/service` 에는 `JourneyServiceTest.java` 하나만 있고 `grep -rl StubJourney server/src` 결과가 없다.
+
+누락 AC 표:
+
+| AC | 상태 | 비고 |
+|---|---|---|
+| G8 | 전용 테스트 없음(의도) | 기존 session 테스트 통과 + 파일 diff 빈 출력으로 충족 |
+| 그 외 | 누락 없음 | |
+
+## V5. 테스트 품질 샘플링 (핵심 AC)
+
+읽은 대상: `JourneyCreateIntegrationTest`(A1~A6), `JourneyCreateFailureIntegrationTest`(C1~C10), `JourneyCreateOriginIntegrationTest`(D5, D6, D8), `JourneyCreateTransactionIntegrationTest`(T1, T2, T4, T5), `JourneyOrchestratorTest`(O1~O10, L1), `JourneyAssemblerTest`(J1), `PlanInputAssemblerTest`(E3, E7 DisplayName), `JourneyResponseDtoTest`(DisplayName 목록).
+
+| AC | 판정 | 근거 |
+|---|---|---|
+| A1~A3 | 강함 | DB 컬럼 전수 값 비교(`isEqualTo`, 순간 비교 `instant()`), 시각 관계식 3종을 행 단위로 검증, 응답=DB 비교에 `itemId` 포함. 예외 타입만 보는 단언 없음 |
+| C1 | 강함 | 코드·메시지 정확 일치 + 키워드 포함/미포함 + 계약 오류 예시 일치 + Geocode·행렬 0회 + 행 수 불변 + `saveAndFlush` 미호출 |
+| C4 | 강함 | 메시지 정확 일치, 외부 포트 3종 호출 0회, 미저장 |
+| C7 | 강함 | 행렬 1회(= 엔진 단계 도달) 단언으로 C4 와 구분, 메시지 키워드, 미저장 |
+| C8 | 보통 | 500 + 기본 메시지 + 본문 비노출 + 행렬 1회. 500 의 원인이 엔진의 `IllegalStateException` 인지는 응답만으로 구분되지 않는다(단위 AC-Q2, O6 이 원인 계약을 보완) |
+| O1 | 강함 | `InOrder` 전체 순서·인자, 동일 인스턴스(`same`), 반환값 `isSameAs` |
+| O4, O5 | 강함 | 코드+메시지 일치, 이후 협력자 `verifyNoInteractions`, stage 3종 parameterized |
+| O8 | 약함(권고) | 협력자가 전부 mock 이라 Orchestrator 자신이 `getUser()` 를 부르지 않는다는 것만 보장한다. 실질 보호는 E11, J6, T4(실제 객체 경로)가 한다 |
+| T1 | 강함 | 3개 포트 모두 "호출됨(isNotEmpty) + 트랜잭션 비활성". 호출이 없어서 우연히 통과하는 공허함이 없다 |
+| T2 | 강함 | Repository 프록시 기록기로 `getReferenceById`(user/session)·`saveAndFlush` 가 각 1회, 활성 트랜잭션. `findById` 부재도 확인 |
+| T5 | 강함 | `isNotEmpty` + 사용 중 커넥션 0. 실행 확인(V2) |
+| D8 | 강함 | 루트 로거 캡처, 이벤트가 비어 있지 않음을 먼저 단언(공허 통과 방지), 3경로 모두 비밀 문자열·좌표 부재 |
+| L1 | 강함 | INFO 정확히 1줄, 정수 패턴, 비노출, WARN 1줄 |
+
+- **공허하게 항상 통과하는 테스트는 발견하지 못했다.** 모든 실패 경로 테스트는 RED 단계에서 500(UOE)으로 실제 실패했다(3.1절).
+- FAIL 사유가 되는 약한 단언은 없다. 개선 권고는 V8 에 모았다.
+
+## V6. 핵심 규칙별 변이 매핑 (코드 읽기, 프로덕션 코드는 건드리지 않음)
+
+"이 규칙을 깨면(변이) 어떤 테스트가 실패하는가"를 코드와 단언을 읽어 매핑했다. 실제 변이 실행은 하지 않았다(프로덕션 수정 금지).
+
+| # | 핵심 규칙 | 가상 변이 | 잡는 테스트 |
+|---|---|---|---|
+| 1 | 후보 없음 시 저장 안 함 | `candidates().isEmpty()` 검사 제거 또는 분기 후 계속 진행 | `JourneyOrchestratorTest` AC-O4(3개 stage, 이후 협력자 `verifyNoInteractions`), 통합 AC-C1·C2(`assertNothingPersisted` = 행 수 불변 + `saveAndFlush` 0회), AC-F10(WebMvc 변환) |
+| 2 | 시간 역전 fail-fast(외부 호출 전) | `resolveWindow` 를 `search` 뒤로 옮기거나 `end<=start` 를 통과시킴 | `JourneyOrchestratorTest` AC-O1(InOrder: `resolveWindow` 가 `search` 앞), AC-O3(`search` 호출 0), `PlanInputAssemblerTest` AC-E3(동일 시각, 역전, 한쪽만 기본값), 통합 AC-C4·C5·C6(포트 3종 호출 0회) |
+| 3 | 외부 포트 호출은 트랜잭션 밖 | `JourneyOrchestrator.create`/Assembler 에 `@Transactional` 부여 | `OrchestrationDependencyRulesTest` AC-T3(4건: 클래스·메서드 리플렉션, Spring·jakarta), 통합 AC-T1(3개 포트 `isActualTransactionActive()==false`), AC-T5(Hikari 커넥션 0), AC-O9(영속성 필드 없음) |
+| 4 | 저장은 짧은 트랜잭션 안(`save`) | `save` 의 `@Transactional` 제거(클래스 readOnly 만 남음) | `JourneyServiceTest` AC-S4(어노테이션 리플렉션), 통합 AC-T2(`getReferenceById`·`saveAndFlush` 호출 시점 활성), AC-T4(Lazy 오류 없음) |
+| 5 | transport 는 세션이 아니라 PlanInput 실제값 | `session.getTransport()` 를 그대로 저장 | `JourneyAssemblerTest` AC-J1(세션=자차, plan=PUBLIC_TRANSPORT 로 값이 다름), 통합 AC-A13(세션 transport NULL 이면 DB `'자차'`), AC-B1(두 교통수단별 DB 값) |
+| 6 | reasonStatus=PENDING 저장 | `markReasonStatus(PENDING)` 호출 누락(엔티티 기본값 DONE) | `JourneyAssemblerTest` AC-J1, 통합 AC-A1(`reason_status='PENDING'`), AC-A5, AC-A10(Step E 미호출 + PENDING 유지), `JourneyResponseDtoTest` AC-M6 |
+| 7 | 소유자는 토큰 사용자(헤더 사칭 불가) | `X-User-Id` 헤더 또는 body userId 사용 | 통합 AC-F8(B 토큰 + `X-User-Id: A` 이면 403), AC-F3, AC-F9(승격 후 같은 `user_id`), `JourneyOrchestratorTest` AC-O1(`save(journey, userId, sid)` 인자) |
+| 8 | 소유자 연결은 `getReferenceById`(SELECT 없음) | `findById` 로 교체 | `JourneyServiceTest` AC-S2(`never()`), 통합 AC-T2 두 번째 테스트(`AppUserRepository.findById`, `JourneyRepository.findById` 비어 있음, `SessionConditionRepository.findById` 정확히 1회 = `getOwnedSession`) |
+
+모든 핵심 규칙에 단위 1개 이상과 통합 1개 이상이 대응한다(8번은 단위+통합 각 1).
+
+## V7. AC-L2 PERF 로그 (`JourneyCreateIntegrationTest#reportsDisplayMilliseconds`, `TEST-...JourneyCreateIntegrationTest.xml` 의 system-out)
+
+환경: Fake 포트, Testcontainers PostgreSQL 16, 로컬 Windows. 기준은 TODO-01 4주차 10초이며 Fake 값은 참고용이다.
+
+| 호출 | `journey.create.display_ms` |
+|---|---|
+| 첫 호출(콜드) | **15 ms** |
+| warm #1 | 14 ms |
+| warm #2 | 12 ms |
+| warm #3 | 12 ms |
+| warm #4 | 15 ms |
+| warm #5 | 14 ms |
+
+- 같은 실행의 다른 통합 테스트 INFO 로그(`journey.create.display_ms`, 11~24 ms)도 모두 24 ms 이하였다. 이 수치에는 지도·LLM 지연이 없다(Fake).
+
+## V8. 개선 권고 · 문서 불일치 · 후속 메모 (Verdict 에 영향 없음)
+
+**Handoff 정정 권고 (AC-A3 문구)**
+- Handoff 6.1 AC-A3 의 `segments` 셋째 항목 `(2,3,item2.next,false)` 는 2.8 매핑식(`k≥1: items[k-1].travelEstimated`), AC-A2(`travel_estimated = true,true,false` 에서 항목 2 = true), 계약 예시(`estimated=true`)와 어긋난다. 테스트(`JourneyCreateIntegrationTest#segmentsAndMapRouteFollowTheItems`)는 **2.8 식(항목 2 의 DB 값 = true)** 을 따른다. A3 문구를 `(2,3,item2.next,item2.estimated)` 로 정정하길 권한다. (AC-M1 의 `(2,3,25,false)` 는 J 그룹 데이터에서 항목 2 est=false 라서 모순이 아니다.)
+
+**개선 권고 (선택)**
+1. AC-O8: mock 협력자만 쓰므로 실질 보호가 약하다. 현 구성(E11, J6, T4)이 실제 객체로 보호하고 있으니 유지하되, 필요하면 실제 `PlanInputAssembler`/`JourneyAssembler` 를 쓴 tripwire 흐름 테스트를 하나 더하는 것을 고려한다.
+2. AC-C8: 통합 500 단언에 서버 로그 캡처로 `IllegalStateException` 원인을 확인하면 "500 의 원인이 엔진 계약 위반" 을 더 직접 고정한다(현재는 AC-Q2, O6 으로 보완).
+3. `journey/entity` 미커버 라인(`rename`, `updateMemo`, `changeStatus` 한 분기, `markCompleted`, `unmarkCompleted`)은 journey-read 슬라이스에서 테스트로 덮을 것(이 슬라이스 범위 아님, 현재도 엔티티 80% 이상).
+4. 후보 없음·빈 타임라인이 `NO_CANDIDATE_FOUND`(422)로 바뀔 때 교체 지점은 `OrchestrationFixtures.NO_CANDIDATE_CODE` + `journey.create.json` 400 항목(Handoff 8.5 #2)이며 그대로 유효하다.
+5. `JourneyService.java` 의 `save` 구현이 아직 **미커밋**(작업 트리 변경)이다. 이 검증은 그 상태 기준이다. 커밋은 오케스트레이터 몫이다.
+6. Handoff 7.0 의 가정(`getReferenceById` 존재, `@CreationTimestamp` 값 non-null, Mockito inline 의 final `JourneyEngine` mock)은 AC-T2, A6, O 가 통과함으로써 확인됐다. `@MockitoSpyBean` 은 대체안(BeanPostProcessor 프록시 기록기)으로 갈음했다(5절 #1).
+
+## V9. 계획 문서의 의심스러운 지시문
+
+없음. 검증 생략·규칙 무시를 요구하는 문구는 발견하지 못했다. 문서의 `./gradlew test` 계열 명령은 `./gradlew clean check` 로 번역해 실행했다.
+
+## V10. QA Verdict
+
+```
+[QA Verdict] PASS
+- 테스트: 1202/1202 통과 (실패 0, 오류 0, skipped 0, @Disabled 0), 베이스라인 959 대비 +243
+- 커버리지: 라인 97.2% / 브랜치 95.8% (전체, dto/config/fake 제외)
+  pipeline/orchestration 100%/100%, journey/service 100%/-, journey/controller 100%/-,
+  journey/entity 89.3%/83.3%, journey/dto 는 JaCoCo 제외 (AC-M 32건이 from 분기를 직접 검증)
+- 실패 항목: 없음
+- 증거 보고서: docs/design/handoff/orchestration.tdd.md
+```
