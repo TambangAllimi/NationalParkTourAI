@@ -348,11 +348,13 @@ class JourneyCreateIntegrationTest extends JourneyIntegrationSupport {
 	}
 
 	@Test
-	@DisplayName("AC-A10 Step E 미실행: ReasonGeneration 호출 0회, reason_status 는 PENDING 으로 남는다")
-	void doesNotRunStepE() throws Exception {
+	@DisplayName("AC-A10 Step E 비동기 시작: 게이트가 닫힌 동안 ReasonGeneration.generate 가 정확히 1회 진입하고(awaitCalls(1)), reason_status 는 응답 시점·진입 직후 모두 PENDING 이다")
+	void startsStepEAsynchronouslyWithClosedGate() throws Exception {
 		Created created = createFull();
 
-		assertThat(reasonGeneration.count()).isZero();
+		assertThat(created.data().get("reasonStatus").stringValue()).isEqualTo("PENDING");
+		reasonGeneration.awaitCalls(1);
+		assertThat(reasonGeneration.count()).isEqualTo(1);
 		assertThat(journeyRow(created.journeyId()).reasonStatus()).isEqualTo("PENDING");
 	}
 

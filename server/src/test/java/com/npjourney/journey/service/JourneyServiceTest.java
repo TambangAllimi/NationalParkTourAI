@@ -12,14 +12,17 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import com.npjourney.common.enums.DurationType;
 import com.npjourney.common.enums.ParkName;
 import com.npjourney.common.enums.TransportType;
+import com.npjourney.common.security.CurrentUserProvider;
 import com.npjourney.journey.dto.JourneyResponseDto;
 import com.npjourney.journey.entity.Journey;
 import com.npjourney.journey.repository.JourneyRepository;
+import com.npjourney.record.repository.EventLogRepository;
 import com.npjourney.session.entity.SessionCondition;
 import com.npjourney.session.repository.SessionConditionRepository;
 import com.npjourney.user.entity.AppUser;
@@ -33,7 +36,9 @@ import java.util.Arrays;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +48,7 @@ class JourneyServiceTest {
 	private JourneyRepository journeyRepository;
 	private AppUserRepository appUserRepository;
 	private SessionConditionRepository sessionConditionRepository;
+	private ApplicationEventPublisher eventPublisher;
 	private JourneyService service;
 
 	private AppUser owner;
@@ -55,7 +61,9 @@ class JourneyServiceTest {
 		journeyRepository = mock(JourneyRepository.class);
 		appUserRepository = mock(AppUserRepository.class);
 		sessionConditionRepository = mock(SessionConditionRepository.class);
-		service = new JourneyService(journeyRepository, appUserRepository, sessionConditionRepository);
+		eventPublisher = mock(ApplicationEventPublisher.class);
+		service = new JourneyService(journeyRepository, appUserRepository, sessionConditionRepository,
+				mock(CurrentUserProvider.class), mock(EventLogRepository.class), eventPublisher);
 	}
 
 	/** save 동작 테스트용 입력·스텁. 구조 테스트(S4·S5)는 이 준비에 의존하지 않는다. */
@@ -71,21 +79,31 @@ class JourneyServiceTest {
 	}
 
 	@Test
-	@DisplayName("AC-S1 호출 순서: getReferenceById(user) → getReferenceById(session) → assignOwner → saveAndFlush, 반환값은 저장된 엔티티의 DTO")
+	@DisplayName("AC-S1 호출 순서: getReferenceById(user) → getReferenceById(session) → assignOwner → saveAndFlush → publishEvent(JourneyCreatedEvent) 1회, 반환값은 저장된 엔티티의 DTO")
 	void linksOwnerSavesAndConvertsReturnedEntity() {
 		givenSavableJourney();
 		JourneyResponseDto result = service.save(unsaved, USER_ID, SESSION_ID);
 
-		InOrder order = inOrder(appUserRepository, sessionConditionRepository, unsaved, journeyRepository);
+		InOrder order = inOrder(appUserRepository, sessionConditionRepository, unsaved, journeyRepository,
+				eventPublisher);
 		order.verify(appUserRepository).getReferenceById(USER_ID);
 		order.verify(sessionConditionRepository).getReferenceById(SESSION_ID);
 		order.verify(unsaved).assignOwner(owner, session);
 		order.verify(journeyRepository).saveAndFlush(unsaved);
+		ArgumentCaptor<JourneyCreatedEvent> published = ArgumentCaptor.forClass(JourneyCreatedEvent.class);
+		order.verify(eventPublisher).publishEvent(published.capture());
 		// DTO 는 입력이 아니라 saveAndFlush 가 돌려준 엔티티에서 만든다.
 		assertThat(result.journeyId()).isEqualTo(saved.getJourneyId());
 		assertThat(result.title()).isEqualTo("내장산 국립공원 당일여행");
 		assertThat(result.items()).hasSize(3);
 		assertThat(result.createdAt()).isEqualTo(saved.getCreatedAt());
+		// AC-JR-A9: 이벤트는 정확히 1회, 응답 스냅샷과 같은 값을 담는다(Step E 입력).
+		verifyNoMoreInteractions(eventPublisher);
+		JourneyCreatedEvent event = published.getValue();
+		assertThat(event.journeyId()).isEqualTo(saved.getJourneyId());
+		assertThat(event.userId()).isEqualTo(USER_ID);
+		assertThat(event.sessionId()).isEqualTo(SESSION_ID);
+		assertThat(event.snapshot()).isEqualTo(result);
 	}
 
 	@Test
@@ -110,6 +128,8 @@ class JourneyServiceTest {
 
 		verify(journeyRepository).saveAndFlush(unsaved);
 		verifyNoMoreInteractions(journeyRepository);
+		// AC-JR-A9: 저장이 실패하면 이벤트를 발행하지 않는다.
+		verifyNoInteractions(eventPublisher);
 	}
 
 	@Test

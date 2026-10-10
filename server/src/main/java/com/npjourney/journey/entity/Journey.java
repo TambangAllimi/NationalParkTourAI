@@ -35,6 +35,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 
 /**
  * 확정된 여행 일정의 헤더. URL 에 노출되므로 UUID 를 쓰고 items 의 생명주기를 소유한다.
@@ -43,6 +44,7 @@ import lombok.NoArgsConstructor;
  */
 @Entity
 @Table(name = "journey")
+@DynamicUpdate
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Journey extends BaseTimeEntity {

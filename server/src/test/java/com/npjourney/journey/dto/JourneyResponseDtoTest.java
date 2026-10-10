@@ -25,6 +25,7 @@ import com.npjourney.common.enums.TransportType;
 import com.npjourney.journey.entity.Journey;
 import java.lang.reflect.RecordComponent;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
@@ -34,6 +35,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @DisplayName("JourneyResponseDto.from / JourneyItemResponseDto.from (Spring 없음, dto 는 JaCoCo 제외라 AC 로 직접 보호)")
 class JourneyResponseDtoTest {
@@ -331,5 +333,153 @@ class JourneyResponseDtoTest {
 		assertThat(departure.getOffset()).isEqualTo(kst("08:00").getOffset());
 		assertThat(dto.items()).allSatisfy(
 				item -> assertThat(item.arrivalTime().getOffset()).isEqualTo(kst("08:00").getOffset()));
+	}
+
+	// ---- AC-JR-T1: 응답 시각 +09:00 정규화 ----
+
+	private static final ZoneOffset SEOUL = ZoneOffset.ofHours(9);
+
+	/** 시각을 Z·+00:00·-05:00·+09:00 으로 섞어 채운 Journey(순간은 storedJourney 와 같다). */
+	private static Journey journeyWithMixedOffsets() {
+		Journey journey = storedJourney();
+		journey.recordDeparture(ORIGIN_NAME, new GeoPoint(JEONJU.lat(), JEONJU.lng()),
+				OffsetDateTime.parse("2026-10-16T23:00:00Z"), 70, false, 60, true);
+		journey.getItems().get(0).schedule(OffsetDateTime.parse("2026-10-17T00:10:00+00:00"),
+				OffsetDateTime.parse("2026-10-16T20:40:00-05:00"), 90, 5, true);
+		journey.getItems().get(1).schedule(OffsetDateTime.parse("2026-10-17T10:45:00+09:00"),
+				OffsetDateTime.parse("2026-10-17T02:45:00Z"), 60, 25, false);
+		journey.getItems().get(2).schedule(OffsetDateTime.parse("2026-10-16T22:10:00-05:00"),
+				OffsetDateTime.parse("2026-10-17T03:50:00Z"), 40, null, false);
+		ReflectionTestUtils.setField(journey, "createdAt", OffsetDateTime.parse("2026-10-16T12:30:00Z"));
+		ReflectionTestUtils.setField(journey, "updatedAt", OffsetDateTime.parse("2026-10-16T07:30:07-05:00"));
+		return journey;
+	}
+
+	/** AssertJ 의 OffsetDateTime isEqualTo 는 순간만 비교하므로, 오프셋까지 같은지는 문자열로 비교한다. */
+	private static void assertSameTextAs(OffsetDateTime actual, OffsetDateTime expectedKst) {
+		assertThat(actual).isNotNull();
+		assertThat(actual.toString()).isEqualTo(expectedKst.toString());
+	}
+
+	@Test
+	@DisplayName("AC-JR-T1 timing·items·createdAt·updatedAt 의 오프셋이 모두 정확히 +09:00 이다(입력 오프셋은 Z/+00:00/-05:00/+09:00 혼합)")
+	void normalizesEveryTimestampToSeoulOffset() {
+		JourneyResponseDto dto = JourneyResponseDto.from(journeyWithMixedOffsets());
+
+		assertThat(dto.timing().departureTime().getOffset()).isEqualTo(SEOUL);
+		assertThat(dto.timing().returnArrivalTime().getOffset()).isEqualTo(SEOUL);
+		assertThat(dto.items()).allSatisfy(item -> {
+			assertThat(item.arrivalTime().getOffset()).isEqualTo(SEOUL);
+			assertThat(item.departureTime().getOffset()).isEqualTo(SEOUL);
+		});
+		assertThat(dto.createdAt().getOffset()).isEqualTo(SEOUL);
+		assertThat(dto.updatedAt().getOffset()).isEqualTo(SEOUL);
+	}
+
+	@Test
+	@DisplayName("AC-JR-T1 정규화 후에도 같은 순간이다: 같은 값의 KST 시각과 equals 이고 toInstant 가 원본과 같다")
+	void normalizationKeepsTheInstant() {
+		JourneyResponseDto dto = JourneyResponseDto.from(journeyWithMixedOffsets());
+
+		assertSameTextAs(dto.timing().departureTime(), kst("08:00"));
+		assertThat(dto.timing().departureTime().toInstant())
+				.isEqualTo(OffsetDateTime.parse("2026-10-16T23:00:00Z").toInstant());
+		assertSameTextAs(dto.items().get(0).arrivalTime(), kst("09:10"));
+		assertSameTextAs(dto.items().get(0).departureTime(), kst("10:40"));
+		assertSameTextAs(dto.items().get(1).arrivalTime(), kst("10:45"));
+		assertSameTextAs(dto.items().get(1).departureTime(), kst("11:45"));
+		assertSameTextAs(dto.items().get(2).arrivalTime(), kst("12:10"));
+		assertSameTextAs(dto.items().get(2).departureTime(), kst("12:50"));
+		assertSameTextAs(dto.createdAt(), CREATED_AT);
+		assertSameTextAs(dto.updatedAt(), OffsetDateTime.of(2026, 10, 16, 21, 30, 7, 0, SEOUL));
+	}
+
+	@Test
+	@DisplayName("AC-JR-T1 returnArrivalTime 은 원본 마지막 출발(UTC 표기) + 귀가 분과 같은 순간이고 +09:00 이다")
+	void returnArrivalIsComputedFromOriginalThenNormalized() {
+		JourneyResponseDto dto = JourneyResponseDto.from(journeyWithMixedOffsets());
+
+		OffsetDateTime expectedInstant = OffsetDateTime.parse("2026-10-17T03:50:00Z").plusMinutes(60);
+		assertThat(dto.timing().returnArrivalTime().toInstant()).isEqualTo(expectedInstant.toInstant());
+		assertSameTextAs(dto.timing().returnArrivalTime(), kst("13:50"));
+		assertThat(dto.timing().returnArrivalTime().toString()).endsWith("+09:00");
+	}
+
+	@Test
+	@DisplayName("AC-JR-T1 null 시각은 null 로 남고 startDate 는 변하지 않는다(UTC 로는 하루 전인 출발 시각이어도)")
+	void keepsNullTimesAndStartDate() {
+		Journey journey = journeyWithMixedOffsets();
+		journey.getItems().get(0).schedule(null, null, 90, 5, true);
+		ReflectionTestUtils.setField(journey, "createdAt", null);
+		ReflectionTestUtils.setField(journey, "updatedAt", null);
+
+		JourneyResponseDto dto = JourneyResponseDto.from(journey);
+
+		assertThat(dto.items().get(0).arrivalTime()).isNull();
+		assertThat(dto.items().get(0).departureTime()).isNull();
+		assertThat(dto.createdAt()).isNull();
+		assertThat(dto.updatedAt()).isNull();
+		assertThat(dto.startDate()).isEqualTo(DATE);
+		assertThat(dto.timing().departureTime().toLocalDate()).isEqualTo(DATE);
+	}
+
+	@Test
+	@DisplayName("AC-JR-T1 마지막 항목 출발 시각이 null 이면 returnArrivalTime 은 null 이고 timing 의 나머지는 정규화된다")
+	void nullLastDepartureKeepsReturnArrivalNull() {
+		Journey journey = journeyWithMixedOffsets();
+		journey.getItems().get(2).schedule(OffsetDateTime.parse("2026-10-17T03:10:00Z"), null, 40, null, false);
+
+		JourneyTimingDto timing = JourneyResponseDto.from(journey).timing();
+
+		assertThat(timing.returnArrivalTime()).isNull();
+		assertSameTextAs(timing.departureTime(), kst("08:00"));
+	}
+
+	@Test
+	@DisplayName("AC-JR-T1 JourneyItemResponseDto.from 도 항목 시각을 +09:00 으로 정규화한다")
+	void itemFromNormalizesOffsets() {
+		Journey journey = journeyWithMixedOffsets();
+
+		JourneyItemResponseDto item = JourneyItemResponseDto.from(journey.getItems().get(0));
+
+		assertSameTextAs(item.arrivalTime(), kst("09:10"));
+		assertSameTextAs(item.departureTime(), kst("10:40"));
+		assertThat(item.arrivalTime().getOffset()).isEqualTo(SEOUL);
+		assertThat(item.departureTime().getOffset()).isEqualTo(SEOUL);
+	}
+
+	@Test
+	@DisplayName("AC-JR-T1 엔티티 값은 바뀌지 않는다(변환 계층만 정규화)")
+	void doesNotMutateEntityTimes() {
+		Journey journey = journeyWithMixedOffsets();
+		OffsetDateTime originalDeparture = journey.getDepartureTime();
+		OffsetDateTime originalArrival = journey.getItems().get(0).getArrivalTime();
+
+		JourneyResponseDto.from(journey);
+
+		assertThat(journey.getDepartureTime()).isSameAs(originalDeparture);
+		assertThat(journey.getItems().get(0).getArrivalTime()).isSameAs(originalArrival);
+		assertThat(journey.getDepartureTime().getOffset()).isEqualTo(ZoneOffset.UTC);
+	}
+
+	@ParameterizedTest(name = "[{index}] {0} → +09:00")
+	@ValueSource(strings = {"2026-10-17T00:00:00Z", "2026-10-17T00:00:00+00:00", "2026-10-16T10:00:00-05:00",
+			"2026-10-17T09:00:00+09:00", "2026-10-17T14:00:00+14:00", "2026-10-16T20:00:00-05:00"})
+	@DisplayName("AC-JR-T1 ResponseTimes.toSeoul: 어떤 오프셋이든 같은 순간의 +09:00 을 돌려준다(날짜 경계 포함)")
+	void toSeoulKeepsInstantAndUsesKstOffset(String value) {
+		OffsetDateTime source = OffsetDateTime.parse(value);
+
+		OffsetDateTime converted = ResponseTimes.toSeoul(source);
+
+		assertThat(converted.getOffset()).isEqualTo(SEOUL);
+		assertThat(converted.toInstant()).isEqualTo(source.toInstant());
+	}
+
+	@Test
+	@DisplayName("AC-JR-T1 ResponseTimes.toSeoul(null) 은 null 이고 날짜가 바뀌는 경우도 올바르다")
+	void toSeoulHandlesNullAndDateRollover() {
+		assertThat(ResponseTimes.toSeoul(null)).isNull();
+		assertSameTextAs(ResponseTimes.toSeoul(OffsetDateTime.parse("2026-10-16T20:00:00-05:00")),
+				OffsetDateTime.of(2026, 10, 17, 10, 0, 0, 0, SEOUL));
 	}
 }

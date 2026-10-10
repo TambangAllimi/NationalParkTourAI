@@ -174,12 +174,17 @@ class OrchestrationDependencyRulesTest {
 	}
 
 	@Test
-	@DisplayName("AC-G4 JourneyController 는 pipeline.orchestration.JourneyOrchestrator 만 pipeline 에서 import 한다")
+	@DisplayName("AC-G4 JourneyController 는 pipeline.orchestration.JourneyOrchestrator 만 pipeline 에서 import 하고, 그 외 컨트롤러(JourneyManageController)는 pipeline import 가 없다")
 	void controllerImportsOnlyOrchestratorFromPipeline() throws IOException {
 		for (Path file : javaFilesIn(MAIN.resolve("journey/controller"))) {
-			assertThat(importsContaining(file, "com.npjourney.pipeline"))
-					.as("%s", fileName(file))
-					.containsOnly("import com.npjourney.pipeline.orchestration.JourneyOrchestrator;");
+			if (fileName(file).equals("JourneyController.java")) {
+				assertThat(importsContaining(file, "com.npjourney.pipeline"))
+						.as("%s", fileName(file))
+						.containsOnly("import com.npjourney.pipeline.orchestration.JourneyOrchestrator;");
+			}
+			else {
+				assertThat(importsContaining(file, "com.npjourney.pipeline")).as("%s", fileName(file)).isEmpty();
+			}
 		}
 	}
 

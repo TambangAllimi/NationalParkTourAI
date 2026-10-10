@@ -20,6 +20,7 @@ import java.time.OffsetDateTime;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 
 /**
  * 일정표의 한 줄. 코스와 지역 콘텐츠를 다형 참조로 담고 장소명·좌표·출처는 생성 시점에 복사한 스냅샷이다.
@@ -27,6 +28,7 @@ import lombok.NoArgsConstructor;
  */
 @Entity
 @Table(name = "journey_item")
+@DynamicUpdate
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class JourneyItem extends BaseTimeEntity {
