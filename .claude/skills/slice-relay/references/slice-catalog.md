@@ -10,14 +10,14 @@
 | auth | 4.5 | 2 | — | 통합됨(00d282c) | `auth/**`, `user/{controller,service,dto}`, `common/config/SecurityConfig`(예외) | V10~V19 | 0001~0009 |
 | session | 4.6 | 2 | auth | 통합됨(f9d9d8c) | `session/**`, `journey/{controller,dto,service}`(JRN-01 스텁) | V20~V29 | 0010~0019 |
 | engine-1 | 4.9 | 3 | ports | 통합됨(c3ab0d0) | `pipeline/engine/**` | 없음 | 0040~0049 |
-| condition | 4.8 | 3 | session, ports | 시작 대기(npj-condition) | `session/**`(병합 정책·SES-02), `user/**`(USR-02~04) | V20~V29 | 0010~0019 |
-| orchestration | 4.10 | 3 | session, engine-1 | 시작 대기(npj-orchestration) | `pipeline/orchestration/**`, `journey/**` | V30~V39 | 0050~0059 |
-| engine-2 | 4.11 | 4 | engine-1 | 대기 | `pipeline/engine/**` | 없음 | 0040~0049 |
-| journey-read | 4.12 | 4 | orchestration | 대기 | `journey/**`, `common/config/AsyncConfig`(통합 요청) | V30~V39 | 0050~0059 |
+| condition | 4.8 | 3 | session, ports | 통합됨(090fc21) | `session/**`(병합 정책·SES-02), `user/**`(USR-02~04) | V20~V29 | 0010~0019 |
+| orchestration | 4.10 | 3 | session, engine-1 | 통합됨(70c8b86) | `pipeline/orchestration/**`, `journey/**` | V30~V39 | 0050~0059 |
+| engine-2 | 4.11 | 4 | engine-1 | 시작 대기(npj-engine-2, journey-read 후 착수) | `pipeline/engine/**` | 없음 | 0041~0049 |
+| journey-read | 4.12 | 4 | orchestration | 진행 중(npj-journey-read) | `journey/**`, `common/config/AsyncConfig`(통합 요청) | V30~V39 | 0052~0059 |
 | edit | 5주차 | 5 | journey-read | 대기 | `journey/**`(편집), `pipeline/orchestration/**` | V30~V39 | 0060~0069 |
 | replan | 6주차 | 6 | edit | 대기 | `pipeline/engine/**`(lockedItems), `journey/**` | V30~V39 | 0060~0069 |
 
-번호대: 통합 담당 ADR `0030~0039`, engine Flyway `V40~`. 새 슬라이스가 생기면 비어 있는 10단위 번호대를 배정하고 이 표에 적는다.
+번호대: 통합 담당 ADR `0030~0039`, engine Flyway `V40~`. 사용 중인 ADR: 0010(condition), 0040(engine-1), 0050·0051(orchestration). 다음 슬라이스는 engine-2 `0041~`, journey-read `0052~`. 새 슬라이스가 생기면 비어 있는 10단위 번호대를 배정하고 이 표에 적는다.
 
 ## 2. 슬라이스 블록 (프롬프트 작성용)
 
@@ -85,7 +85,7 @@
 - 엔진 빈 등록: pipeline/orchestration 의 @Configuration 에 @Bean JourneyEngine journeyEngine(RatingWeightProvider, StayTimePolicy). StayTimePolicy·StayTimeProperties 는 engine-1 이 이미 빈으로 등록했다(JourneyEngineConfig) — 다시 등록하지 않는다. 공용 @SpringBootTest 의 fake 프로필은 통합 때 이미 붙였다.
 - JourneyOrchestrator.create(sessionId): 트랜잭션 없이 세션 확인(SessionConditionService.getOwnedSession 재사용, 404 → 403) → PlanInputDto 조립 → B CandidateSearch → C TravelTimeService 행렬 → D JourneyEngine.plan(input, matrix) → JourneyAssembler → JourneyService.save(짧은 트랜잭션). 지연 로딩 연관은 트랜잭션 밖에서 건드리지 않는다(필요한 값은 조회 시점에 DTO/record 로 꺼낸다).
 - PlanInputDto 조립(Asia/Seoul): origin = 세션 출발 좌표 → 없으면 GeocodeClient(departurePoint) → empty 면 권역(region/park) 대표 좌표(상수 표, 가정으로 기록). startTime/endTime = date + availableTimeStart/End. returnPoint = origin(1차). transport·walkLevel 이 null 이면 기본값(ports Handoff 7.4 #3 을 여기서 결정, Handoff 7번에 기록). staminaLevel 은 UserProfile 을 읽기만 한다(없으면 null, AT-13 결정은 engine-2). restMin 은 rest_level 매핑(가정으로 표 기록).
-- 엔진 호출 전 걸러야 할 것(engine-1 7.4 #6): 후보 0건, endTime <= startTime. 이때의 오류 응답(ErrorCode 이름·HTTP 상태)을 정하고 ErrorCode 추가는 통합 요청에 적는다. 엔진이 빈 타임라인을 돌려준 경우의 처리도 같이 정한다.
+- 엔진 호출 전 걸러야 할 것(engine-1 7.4 #6): 후보 0건, endTime <= startTime. 이때의 오류 응답(ErrorCode 이름·HTTP 상태)을 정하고 ErrorCode 추가는 통합 요청에 적는다. 엔진이 빈 타임라인을 돌려준 경우의 처리도 같이 정한다. (확정: 400 `INVALID_REQUEST` + 메시지 구분, 422 `NO_CANDIDATE_FOUND`는 신설하지 않는다.)
 - 행렬: 엔진은 구간 누락 시 IllegalStateException(호출자 버그). 행렬이 origin·후보 전체를 덮는지 계약 테스트로 확인한다(Fake 기준). returnPoint ≠ origin 은 다루지 않는다(replan, ports 7.4 #1).
 - JourneyAssembler: TimelineDto → Journey·JourneyItem(장소명·좌표·출처 스냅샷, 출발·귀가 헤더 값, estimated). 제목 생성 규칙은 CSD 우선, 없으면 가정으로 기록. 엔티티 상태 변경은 도메인 메서드로만.
 - reasonStatus: 저장 시 PENDING(추천 이유 생성 Step E 는 journey-read 슬라이스, AFTER_COMMIT). THEME_FALLBACK 응답 형태(ports 7.4 #11)를 정한다.
@@ -94,6 +94,46 @@
 - Flyway 는 V30~V39(필요할 때만). ADR 은 0050~0059(예: 오케스트레이션의 트랜잭션 경계, 폴백 정책).
 ```
 
-### 이후 슬라이스 — 블록 작성 시 반드시 넣을 것
+### journey-read (4.12) — orchestration 통합 후
 
-- **journey-read (4.12):** AFTER_COMMIT + @Async, Step E 실패해도 201, N+1 쿼리 수 테스트, 상태 전이 409.
+```
+[슬라이스: journey-read — TODO-01 4.12절 + docs/design/handoff/{orchestration,session,ports}.handoff.md(계약)]
+- 범위: Step E 비동기 실행과 조회 API. JRN-02 GET /api/v1/journeys/{journeyId}, JRN-03 GET /api/v1/journeys, JRN-04 PATCH /api/v1/journeys/{journeyId}/status, JRN-05 PUT /api/v1/journeys/{id}/memo. JRN-06(live)은 이번 슬라이스 범위 밖이다. 엔드포인트·필드명은 docs/api/api설계문서.md 의 정의 그대로. 인증은 CurrentUserProvider(본인 Journey만, 없으면 404 → 남의 것이면 403).
+- 패키지: journey/{controller,service,dto,entity,repository}, 이벤트·리스너 클래스는 journey/ 아래(예: journey/event). common/config/AsyncConfig 는 핫스팟이 아니지만 다른 팀 영역과 겹칠 수 있으므로 통합 요청에 적는다(만들 파일은 슬라이스에서 작성해도 되는지 Handoff 에서 먼저 정한다).
+- Step E: JourneyService.save 커밋 직후 @TransactionalEventListener(phase = AFTER_COMMIT) + @Async 로 ReasonGeneration(pipeline.port)을 호출한다. 호출은 트랜잭션 밖, 결과 저장은 JourneyService.updateReasons 의 짧은 트랜잭션. 성공 → reasonStatus DONE, 실패·타임아웃 → FAILED + event_log. Step E 가 어떻게 실패해도 JRN-01 은 201 이다. 스레드풀 크기·타임아웃은 코드 기본값으로 두고 Handoff 7번에 가정으로 기록한다. orchestration 은 저장 시 reasonStatus=PENDING 으로만 남겨 두었다(JourneyService.save 의 시그니처는 save(Journey, userId, sessionId)).
+- JRN-02 상세: JourneyResponseDto.from(Journey) 를 재사용하되, DB 에서 다시 읽은 시각은 hibernate.jdbc.time_zone=UTC 때문에 UTC 오프셋일 수 있다. 응답 시각을 +09:00 로 정규화할지 정하고(orchestration Handoff 7.5 #3) DB 값을 직접 읽는 테스트로 확인한다. origin, timing(returnArrivalTime 계산), segments(estimated), mapRoute(origin + items 좌표)는 기존 JRN-01 응답과 같은 키 집합이어야 한다(docs/contracts/journey.create.json 과 비교).
+- JRN-03 목록: 토큰 사용자 + status 필터, itemCount. N+1 이 없음을 쿼리 수를 세는 테스트로 증명한다.
+- JRN-04 상태 전이: 계획중 → 진행중 → 종료만 허용, 위반 시 409(필요하면 새 ErrorCode 를 통합 요청에 적는다. 임시로는 기존 코드 중 가장 가까운 것을 쓰고 교체 지점을 한 줄로 격리한다). 상태 변경은 Journey.changeStatus 도메인 메서드로만.
+- JRN-05 메모: Journey.updateMemo 도메인 메서드, 길이 상한은 가정으로 기록.
+- 이미 있는 엔티티 메서드(Journey.rename, updateMemo, changeStatus, JourneyItem.markCompleted/unmarkCompleted)는 orchestration 에서 테스트되지 않았다(journey/entity 라인 89.3%). 이 슬라이스가 쓰는 만큼 테스트로 덮는다.
+- 병렬 경계: pipeline/orchestration/** 는 JourneyService.save 호출부 외에는 수정하지 않는다. 이벤트 발행이 필요하면 JourneyService.save 안에서 ApplicationEventPublisher 로 발행하되, 오케스트레이터의 외부 호출이 트랜잭션 밖이어야 한다는 orchestration 의 테스트(AC-T)가 계속 통과해야 한다. session/**, user/**, pipeline/engine/**, pipeline/port, pipeline/dto 는 읽기만 한다. 고쳐야 하면 통합 요청에 적는다.
+- 필수 테스트: Step E 실패해도 JRN-01 201 + reasonStatus FAILED 로 바뀜, Step E 성공 시 DONE + 이유 저장, 커밋 전에는 Step E 가 실행되지 않음(롤백 시 이벤트 무발생), 남의 Journey 403·없는 Journey 404·토큰 없음 401, 상태 전이 위반 409, N+1 쿼리 수, 시각 오프셋 직접 읽기, 응답 키가 계약 JSON 과 일치. 비동기 검증은 Awaitility 대신 이미 build.gradle 에 있는 수단으로 하고, 새 의존성이 필요하면 정지하고 보고한다.
+- 계약 JSON: docs/contracts/journey.get.json, journey.list.json, journey.status.json, journey.memo.json (요청·응답 쌍, ApiResultDto 래퍼, 시각은 ISO-8601 오프셋). ①이 MSW 에 그대로 쓴다. 기존 journey.create.json 의 키는 바꾸지 않는다.
+- Flyway 는 V30~V39(필요할 때만). ADR 은 0052~0059(예: Step E 비동기 경계와 실패 처리).
+```
+
+### engine-2 (4.11) — engine-1·orchestration 통합 후 (journey-read 와 병렬 가능)
+
+```
+[슬라이스: engine-2 — TODO-01 4.11절 + docs/design/handoff/engine-1.handoff.md 2.1~2.6, 7.3~7.4 + orchestration.handoff.md 2.5]
+- 패키지 com.npjourney.pipeline.engine 만 수정한다. 순수 Java·불변 record, jakarta.persistence/org.springframework.data import 금지. DB·Flyway·컨트롤러·계약 JSON 없음. 엔진 클래스를 이름이 dto 인 하위 패키지에 두지 않는다(build.gradle coverageExcludes 의 **/dto/** 에 걸려 측정에서 빠진다). engine-1 의 package-private 구조(JourneySequencer, TimeslotAssigner, ConstraintValidator, LegLookup)를 확장하고 새로 갈아엎지 않는다.
+- 호환 경계(가장 중요): pipeline/orchestration 의 OrchestrationConfig 가 new JourneyEngine(RatingWeightProvider, StayTimePolicy) 로 호출한다. 이 2인자 생성자와 TimelineDto plan(PlanInputDto, TravelTimeMatrix) 시그니처를 바꾸지 않는다. 새 규칙의 설정은 코드 기본값을 가진 불변 record(StayTimeProperties 와 같은 방식, defaults() 제공)로 두고 2인자 생성자는 기본값으로 위임한다. 설정값을 바꿀 수 있는 오버로드를 추가하는 것은 허용하지만 빈 배선 변경(OrchestrationConfig, application.yml 키)은 수정하지 않고 통합 요청에 적는다.
+- pipeline.dto(PlanInputDto, TimelineDto, TimelineSlotDto)와 pipeline.port 는 변경 금지다. TimelineSlotDto 는 placeType·placeRefId 가 필수라 "휴식" 전용 슬롯을 만들 수 없다. 휴식(restMin)은 슬롯을 추가하지 않고 슬롯 사이의 시간 간격(다음 장소 도착 = 이전 출발 + 이동 + 휴식)으로 표현하는 것을 기본안으로 하고, 이 결정과 orchestration 의 JourneyAssembler·segments 계산에 미치는 영향(휴식이 이동 구간 값에 섞이는지)을 Handoff 7번과 통합 요청에 적는다. DTO 변경 없이는 도저히 표현할 수 없다고 판단되면 정지하고 보고한다.
+- 구현할 규칙(TODO-01 4.11):
+  1. AT-13 체력 기본값: staminaLevel 이 null 일 때(게스트·프로필 없음)의 처리를 한 곳(예: StaminaPolicy.effectiveLevelOf)에 격리한다. 기본안은 '보통'. 동반자 추정안과 비교해 근거를 Handoff 7번에 적고, 결정권은 ② 팀(10/19)에 있으므로 "가정, 팀 확정 대기"로 표기한다. CSD 13장 갱신은 통합 요청으로만 남긴다.
+  2. 체력 상한: staminaLevel 별 연속 이동 시간과 총 탐방 시간 상한. 초과하면 체류 축소(StayTimePolicy.minimumStayMinOf 가 하한) → 후보 교체 → 제외 순서. 상한 값은 코드 기본값이며 팀 확정 대기로 기록한다.
+  3. 식사시간대: 점심(12시 전후)·저녁(18시 전후) 창에 FOOD 카테고리 방문이 걸리도록 한다. 창에 걸치는 FOOD 가 없으면 입력 후보 중 아직 쓰지 않은 FOOD 를 끼워 넣는다. engine-1 은 카테고리당 1곳이라 "같은 카테고리 2곳" 규칙이 이 슬라이스 몫이다(engine-1 7.3). 창 폭(예: 점심 11:30~13:30, 저녁 17:30~19:30)은 시작 가정이며 설정 record 로 분리하고 팀 확정 대기로 기록한다. 끼워 넣을 후보가 없으면 오류 없이 그대로 둔다. 가용 시간 안에 창이 없으면(예: 09:00~11:00) 규칙 적용 대상이 아니다.
+  4. 휴식: input.restMin()(null 또는 0 이면 없음)을 위 표현 방식대로 반영한다. 귀가 마감(endTime) 검증에 포함되어야 한다.
+  5. RatingWeightProvider 훅은 engine-1 에서 이미 후보당 1회 호출로 구현되어 있다. 새로 만들지 않고, 새 규칙(교체·끼워 넣기)이 weightOf 를 후보당 1회 이상 호출하지 않는지 회귀 테스트만 둔다.
+- 규칙 간 우선순위와 상호작용(마감 초과 교체·제거 루프, 체력 상한, 식사 끼워 넣기, 휴식)을 하나의 순서로 정해 Handoff 에 표로 적는다. 결정론(같은 입력 → equals 출력, AT-02)과 시간대(입력 OffsetDateTime 오프셋 유지)는 유지한다.
+- 계속 다루지 않는 것: lockedItems(6주차), returnPoint ≠ origin(replan, ports 7.4 #1), AT-12 낮은 평점 제외 기준(③ 협의, 엔진은 0.0 도 최하위로 유지).
+- 기존 테스트 호환: engine-1 의 테스트(pipeline/engine)는 restMin·staminaLevel 이 null 이고 식사 창이 걸리지 않는 입력에서 결과가 달라지면 안 된다. 달라지는 기대는 "의도된 규칙 변경"인지 "회귀"인지 RED 단계에서 분류해 Conflicts 에 적는다. pipeline/orchestration·journey 의 통합 테스트는 이 슬라이스 소유가 아니다. 베이스라인 대비 실패가 생기면 수정하지 말고 어떤 규칙 때문인지와 필요한 기대값 변경을 통합 요청에 적고 정지 보고한다(journey-read 와 병렬이라 같은 테스트 파일을 건드리면 머지 충돌이 난다).
+- 필수 테스트(Spring 없는 순수 JUnit): 규칙마다 케이스(체력별 상한 초과 시 체류 축소 → 교체 → 제외 순서, 점심·저녁 창 포함과 끼워 넣기, 끼울 후보 없음, 창 밖 일정, restMin 반영과 마감 초과 시 제거, 게스트 기본값), 규칙 간 상호작용, 결정론, estimated 전달 유지, 오프셋 유지, weightOf 후보당 1회, 기존 2인자 생성자 호환(OrchestrationConfig 와 같은 호출).
+- 문서: docs/architecture/JourneyEngine규칙.md 를 오케스트레이터가 작성한다. 규칙마다 ID, 설명, 근거(TODO-01 4.11), 대응 테스트 클래스·메서드 링크를 표로 적고 "팀 확정 대기" 값은 따로 모은다.
+- 커버리지: jacocoTestCoverageVerification 은 전체 합계라서 QA 는 jacocoTestReport.xml 에서 com/npjourney/pipeline/engine 패키지의 LINE·BRANCH 를 따로 뽑아 보고한다. 패키지 기준 80% 미만이면 FAIL. 변이 점검 1건 이상(체력 상한 비교 연산자, 식사 창 경계, 휴식 합산 등)을 기록한다.
+- Flyway 없음. ADR 은 0041~0049(예: 규칙 우선순위·휴식 표현 방식). README 색인은 고치지 않는다.
+```
+
+### 이후 슬라이스 (edit, replan)
+
+- 블록은 해당 슬라이스 착수 시 작성한다.

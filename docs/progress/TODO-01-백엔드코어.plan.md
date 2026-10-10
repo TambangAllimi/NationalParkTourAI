@@ -148,11 +148,11 @@
 **목표:** 조건을 입력하면 실제 DB 장소로 만든 일정이 나온다(스텁 제거).
 
 #### 4.8 조건·프로필
-- [ ] `ConditionMergePolicy.merge(session, extracted)`: 비어 있는 필드만 채우고 `(applied, conflicts)` 반환 → 검증: 폼 값이 있는 필드는 절대 덮어쓰지 않는 단위 테스트
-- [ ] `SessionCondition.applyQuickAnswers`: 칩 코드 → travelStyle·restLevel·foodPref 매핑표(①과 칩 코드 합의)
-- [ ] SES-02: 칩 매핑 → `userText`가 있을 때만 `ConditionExtraction` 호출 → 병합 → 충돌은 `event_log(condition_conflict)` `[SES-02 / F01·F02]` → 검증: 텍스트 없으면 LLM 호출 0회
-- [ ] USR-02 프로필 조회(없으면 null 필드 응답), USR-03 upsert `[USR-02·03 / F02]`
-- [ ] USR-04 프리필: profile + 최근 세션(참고용) `[USR-04 / F02]`
+- [x] `ConditionMergePolicy.merge(session, extracted)`: 비어 있는 필드만 채우고 `(applied, conflicts)` 반환 → 검증: 폼 값이 있는 필드는 절대 덮어쓰지 않는 단위 테스트
+- [x] `SessionCondition.applyQuickAnswers`: 칩 코드 → travelStyle·restLevel·foodPref 매핑표(①과 칩 코드 합의) — 구현 완료, **칩 코드는 가정이며 ① 합의 대기**(`session/policy/QuickAnswer` 한 곳)
+- [x] SES-02: 칩 매핑 → `userText`가 있을 때만 `ConditionExtraction` 호출 → 병합 → 충돌은 `event_log(condition_conflict)` `[SES-02 / F01·F02]` → 검증: 텍스트 없으면 LLM 호출 0회
+- [x] USR-02 프로필 조회(없으면 null 필드 응답), USR-03 upsert `[USR-02·03 / F02]`
+- [x] USR-04 프리필: profile + 최근 세션(참고용) `[USR-04 / F02]`
 
 #### 4.9 Journey Engine 1차 `pipeline/engine/` (TDD)
 - [ ] `StayTimeProperties`·`StayTimePolicy`: 카테고리별 기본·최소 체류시간, 코스는 `durationMin` → 값은 팀과 확정
@@ -163,15 +163,15 @@
 - [ ] 결정론 테스트: 같은 입력이면 같은 출력(미리보기=적용 전제, AT-02)
 
 #### 4.10 생성 흐름 `pipeline/orchestration/`, `journey/`
-- [ ] `PlanInputDto` 조립: 세션 → origin(출발지 좌표, 없으면 Geocode → 실패 시 권역 대표 좌표), start/endTime(날짜+가용시간, Asia/Seoul), walkLevel, staminaLevel(프로필), companion, restMin(rest_level 매핑)
-- [ ] `JourneyOrchestrator.create(sessionId)`: 트랜잭션 없이 B → C → D → 조립 → `JourneyService.save` `[JRN-01 / F04·F05·F07·F08]`
-- [ ] `JourneyAssembler`: Timeline → `Journey`·`JourneyItem`(장소명·좌표·출처 스냅샷, 출발·귀가 헤더 값), 제목 생성 규칙
-- [ ] `JourneyService.save`(짧은 트랜잭션)
-- [ ] JRN-01을 스텁에서 실제 흐름으로 교체(Fake 포트 + 시드 데이터)
+- [x] `PlanInputDto` 조립: 세션 → origin(출발지 좌표, 없으면 Geocode → 실패 시 권역 대표 좌표), start/endTime(날짜+가용시간, Asia/Seoul), walkLevel, staminaLevel(프로필), companion, restMin(rest_level 매핑)
+- [x] `JourneyOrchestrator.create(sessionId)`: 트랜잭션 없이 B → C → D → 조립 → `JourneyService.save` `[JRN-01 / F04·F05·F07·F08]` — PlanInputDto가 candidates를 포함하므로 실제 순서는 B → 조립 → C → D
+- [x] `JourneyAssembler`: Timeline → `Journey`·`JourneyItem`(장소명·좌표·출처 스냅샷, 출발·귀가 헤더 값), 제목 생성 규칙
+- [x] `JourneyService.save`(짧은 트랜잭션)
+- [x] JRN-01을 스텁에서 실제 흐름으로 교체(Fake 포트 + 시드 데이터)
 
 **3주차 확인 사항**
 - [ ] 금요일: 계획형 시나리오를 가짜 데이터 없이 1회 통과
-- [ ] 보행량·동반자를 바꾸면 결과 Journey가 실제로 달라지는지
+- [ ] 보행량·동반자를 바꾸면 결과 Journey가 실제로 달라지는지 — **Fake 한계로 부분 확인**(transport 변경에 따른 변화만 확인. Fake `CandidateSearch`와 engine-1이 `walkLevel`·`companion`을 무시하므로 AC-B4 회귀 테스트로 고정. 실제 ③ 구현 합류 후 재확인)
 - [ ] ③ 후보 목록과 ④ 이동시간 연결 지점이 계약대로인지(계약 테스트)
 - [ ] Journey 생성 전체 응답시간 첫 측정
 
