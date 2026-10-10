@@ -20,6 +20,7 @@ import com.npjourney.common.exception.BusinessException;
 import com.npjourney.common.exception.ErrorCode;
 import com.npjourney.common.security.CurrentUser;
 import com.npjourney.common.security.CurrentUserProvider;
+import com.npjourney.record.repository.EventLogRepository;
 import com.npjourney.session.dto.SessionConditionResponseDto;
 import com.npjourney.session.entity.SessionCondition;
 import com.npjourney.session.repository.SessionConditionRepository;
@@ -27,6 +28,7 @@ import com.npjourney.theme.entity.ThemeCard;
 import com.npjourney.theme.repository.ThemeCardRepository;
 import com.npjourney.user.entity.AppUser;
 import com.npjourney.user.repository.AppUserRepository;
+import com.npjourney.user.repository.UserProfileRepository;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -53,6 +55,10 @@ class SessionConditionServiceTest {
 	ThemeCardRepository themeCardRepository;
 	@Mock
 	CurrentUserProvider currentUserProvider;
+	@Mock
+	UserProfileRepository userProfileRepository;
+	@Mock
+	EventLogRepository eventLogRepository;
 
 	@InjectMocks
 	SessionConditionService service;

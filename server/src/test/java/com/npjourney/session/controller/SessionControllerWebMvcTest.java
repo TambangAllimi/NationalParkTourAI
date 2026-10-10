@@ -27,6 +27,7 @@ import com.npjourney.common.exception.GlobalExceptionHandler;
 import com.npjourney.common.security.CurrentUserProvider;
 import com.npjourney.session.dto.SessionConditionRequestDto;
 import com.npjourney.session.service.SessionConditionService;
+import com.npjourney.session.service.SessionRefineService;
 import com.npjourney.session.support.ContractAssertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -61,6 +62,8 @@ class SessionControllerWebMvcTest {
 	MockMvc mockMvc;
 	@MockitoBean
 	SessionConditionService sessionConditionService;
+	@MockitoBean
+	SessionRefineService sessionRefineService;
 	@MockitoBean
 	CurrentUserProvider currentUserProvider;
 
