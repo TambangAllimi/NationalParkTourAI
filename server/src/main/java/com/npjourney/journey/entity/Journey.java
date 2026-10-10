@@ -30,6 +30,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -131,6 +132,30 @@ public class Journey extends BaseTimeEntity {
     public void addItem(JourneyItem item) {
         item.attachTo(this);
         this.items.add(item);
+    }
+
+    /** 출발지와 출발·귀가 이동 정보를 헤더에 기록한다. */
+    public void recordDeparture(String originName, GeoPoint origin, OffsetDateTime departureTime,
+                                Integer originTravelMin, boolean originTravelEstimated,
+                                Integer returnTravelMin, boolean returnTravelEstimated) {
+        this.originName = originName;
+        this.origin = origin;
+        this.departureTime = departureTime;
+        this.originTravelMin = originTravelMin;
+        this.originTravelEstimated = originTravelEstimated;
+        this.returnTravelMin = returnTravelMin;
+        this.returnTravelEstimated = returnTravelEstimated;
+    }
+
+    /** 소유 사용자와 세션 참조를 한 번만 연결한다(둘 다 non-null, 이미 연결돼 있으면 예외). */
+    public void assignOwner(AppUser user, SessionCondition session) {
+        Objects.requireNonNull(user, "user");
+        Objects.requireNonNull(session, "session");
+        if (this.user != null || this.session != null) {
+            throw new IllegalStateException("이미 소유자가 연결된 Journey 입니다.");
+        }
+        this.user = user;
+        this.session = session;
     }
 
     /** 계획중 → 진행중 → 종료 순서만 허용한다. */

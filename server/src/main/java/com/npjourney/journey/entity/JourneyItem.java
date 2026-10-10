@@ -102,6 +102,16 @@ public class JourneyItem extends BaseTimeEntity {
         this.journey = journey;
     }
 
+    /** 도착·출발 시각, 체류 분, 다음 장소까지 이동 정보를 기록한다. */
+    public void schedule(OffsetDateTime arrivalTime, OffsetDateTime departureTime, Integer durationMin,
+                         Integer travelTimeToNextMin, boolean travelEstimated) {
+        this.arrivalTime = arrivalTime;
+        this.departureTime = departureTime;
+        this.durationMin = durationMin;
+        this.travelTimeToNextMin = travelTimeToNextMin;
+        this.travelEstimated = travelEstimated;
+    }
+
     public void markCompleted() {
         this.completed = true;
     }

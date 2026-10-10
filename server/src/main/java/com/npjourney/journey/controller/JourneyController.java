@@ -3,7 +3,7 @@ package com.npjourney.journey.controller;
 import com.npjourney.common.dto.ApiResultDto;
 import com.npjourney.journey.dto.JourneyCreateRequestDto;
 import com.npjourney.journey.dto.JourneyResponseDto;
-import com.npjourney.journey.service.StubJourneyService;
+import com.npjourney.pipeline.orchestration.JourneyOrchestrator;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -18,13 +18,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class JourneyController {
 
-    private final StubJourneyService stubJourneyService;
+    private final JourneyOrchestrator orchestrator;
 
-    /** JRN-01 Journey 생성(2주차 스텁): 본인 소유 세션만. */
+    /** JRN-01 Journey 생성: 본인 소유 세션만. */
     @PostMapping
     public ResponseEntity<ApiResultDto<JourneyResponseDto>> create(
             @Valid @RequestBody JourneyCreateRequestDto request) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResultDto.ok(stubJourneyService.create(request.sessionId())));
+                .body(ApiResultDto.ok(orchestrator.create(request.sessionId())));
     }
 }
