@@ -2,6 +2,8 @@ package com.npjourney.journey.controller;
 
 import com.npjourney.common.dto.ApiResultDto;
 import com.npjourney.common.enums.JourneyStatus;
+import com.npjourney.common.exception.BusinessException;
+import com.npjourney.common.exception.ErrorCode;
 import com.npjourney.journey.dto.JourneyMemoUpdateRequestDto;
 import com.npjourney.journey.dto.JourneyResponseDto;
 import com.npjourney.journey.dto.JourneyStatusUpdateRequestDto;
@@ -34,12 +36,15 @@ public class JourneyManageController {
         return ApiResultDto.ok(journeyService.get(journeyId));
     }
 
-    /** JRN-03 Journey 목록(최근 수정순). userId 를 생략하면 토큰 사용자다. */
+    /**
+     * JRN-03 Journey 목록(최근 수정순). userId 를 생략하면 토큰 사용자다.
+     * status 는 문자열로 받아 직접 변환한다(enum 으로 받으면 빈 문자열이 null 이 되어 필터 없음으로 처리된다).
+     */
     @GetMapping
     public ApiResultDto<List<JourneySummaryResponseDto>> list(
             @RequestParam(required = false) String userId,
-            @RequestParam(required = false) JourneyStatus status) {
-        return ApiResultDto.ok(journeyService.listByUser(userId, status));
+            @RequestParam(required = false) String status) {
+        return ApiResultDto.ok(journeyService.listByUser(userId, parseStatus(status)));
     }
 
     /** JRN-04 상태 변경. */
@@ -56,5 +61,17 @@ public class JourneyManageController {
             @PathVariable UUID journeyId,
             @Valid @RequestBody JourneyMemoUpdateRequestDto request) {
         return ApiResultDto.ok(journeyService.updateMemo(journeyId, request.memo()));
+    }
+
+    private static JourneyStatus parseStatus(String status) {
+        if (status == null) {
+            return null;
+        }
+        try {
+            return JourneyStatus.valueOf(status);
+        }
+        catch (IllegalArgumentException unknownStatus) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
     }
 }

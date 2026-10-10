@@ -69,8 +69,8 @@ public record JourneyResponseDto(
                 journey.getReasonStatus(),
                 journey.getMemo(),
                 mapRouteOf(origin, sorted),
-                journey.getCreatedAt(),
-                journey.getUpdatedAt());
+                ResponseTimes.toSeoul(journey.getCreatedAt()),
+                ResponseTimes.toSeoul(journey.getUpdatedAt()));
     }
 
     private static JourneyEndpointDto endpointOf(Journey journey) {
@@ -85,7 +85,7 @@ public record JourneyResponseDto(
         if (journey.getDepartureTime() == null) {
             return null;
         }
-        return new JourneyTimingDto(journey.getDepartureTime(), journey.getOriginTravelMin(),
+        return new JourneyTimingDto(ResponseTimes.toSeoul(journey.getDepartureTime()), journey.getOriginTravelMin(),
                 journey.isOriginTravelEstimated(), journey.getReturnTravelMin(), journey.isReturnTravelEstimated(),
                 returnArrivalOf(journey, sorted));
     }
@@ -95,7 +95,8 @@ public record JourneyResponseDto(
             return null;
         }
         OffsetDateTime lastDeparture = sorted.get(sorted.size() - 1).getDepartureTime();
-        return lastDeparture == null ? null : lastDeparture.plusMinutes(journey.getReturnTravelMin());
+        return lastDeparture == null ? null
+                : ResponseTimes.toSeoul(lastDeparture.plusMinutes(journey.getReturnTravelMin()));
     }
 
     /** 항목마다 1개: 첫 항목은 출발지(0)에서, 이후 항목은 직전 항목에서 오는 구간. 귀가 구간은 넣지 않는다. */
