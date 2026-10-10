@@ -388,3 +388,195 @@ RED 만으로는 "영원히 실패하는 테스트"를 구분할 수 없어, S3a
 8. **A20**: `@DynamicUpdate` 를 빼지 말 것(이미 S2 에서 추가됨). 다른 스레드의 `changeStatus`/`updateMemo` 가 커밋된 뒤 Step E 트랜잭션이 `markReasonStatus` 만 갱신해도 상태·메모가 보존된다.
 9. 새 테스트의 RED 를 GREEN 으로 만드는 순서 제안: ① `ResponseTimes`·`from`(T1·T2) → ② `get`·`listByUser`·`changeStatus`·`updateMemo`(G·L·S·M·W) → ③ `ReasonGenerationEvents`·`updateReasons`·`failReasons`(A13·A18) → ④ `save` 의 이벤트 발행 + 리스너·러너(A1~A10·A14·A15·A19) → ⑤ 컨트롤러 `status` 파싱(L4).
 10. 실행 명령은 위 8절과 같고, S5 완료 기준은 `./gradlew test --tests "com.npjourney.journey.integration.*"` 186개 전체 GREEN, 이어서 `./gradlew check`(JaCoCo LINE·BRANCH ≥ 80%)다.
+
+---
+
+# VERIFY 결과 (S7, QA VERIFY 모드)
+
+## 18. 총괄
+
+- 대상: GREEN 체크포인트 `779582c`, RED 체크포인트 `fcf4698`, 시작 기준 `7bbe515e1c446fbb87c40679ba6c07e3749e2aeb`. `server/src/main`·`build.gradle`·`docs/contracts`·`docs/adr`·handoff.md·`web/` 수정 없음, 커밋 없음. 이 절(문서 끝에 추가)만 변경했고 `server/src/test` 는 건드리지 않았다.
+- 환경: Windows, JDK 21, Gradle 9.7.1, Docker Desktop(Testcontainers `postgres:16`) 정상. "Docker environment" 연쇄 실패 0건.
+
+### 18.1 전체 실행
+
+| 항목 | 결과 |
+|---|---|
+| 명령 | `cd server && ./gradlew check --rerun-tasks` (2026-10-11 03:52:15 ~ 03:54:17 KST, 모든 태스크 재실행) |
+| 빌드 | **BUILD SUCCESSFUL (2m)**, `jacocoTestCoverageVerification` 통과 |
+| 테스트 | **전체 2226 / 통과 2226 / 실패 0 / 오류 0 / 건너뜀 0** (결과 XML 133개 합산). 베이스라인 1750 + 476 = 2226 일치 |
+| 이 슬라이스 추가 `@Disabled`·`assumeTrue`·`assumeFalse`·`@EnabledIf` | **0건** (`git diff 7bbe515e..HEAD -- server/src/test` 추가 줄 grep). 저장소 전체의 `assumeTrue` 1건은 이전부터 있던 `JourneyCreateTransactionIntegrationTest#noConnectionIsHeldDuringExternalCalls`(AC-T5)이며 이번 실행에서 건너뛰지 않고 통과(Hikari 측정됨) |
+| `Thread.sleep` 추가 | 2건, 모두 **폴링 지원 코드 안**: `Eventually.sleep`(25ms 폴링)·`JourneyPortStubs.StepEExecutorProbe.awaitIdle`(연속 2회 확인 간격). 테스트 본문의 sleep 의존 단언은 0건. `Eventually.holds`(부정 단언용)는 `ScriptableReasonGenerationTest` 스텁 계약 4건에서만 쓰인다 |
+| 금지 영역 diff | `git diff 7bbe515e..HEAD --stat -- server/src/main/java/com/npjourney/{pipeline,session,user} server/build.gradle server/src/main/resources` **비어 있음**. main 변경은 `journey/**` + `common/config/AsyncConfig.java` 뿐, `JourneyController`(JRN-01)·`ErrorCode`·`SecurityConfig` 변경 없음 |
+
+### 18.2 커버리지 (JaCoCo XML 직접 집계: `build/reports/jacoco/test/jacocoTestReport.xml`)
+
+게이트: 전체 합계 LINE·BRANCH 각 80% 이상. **측정 제외(분모 아님, "측정되지 않음"):** `**/*Application.class`, `**/common/config/**`(→ `AsyncConfig`), `**/dto/**`(→ `journey/dto/**` 의 `ResponseTimes`·`from` 정규화·새 요청/응답 DTO), `**/pipeline/fake/**`.
+
+| 구분 | 측정 | 라인 | 분기 | 80% |
+|---|---|---|---|---|
+| **전체 게이트 합계** | O | 1208/1227 = **98.5%** | 282/290 = **97.2%** | 통과 |
+| journey/service | O | 68/68 = 100% | 16/16 = 100% | 통과 |
+| journey/event | O | 114/116 = 98.3% | 25/26 = 96.2% | 통과 |
+| journey/controller | O | 11/11 = 100% | 2/2 = 100% | 통과 |
+| journey/entity | O | 75/75 = 100% | 5/6 = 83.3% | 통과 |
+| journey/repository | O | 코드 라인 없음(인터페이스) | - | 해당 없음 |
+| journey/dto | **측정되지 않음** | - | - | 제외 대상 |
+| common/config(`AsyncConfig`) | **측정되지 않음** | - | - | 제외 대상 |
+
+미커버 줄·분기(전체 4곳, 모두 이 슬라이스의 AC 가 요구하는 동작이 아니다):
+
+| 위치 | 미커버 | 이유 |
+|---|---|---|
+| `ReasonGenerationRunner.java` 75~76 | `catch (RuntimeException unexpected)` → `PORT_ERROR` (명령 2줄) | 방어적 안전망. 도달 경로는 "포트가 `null` 요소를 담은 리스트를 돌려줌"(`toReasonMap` NPE) 정도이고 `ReasonResultDto` 가 `reason` null 을 막는다. 테스트가 이 경로를 만들지 않았다. 동작은 코드상 `PORT_ERROR` 로 FAILED 기록 |
+| `ReasonGenerationRunner.java` 165 | 분기 1/2: `failed.getCause() == null` | `ExecutionException` 의 cause 가 null 인 경우는 `Future.get` 계약상 사실상 없다 |
+| `Journey.java` 156 | 분기 3/4: `assignOwner` 의 `this.user != null \|\| this.session != null` 에서 "user 는 null, session 만 non-null" | **이 슬라이스가 만들지 않은 기존 코드**(`Journey.assignOwner`, 기존 `JourneyDomainMethodsTest` 소관) |
+
+**제외 대상의 대체 보호**(모두 GREEN, 18.5 변이로도 입증):
+
+| 제외 대상 | 보호 테스트 | 결과 |
+|---|---|---|
+| `AsyncConfig` | AC-JR-D9 `AsyncConfigTest` 5건(기본값 풀 2·큐 50·`step-e-`, 프로퍼티 1/0, 포화 시 `TaskRejectedException`, `@EnableAsync`) + A7 통합 | GREEN. 변이 M19(큐 용량 무시)를 3건이 잡음 |
+| `ResponseTimes`·`from` 정규화 | AC-JR-T1 `JourneyResponseDtoTest` 46건(T1 14건), T2·T3·T4·G2 `JourneyReadIntegrationTest` | GREEN. 변이 M3·M21 을 12건·5건이 잡음 |
+| 새 DTO 검증·직렬화 | `JourneyReadDtoTest` 21건(S3, M2~M5, C3 키 집합) + 컨트롤러 WebMvc 검증 400 계약 | GREEN |
+
+## 19. AC 추적
+
+- Handoff 6장의 AC **90개**(A 20, G 7, L 8, S 6, M 7, T 4, W 9, C 7, E 8, D 10, X 4) 전부가 이 문서 4·11·12절 매핑표에 있다. D2~D7·E2~E5 는 개별 행이 아니라 "D1~D8"·"E1~E8" 범위 행으로만 표기돼 있다(표기 문제, 누락 아님). 매핑에서 빠진 AC 는 **0개**.
+- **필수 표기 AC 35개 전부 GREEN**: A1, A3, A6, A7, A8, A9, A10, A11, A12, A16, A17, A20, C2, C4, D2, D4, D5, E3, G1, G2, G6, L1, L6, M1, M2, M6, S1, S2, T1, T2, W1, W2, W3, W8, X1.
+- 대조 방법: 테스트 소스의 `@DisplayName` 에서 AC ID 를 뽑아 90개 전부의 참조 존재를 확인했고(소스 `@DisplayName` 에 AC ID 가 없는 것은 기존 테스트가 맡는 X1~X4 뿐), 결과 XML 의 `testcase` 이름과 대조했다. XML 이름에 AC ID 가 나오는 것은 78개이고 나머지 12개(A5, C1, C2, E7, G3, L4, W2, W8, X1~X4)는 `@ParameterizedTest(name=…)` 로 개별 케이스 이름에 AC ID 가 빠지거나(condition 슬라이스 8.6 #8 과 같은 표시 문제) 기존 테스트가 맡는 것이다. 실행·통과는 클래스 단위 XML(실패 0)과 파라미터 케이스 이름(예: `[1] class …Journey`, `[1] "GET"`)으로 확인했다.
+
+| 그룹 | AC 수 | 필수 | 담당 테스트(클래스: 케이스 수) | 결과 |
+|---|---|---|---|---|
+| A Step E | 20 | 12 | `ReasonGenerationRunnerTest` 41, `JourneyCreatedEventListenerTest` 7, `JourneyReadServiceTest` 43, `JourneyServiceTest` 6, 통합 `JourneyStepEIntegrationTest` 17·`…DispatchIntegrationTest` 5·`…TimeoutIntegrationTest` 1·`…SaturationIntegrationTest` 1, A20 은 `JourneyStatusMemoIntegrationTest` | 전부 GREEN |
+| G 상세 | 7 | 3 | `JourneyReadIntegrationTest` 40, `JourneyReadServiceTest` | GREEN |
+| L 목록 | 8 | 2 | `JourneyListIntegrationTest` 15, WebMvc, 서비스 | GREEN |
+| S 상태 | 6 | 2 | `JourneyStatusMemoIntegrationTest` 29, 서비스, WebMvc | GREEN |
+| M 메모 | 7 | 3 | 위 + `JourneyReadDtoTest` 21 | GREEN |
+| T 시각 | 4 | 2 | `JourneyResponseDtoTest` 46, `JourneyReadIntegrationTest` | GREEN |
+| W 보안·웹 | 9 | 4 | `JourneyManageControllerWebMvcTest` 104, `JourneyReadIntegrationTest`, 서비스 | GREEN |
+| C 계약 | 7 | 2 | `JourneyReadContractFilesTest` 50, 통합 C4·C5, WebMvc `responseEqualsContractExample` 7 | GREEN |
+| E 엔티티 | 8 | 1 | `JourneyMutationMethodsTest` 39 | GREEN |
+| D 구조 | 10 | 3 | `JourneyReadDependencyRulesTest` 36, `AsyncConfigTest` 5, D10 통합 1 | GREEN |
+| X 회귀 | 4 | 1 | 기존 `JourneyCreateTransactionIntegrationTest` AC-T1·`OrchestrationDependencyRulesTest` 27·`JourneyCreate*IntegrationTest` 5개 클래스, X4 = 18.1 의 `check` | GREEN |
+
+- 새 계약 JSON 4개(`journey.{get,list,status,memo}.json`)와 실제 응답의 일치: 통합 `JourneyReadIntegrationTest#actualResponsesMatchContractShapes`(AC-JR-C4, `assertSameShape`) GREEN, 오류 계약은 W1~W3·S2·S3·M2·L3·L4 의 `assertContractError` 와 `invalidIdMatchesContract`(C5)가 GREEN, WebMvc 는 예시 DTO 를 서비스 mock 이 돌려줄 때 응답 JSON 이 예시와 값까지 같음(7건)이 GREEN.
+
+## 20. 변이 점검
+
+저장소 밖 scratchpad 의 `mutants/base/server` 복사본(`build/`·`.gradle/` 제외, `docs/contracts` 포함)에서 한 번에 한 파일(M4 만 엔티티 2개)씩 변이를 넣고 해당 변이와 관련된 클래스만 `--tests` 로 실행했다. 원본 저장소는 읽기만 했고 변이 후 복사본의 파일은 원본으로 되돌렸다. 변이 전 복사본에서 같은 테스트가 통과함을 먼저 확인했다(50건 GREEN).
+
+**29건 중 28건을 테스트가 잡았고, 살아남은 1건은 동치 변이다.** 지시서의 핵심 변이 ②③④⑤⑦ 은 모두 잡혔다.
+
+| # | 변이 | 실행 범위(건수) | 실패 | 잡은 대표 테스트 |
+|---|---|---|---|---|
+| M1a ① | `loadOwnedWithItems`: 없는 Journey 를 404 대신 403 (404/403 순서 뒤집기) | 서비스 2·통합 읽기·상태/메모 (118) | **8** | `JourneyReadServiceTest` AC-JR-G·W3·S4·W3(updateMemo), `JourneyReadIntegrationTest` W3 3건(GET/PATCH/PUT), `JourneyStatusMemoIntegrationTest` S4·M6 |
+| M1b | `assertOwner` 호출 제거(소유권 검사 없음) | 위와 같음 (118) | **18** | W2 3건·W3 소유자 null 3건·W5·S4·M6 통합, 서비스 G·W2·W3·W9·S1·S4·M7 등 9건 |
+| M1c | 소유자 null 이면 검사 생략(누구나 접근) | 위와 같음 (118) | **5** | `JourneyReadIntegrationTest` W3 소유자 null 3건(GET/PATCH/PUT), 서비스 W9·G·W3 |
+| M2 ② | `canChangeTo`: `ordinal()+1` → `>` | 엔티티 2·서비스 2·상태/메모 (135) | **5** | `JourneyMutationMethodsTest` E3·E8 `PLANNING→COMPLETED`, `JourneyDomainMethodsTest` AC-N5, 서비스 S2, 통합 S2 `"계획중"→"COMPLETED"` |
+| M3 ③ | `ResponseTimes.toSeoul` 이 원본 반환 | DTO 2·읽기·상태/메모 (136) | **15** | `JourneyResponseDtoTest` AC-JR-T1 12건, 통합 T2·T3·G2 |
+| M4 ④ | `Journey`·`JourneyItem` 의 `@DynamicUpdate` 제거 | 엔티티 2·상태/메모 (86) | **4** | E7 `hasDynamicUpdate` 2건, **A20 통합 2건**(status·memo 되돌림) |
+| M5a ⑤ | 리스너: 거절 시 WARN 뒤 예외를 다시 던짐(삼키지 않음) | 리스너·포화 통합 (8) | **7** | `JourneyCreatedEventListenerTest` A16·A17 6건, `JourneyStepESaturationIntegrationTest` A7 |
+| M5b ⑤ | 리스너: 거절을 삼키되 `failReasons` 미호출 | 위와 같음 (8) | **5** | 리스너 A17 3건·A16·A17, 통합 A7 |
+| M6a ⑥ | `MAX_REASON_LENGTH` 500 → 501 | 러너·Step E 통합 (58) | **3** | A14 단위 2건(500/501 경계·상수), A14 통합 |
+| M6b ⑥ | `truncate` 비교 `>` → `>=` | 위와 같음 (58) | **0** | **동치 변이**: 길이가 정확히 500 이면 `substring(0,500)` 이 원문과 같아 관측 불가. 테스트 약점 아님 |
+| M6c ⑥ | `truncate` 절단 제거 | 위와 같음 (58) | **2** | A14 단위·통합(501자 절단) |
+| M7 ⑦ | `save` 에서 `publishEvent` 제거 | 서비스 2·Dispatch·Step E (71) | **15** | `JourneyServiceTest` AC-S1(발행 1회 InOrder), Dispatch A9(a)·(b), Step E 통합 A1~A5·A8·A10·A14·A15·A19 12건 |
+| M8 | `listByUser`: userId 불일치 `assertOwner` 제거 | 서비스·목록 통합 (64) | **3** | `JourneyListIntegrationTest` L3 403 2건, 서비스 L3 |
+| M9 | `failReasons`: `REQUIRES_NEW` → 기본 | 서비스·Step E·포화 (67) | **3** | **A18 통합**(호출자 롤백에도 FAILED·event_log 커밋), A7 통합, 서비스 A18 리플렉션 |
+| M10 | `updateMemo`: `flush()` 제거 | 서비스·상태/메모 (78) | **2** | 서비스 M7(InOrder), 통합 M1(응답 `updatedAt` ≈ DB) |
+| M11 | `updateReasons`: 맵에 없는 항목도 null 로 덮어씀 | 서비스·Step E (66) | **2** | 서비스 A13(a), 통합 A13(DB) |
+| M12 | 타임아웃 시 `future.cancel(true)` 제거 | 러너·Timeout 통합 (42) | **3** | 러너 A6 단위 2건(인터럽트 수신), `JourneyStepETimeoutIntegrationTest` A6 |
+| M13 | `strip()` 제거 | 러너·Step E (58) | **6** | A14 ②·⑤·연결(단위)·A14 통합, A5 `공백뿐인 이유` 단위·통합 |
+| M14 | 미지의 seqNo 필터 제거 | 위와 같음 (58) | **5** | A14 ①·⑤·연결, A5 `미지의 seqNo 뿐` 단위·통합 |
+| M15 | `errorTypeOf` 가 예외 메시지를 로그에 포함 | 위와 같음 (58) | **5** | A4 단위·통합(예외 메시지 비노출), 러너 로그 비노출 파라미터 3건(포트 예외·빈 결과·저장 실패) |
+| M16 | `EMPTY_RESULT` 판정 제거(빈 맵도 DONE) | 위와 같음 (58) | **7** | A5 단위 3·통합 3, A3 `null` 반환 |
+| M17 | 인터럽트 플래그 복원 제거 | 러너 (41) | **1** | `ReasonGenerationRunnerTest` A3 `restoresInterruptFlagAndRecordsPortError` |
+| M18 | 컨트롤러 `parseStatus`: 허용값 밖이면 null | WebMvc·목록 통합 (119) | **8** | WebMvc L4 4건·통합 L4 4건(`DONE`·`planning`·`계획중`·`""`) |
+| M19 | `AsyncConfig`: 큐 용량 프로퍼티 무시 | `AsyncConfigTest`·포화 통합 (6) | **3** | D9 2건, A7 통합 |
+| M20 | event_log payload 에 `userId` 추가(3키) | 서비스·Step E (66) | **15** | A3·A4·A5·A15·A18 통합(payload 정확히 2키), 서비스 A18 `buildsFailedEventForEveryCause` |
+| M21 | `returnArrivalOf` 의 정규화 제거 | DTO·읽기 (107) | **5** | T1 2건, 통합 T2·T3·G2 |
+| M22 | 목록 쿼리 `order by updatedAt desc` → `asc` | 목록 통합 (15) | **1** | L1 |
+| M23 | 목록 쿼리 `left join` → `join` | 목록 통합 (15) | **1** | L5(항목 0개 Journey 포함) |
+| M24 | `changeStatus` 응답 `itemCount` 를 0 | 서비스·상태/메모 (78) | **2** | 서비스 S6, 통합 S1 |
+
+못 잡은 변이는 M6b(동치) 하나뿐이라 약한 AC 는 없다. M6a·M6c 가 잡혔으므로 A14 의 500/501 경계는 보호된다. 커버리지 제외 대상인 `AsyncConfig`(M19)·`ResponseTimes`(M3)·`JourneyResponseDto`(M21)의 변이도 보호 테스트가 잡았다.
+
+작업 후 원본 저장소: `git status --short` **비어 있음**(이 문서 변경 전 기준, 아래 보고서 편집 제외).
+
+## 21. 안정성 (비동기 통합 묶음 3회 연속)
+
+`cd server && ./gradlew cleanTest test --tests "com.npjourney.journey.integration.*"` 를 연속 3회, 매번 `cleanTest` 로 실제 재실행.
+
+| 회차 | 결과 | 소요 |
+|---|---|---|
+| 1 | 186 / 통과 186 / 실패 0 / 오류 0 / 건너뜀 0 (BUILD SUCCESSFUL) | 1m 8s |
+| 2 | 186 / 통과 186 / 실패 0 / 오류 0 / 건너뜀 0 (BUILD SUCCESSFUL) | 1m 5s |
+| 3 | 186 / 통과 186 / 실패 0 / 오류 0 / 건너뜀 0 (BUILD SUCCESSFUL) | 1m 4s |
+
+- 플래키 없음. 위 3회와 18.1 의 `check` 1회(통합 186건 포함)까지 총 4회 연속 같은 결과이고, 유일한 시간 의존 단언(A6 응답 0.5초)도 4회 모두 통과했다.
+- 같은 날 Docker 없이 도는 묶음(`event`·`entity`·`dto`·`service`·`controller`·`contract`·`JourneyReadDependencyRulesTest`·`common.config`·`pipeline.orchestration`·`PipelineDependencyRulesTest`): 593 / 통과 593 / 실패 0 / 건너뜀 0, 21초.
+
+## 22. 의존·구조 재확인
+
+| 항목 | 결과 |
+|---|---|
+| `JourneyReadDependencyRulesTest` | 36 / 36 GREEN |
+| `OrchestrationDependencyRulesTest`(개정 AC-G4 `controllerImportsOnlyOrchestratorFromPipeline` 포함) | 27 / 27 GREEN |
+| `PipelineDependencyRulesTest` | 14 / 14 GREEN |
+| `pipeline`·`session`·`user`·`build.gradle`·`resources` 변경 | `git diff … --stat` 비어 있음 |
+| `pipeline/orchestration` 소스 7개 | 변경 0(위 diff 가 비어 있음) |
+
+## 23. 리뷰 체크리스트 (Handoff 8.6, 코드 확인)
+
+| # | 항목 | O/X | 근거 |
+|---|---|---|---|
+| 1 | `session`·`user`·`pipeline`·`build.gradle`·`ErrorCode`·`application*.yml`·`V1__*`·`SecurityConfig` 변경 없음, `pipeline/orchestration` diff 비어 있음, `JourneyController` 변경 없음 | O | 위 18.1·22 의 diff stat |
+| 2 | `save` 시그니처 불변, 이벤트는 `save` 트랜잭션 안에서 1회, `save` 오버로드 없음 | O | `JourneyService.save(Journey,String,String)`, `publishEvent` 1회(JourneyServiceTest S1·S4, D5, 변이 M7) |
+| 3 | 리스너는 제출만 하고 예외를 던지지 않음, 러너·리스너 모두 catch 뒤 FAILED 기록, 이중 실패는 WARN 만 | O | `JourneyCreatedEventListener`(catch RuntimeException → `failReasons` try/catch), `ReasonGenerationRunner.run`(`StepFailure`·`RuntimeException` catch → `recordFailure`). A16·A17 GREEN, 변이 M5a·M5b. 단 `Error` 는 잡지 않는다(24절 #8) |
+| 4 | 포트 호출이 트랜잭션 밖(가상 스레드), `updateReasons`·`failReasons` 가 `CurrentUserProvider` 를 호출하지 않음 | O | `portCallExecutor = newVirtualThreadPerTaskExecutor`, `JourneyService.updateReasons/failReasons` 에 `currentUserProvider` 사용 없음. A10·A12 GREEN |
+| 5 | 포트 출력 정규화, 예외 메시지·이유 본문·메모·userId·출발지가 로그·event_log 에 없음 | O | 25절. A4·M6 GREEN, 변이 M13~M15·M20 |
+| 6 | `journey/event` 의 pipeline import 가 허용 목록뿐, `journey/{service,entity,dto}` 는 pipeline import 없음 | O | 러너 import: `ReasonResultDto`·`TimelineDto`·`TimelineSlotDto`·`ReasonGeneration` 뿐. D1·D2 GREEN |
+| 7 | 404 → 403 순서, 소유자 NULL → 403, JRN-03 userId 불일치 403, 본문 검증 400 이 404 보다 먼저 | O | `loadOwnedWithItems`, `listByUser`, 컨트롤러 `@Valid`. W2·W3·S4·L3 GREEN, 변이 M1a·M1b·M1c·M8 |
+| 8 | 컨트롤러는 DTO 만 반환·엔티티 import 없음, 새 요청 DTO 에 메시지 명시 검증 | O | `JourneyManageController` 주입 필드 `JourneyService` 1개, `@NotNull(message=…)`·`@Size(max=500, message=…)`. D3·D4·D7 GREEN |
+| 9 | 목록 쿼리 1회·엔티티 로드 0, `items` N회 지연 로딩 없음 | O | 집계 JPQL 2개(`left join`, `cast(count(i) as integer)`). L6·G6 GREEN, 변이 M22·M23 |
+| 10 | `updateMemo` 가 flush 후 변환, 모든 응답 시각이 `+09:00`, 엔티티·DB 값 불변 | O | `updateMemo`, `ResponseTimes`. M7·M1·T1~T3 GREEN, 변이 M3·M10·M21 |
+| 11 | `@DynamicUpdate` 외 엔티티 변경 없음(setter·public 필드 없음), `Clock` 신규 빈 없음 | O | 엔티티 diff 는 import 1줄 + 어노테이션 1줄씩. `git diff … -- server/src/main` 에 `Clock` 없음. E7 GREEN, 변이 M4 |
+| 12 | `AsyncConfig` 가 실행기 이름·기본값을 상수/프로퍼티로 두고 큐 유한, 이름 없는 `@Async` 없음 | O | `STEP_E_EXECUTOR`, 기본 풀 2·큐 50. 소스 전체에서 `@Async` 는 `ReasonGenerationRunner.run` 하나(D8), D9 GREEN, 변이 M19 |
+| 13 | 기존 테스트 갱신이 8.7 의 표 범위를 넘지 않음 | O | 기존 파일 변경은 `JourneyCreateIntegrationTest`(AC-A10 의미 교체 1건), `JourneyServiceTest`(생성자 한 줄·발행 검증 추가·단언 약화 없음), `OrchestrationDependencyRulesTest`(G4 파일별 분기), `JourneyPortStubs`·`JourneyIntegrationSupport`(8.7 표의 스텁 교체) |
+| 14 | 커버리지 80% 이상, D9·T1·T2(제외 대상 보호 테스트) 존재 | O | 18.2 |
+
+## 24. 알려진 한계·관찰 (프로덕션/Handoff 에 대한 발견, 코드 수정 없음)
+
+모두 AC 위반이 아니며 Verdict 에 영향이 없다.
+
+1. **[낮음~중간] 서버 종료·재시작 시 `PENDING` 고착(Handoff 7.4 #1, 미해결 항목).** 실행기가 인메모리이고 `AsyncConfig` 는 종료 대기(`waitForTasksToCompleteOnShutdown`)를 켜지 않는다. 처리 중·대기 중 작업은 종료 때 유실되고 `reason_status` 가 `PENDING` 으로 남는다. 프론트의 60초 초과 처리(Handoff 7.5 #1)가 전제다.
+2. **[낮음] 인터럽트 시 플래그를 복원한 채 `failReasons` 를 호출한다**(`callPort` 의 `InterruptedException` 분기가 `Thread.currentThread().interrupt()` 후 `recordFailure` 로 간다). 단위 테스트 A3 는 mock 이라 이 상태에서 실제 DB 호출이 성공하는지는 검증하지 못한다. 연결 풀에 놀고 있는 커넥션이 있으면 성공하지만, 인터럽트 상태에서 풀이 대기해야 하면 `SQLException` 이 나 `record_failed` WARN 만 남고 `PENDING` 으로 남을 수 있다(추론, 미검증). 실제 발생 시점은 실행기 `shutdownNow` 정도다.
+3. **[낮음] UUID near-miss.** 경로 변수는 `UUID.fromString` 계열 변환이라 마지막 그룹이 짧은 값(35자, 예 `7c9e6679-7425-40de-944b-e07fc1f90ae`)도 유효한 UUID 로 받아 400 이 아니라 404 로 간다. 선행 공백도 trim 된다. AC(W4)는 `abc` 같은 명백한 오형식만 요구하므로 위반은 아니다. 엄격한 형식이 필요하면 정규식 검증을 Handoff 가 정해야 한다.
+4. **[정보] 후보 빈 목록(A4).** Step E 는 `candidates=[]` 로 포트를 호출한다. 포트 계약상 허용이지만 ③ 합류 시 실제 구현체가 빈 목록에서 동작하고 프롬프트 품질이 충분한지 확인이 필요하다(Handoff 7.4 #2). 테스트는 Fake/스텁만 사용했다.
+5. **[정보] Step E 완료(DONE/FAILED)도 `updated_at` 을 갱신**해 JRN-03 "최근 수정순" 이 이유 생성 시점에 바뀐다(Handoff A8, 의도된 부작용). 목록 화면이 이유 생성 직후 순서가 바뀌는 것을 알아야 한다.
+6. **[정보] Handoff 2.6 의 컨트롤러 시그니처와 구현 차이.** Handoff 는 `@RequestParam JourneyStatus status` 를 적었지만 S3a 5절 #1(빈 문자열이 null 로 변환돼 200)을 해소하려고 구현은 `String status` 를 받아 `JourneyStatus.valueOf` 로 직접 변환한다(소문자·한글·빈 문자열 → 400). 동작은 AC-JR-L4 를 만족한다. Handoff 문서의 시그니처 표기는 후속 문서 갱신 대상이다.
+7. **[정보] A16 "WARN 1줄".** 이중 실패(포트 실패 + `failReasons` 실패)는 WARN 이 2줄(`journey.reason.record_failed`, `journey.reason.failed`)이다. 단일 실패는 정확히 1줄이다. 테스트는 이중 실패를 "예외 비전파·ERROR 없음·WARN 1줄 이상"으로 단언해 둔다(S3a 5절 #4).
+8. **[낮음] `Error`(OOM 등)는 러너·리스너가 잡지 않는다.** `RuntimeException` 만 잡는다. 비동기 스레드의 `Error` 는 Spring 의 기본 비동기 예외 처리로 로그가 남고 `PENDING` 이 남는다. 계약상 문제는 아니다.
+9. **[정보] 테스트의 시간 의존 단언 1건**(A6: 포트가 매달려도 201 이 호출 진입 후 0.5초 안에 돌아옴). 이 검증에서 4회(`check` 1회 + 통합 3회) 모두 통과했고 구현이 동기로 기다리면 실패하는 판별력이 있다. 부하가 큰 CI 에서는 여유를 볼 필요가 있다.
+10. **[정보] 같은 Journey 에 Step E 중복 실행 방지 없음**(Handoff A9 가정). 현재는 `save` 1회 = 이벤트 1회라 문제 없고, EDT-02/06 재사용 때 정해야 한다.
+
+## 25. 로그·민감정보
+
+- `journey/**`·`common/config` 의 로그 호출 11곳(INFO 1, WARN 6, DEBUG 4)을 소스로 확인했다. INFO/WARN 줄의 인자는 `journeyId`, `cause`, `elapsedMs`, `applied`, `total`, `errorType`(예외 **클래스 단순 이름** + `BusinessException` 이면 `ErrorCode` 이름), `operation`, `reason=JOURNEY_NOT_FOUND` 뿐이다. 예외 메시지·추천 이유 본문·메모·`userId`·`sessionId`·출발지는 없다.
+- 예외 객체는 DEBUG 줄(`journey.reason.trace`)에만 붙고 `application.yml` 에 로깅 레벨 설정이 없어 기본 INFO 라 출력되지 않는다(Handoff 2.11 허용).
+- 검증 테스트(GREEN): 단위 A4(`warnsWithoutExceptionMessage`·`warnsWithErrorCodeName`), 리스너 A17(`warnsOnceWithoutSensitiveValues`), 통합 A4(`genericExceptionIsRecordedWithoutLeakingItsMessage`, 로거 캡처), 통합 M6(`memoNeverAppearsInLogs`, 200·400·403·404 경로), W8(응답 본문 비노출). 변이 M15(예외 메시지를 로그에 포함)를 5건이 잡았다.
+- event_log payload 는 `journeyId`·`cause` 2키뿐(A3·A18, 변이 M20). `user_id`·`session_id` 는 컬럼에만 들어간다.
+
+## 26. QA Verdict
+
+```
+[QA Verdict] PASS
+- 테스트: 2226/2226 통과, 실패 0, 오류 0, 건너뜀 0, 이 슬라이스의 @Disabled·assumeTrue 신규 0 (베이스라인 1750 + 476)
+- 커버리지: 전체 라인 98.5% / 분기 97.2%. journey/service 100%·100%, journey/event 98.3%·96.2%, journey/controller 100%·100%, journey/entity 100%·83.3%. journey/dto·AsyncConfig 는 측정 제외이며 D9·T1·T2·DTO 검증 테스트가 GREEN 으로 보호
+- AC: 90개 전부 매핑, 필수 35개 전부 GREEN
+- 변이: 29건 중 28건 검출, 1건(M6b > → >=)은 동치 변이. 핵심 변이 ②③④⑤⑦ 전부 검출
+- 안정성: 비동기 통합 묶음 186건 × 3회 전부 통과(65~69초), 플래키 없음
+- 실패 항목: 없음
+- 증거 보고서: docs/design/handoff/journey-read.tdd.md
+```
