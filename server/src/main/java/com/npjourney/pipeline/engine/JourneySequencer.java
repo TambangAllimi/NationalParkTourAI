@@ -7,6 +7,7 @@ import com.npjourney.pipeline.dto.TravelTimeMatrix;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * 카테고리 순서로 순위를 만들고, 카테고리마다 상위 후보 풀 안에서 직전 위치 최근접 1곳을 고른다.
@@ -55,6 +56,18 @@ final class JourneySequencer {
             currentLabel = LegLookup.labelOf(nearest);
         }
         return List.copyOf(visits);
+    }
+
+    /** select 와 같되 방문↔순위 짝을 돌려주고, 직전 방문과의 구간이 maxLegTravelMin 이하인 후보만 풀에 넣는다. */
+    List<RankedVisit> selectRanked(
+            GeoPointDto origin, List<CategoryRanking> rankings, TravelTimeMatrix matrix, int maxLegTravelMin) {
+        throw new UnsupportedOperationException("S4");
+    }
+
+    /** 상한 이하 후보로 풀(상위 NEAREST_POOL_SIZE)을 만들어 최근접 1곳을 고른다. 풀이 비면 빈 값. */
+    Optional<PlaceCandidateDto> nearestWithinCap(GeoPointDto from, String fromLabel, List<PlaceCandidateDto> ranked,
+            TravelTimeMatrix matrix, int maxLegTravelMin) {
+        throw new UnsupportedOperationException("S4");
     }
 
     private static PlaceCandidateDto nearestInPool(

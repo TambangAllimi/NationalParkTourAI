@@ -49,6 +49,12 @@ final class TimeslotAssigner {
                 returnLeg.durationMin(), returnLeg.estimated(), clock.plusMinutes(returnLeg.durationMin()));
     }
 
+    /** 방문별 체류 분을 명시해 타임라인을 만든다. stayMinutes 는 visits 와 같은 크기다. */
+    TimelineDto assign(PlanInputDto input, List<PlaceCandidateDto> visits, List<Integer> stayMinutes,
+            TravelTimeMatrix matrix) {
+        throw new UnsupportedOperationException("S4");
+    }
+
     /** 다음 장소까지의 구간. 마지막 방문이면 null(귀가 구간은 타임라인 헤더에 담는다). */
     private static RouteResultDto legToNext(List<PlaceCandidateDto> visits, int index, TravelTimeMatrix matrix) {
         if (index == visits.size() - 1) {

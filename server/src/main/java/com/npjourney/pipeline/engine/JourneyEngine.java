@@ -20,10 +20,18 @@ public final class JourneyEngine {
     private final JourneySequencer sequencer;
     private final TimeslotAssigner timeslotAssigner;
     private final ConstraintValidator constraintValidator;
+    private final EngineRuleProperties rules;
 
+    /** 기본 규칙({@link EngineRuleProperties#defaults()})으로 위임한다. */
     public JourneyEngine(RatingWeightProvider ratingWeightProvider, StayTimePolicy stayTimePolicy) {
+        this(ratingWeightProvider, stayTimePolicy, EngineRuleProperties.defaults());
+    }
+
+    public JourneyEngine(RatingWeightProvider ratingWeightProvider, StayTimePolicy stayTimePolicy,
+            EngineRuleProperties rules) {
         this.ratingWeightProvider = Objects.requireNonNull(ratingWeightProvider, "ratingWeightProvider");
         Objects.requireNonNull(stayTimePolicy, "stayTimePolicy");
+        this.rules = Objects.requireNonNull(rules, "rules");
         this.sequencer = new JourneySequencer();
         this.timeslotAssigner = new TimeslotAssigner(stayTimePolicy);
         this.constraintValidator = new ConstraintValidator();
