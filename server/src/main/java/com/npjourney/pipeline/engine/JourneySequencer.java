@@ -25,6 +25,8 @@ final class JourneySequencer {
 
     static final int NEAREST_POOL_SIZE = 3;
 
+    private static final int NO_LEG_LIMIT = Integer.MAX_VALUE;
+
     private static final Comparator<ScoredCandidate> BY_WEIGHTED_SCORE_DESC =
             Comparator.comparingDouble(ScoredCandidate::weightedScore).reversed();
 
@@ -46,43 +48,58 @@ final class JourneySequencer {
 
     /** 카테고리마다 1곳: 상위 NEAREST_POOL_SIZE 곳 중 직전 위치에서 이동시간이 가장 짧은 곳(동률은 순위 앞). */
     List<PlaceCandidateDto> select(GeoPointDto origin, List<CategoryRanking> rankings, TravelTimeMatrix matrix) {
-        List<PlaceCandidateDto> visits = new ArrayList<>();
+        return selectRanked(origin, rankings, matrix, NO_LEG_LIMIT).stream()
+                .map(RankedVisit::candidate)
+                .toList();
+    }
+
+    /**
+     * select 와 같되 방문↔순위 짝을 돌려주고, 직전 방문과의 구간이 maxLegTravelMin 이하인 후보만 풀에 넣는다.
+     * 풀이 빈 카테고리는 제외한다. 첫 방문은 출발 구간이라 상한을 적용하지 않는다.
+     */
+    List<RankedVisit> selectRanked(
+            GeoPointDto origin, List<CategoryRanking> rankings, TravelTimeMatrix matrix, int maxLegTravelMin) {
+        List<RankedVisit> visits = new ArrayList<>();
         GeoPointDto current = origin;
         String currentLabel = LegLookup.ORIGIN_LABEL;
         for (CategoryRanking ranking : rankings) {
-            PlaceCandidateDto nearest = nearestInPool(current, currentLabel, ranking.ranked(), matrix);
-            visits.add(nearest);
-            current = nearest.point();
-            currentLabel = LegLookup.labelOf(nearest);
+            int legLimit = visits.isEmpty() ? NO_LEG_LIMIT : maxLegTravelMin;
+            Optional<PlaceCandidateDto> nearest =
+                    nearestWithinCap(current, currentLabel, ranking.ranked(), matrix, legLimit);
+            if (nearest.isEmpty()) {
+                continue;
+            }
+            visits.add(new RankedVisit(ranking, nearest.get()));
+            current = nearest.get().point();
+            currentLabel = LegLookup.labelOf(nearest.get());
         }
         return List.copyOf(visits);
     }
 
-    /** select 와 같되 방문↔순위 짝을 돌려주고, 직전 방문과의 구간이 maxLegTravelMin 이하인 후보만 풀에 넣는다. */
-    List<RankedVisit> selectRanked(
-            GeoPointDto origin, List<CategoryRanking> rankings, TravelTimeMatrix matrix, int maxLegTravelMin) {
-        throw new UnsupportedOperationException("S4");
-    }
-
-    /** 상한 이하 후보로 풀(상위 NEAREST_POOL_SIZE)을 만들어 최근접 1곳을 고른다. 풀이 비면 빈 값. */
+    /**
+     * 순위 순으로 from 에서의 구간이 maxLegTravelMin 이하인 후보를 NEAREST_POOL_SIZE 곳까지 풀에 넣고,
+     * 그 풀에서 이동시간이 가장 짧은 1곳을 고른다(동률은 순위 앞). 풀이 비면 빈 값.
+     */
     Optional<PlaceCandidateDto> nearestWithinCap(GeoPointDto from, String fromLabel, List<PlaceCandidateDto> ranked,
             TravelTimeMatrix matrix, int maxLegTravelMin) {
-        throw new UnsupportedOperationException("S4");
-    }
-
-    private static PlaceCandidateDto nearestInPool(
-            GeoPointDto from, String fromLabel, List<PlaceCandidateDto> ranked, TravelTimeMatrix matrix) {
-        List<PlaceCandidateDto> pool = ranked.subList(0, Math.min(NEAREST_POOL_SIZE, ranked.size()));
-        PlaceCandidateDto nearest = pool.get(0);
-        int nearestMin = travelMin(matrix, from, fromLabel, nearest);
-        for (PlaceCandidateDto candidate : pool.subList(1, pool.size())) {
+        PlaceCandidateDto nearest = null;
+        int nearestMin = 0;
+        int poolSize = 0;
+        for (PlaceCandidateDto candidate : ranked) {
+            if (poolSize == NEAREST_POOL_SIZE) {
+                break;
+            }
             int candidateMin = travelMin(matrix, from, fromLabel, candidate);
-            if (candidateMin < nearestMin) {
+            if (candidateMin > maxLegTravelMin) {
+                continue;
+            }
+            poolSize++;
+            if (nearest == null || candidateMin < nearestMin) {
                 nearest = candidate;
                 nearestMin = candidateMin;
             }
         }
-        return nearest;
+        return Optional.ofNullable(nearest);
     }
 
     private static int travelMin(
