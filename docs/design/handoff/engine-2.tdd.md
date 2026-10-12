@@ -201,3 +201,77 @@ Handoff 에 AC 가 없어 내가 직접 계산해 넣은 값(보강 테스트)�
 - 수정·확장 5개: `EngineFixtures`, `ConstraintValidatorTest`, `TimeslotAssignerTest`, `JourneyEngineContractTest`, `EngineDependencyRulesTest`.
 - 문서: `docs/design/handoff/engine-2.tdd.md`(이 문서).
 - 모든 파일 < 800줄(최대 `EngineFixtures` 394줄).
+
+## 8. VERIFY (S7)
+
+- 모드: VERIFY / 대상 HEAD: `6ead7d8`(구현 커밋) + 작업 트리의 허용된 테스트 수정 2건(8.2) / 일자: 2026-10-12
+- 휴식 표현은 사용자 결정 **A(간격 유지)** 로 확정(Handoff 7.6 #1). 엔진은 그대로이고, 방문 사이를 `restMin` 만큼 벌린다.
+
+### 8.1 실행 명령·결과
+
+| 명령 | 결과 |
+|---|---|
+| `./gradlew test --tests '*JourneyCreateIntegrationTest' --tests '*JourneyReadIntegrationTest'` (8.2 수정 후) | BUILD SUCCESSFUL — 두 테스트 통과 |
+| `./gradlew test --tests 'com.npjourney.pipeline.engine.*'` (변이 점검 기준선) | 288건 전부 통과 |
+| `./gradlew check` (Testcontainers PostgreSQL, `jacocoTestCoverageVerification` 포함) | **BUILD SUCCESSFUL** — 2399건, 실패 0, 오류 0, skipped 0 |
+| `grep -rn "@Disabled" server/src/test` | 0건 |
+
+- RED 시점(1장) 98건 실패 → 전부 GREEN. 엔진 288건 = engine-1 기존 115 + 신규 173.
+- AC-RG1: `git diff --name-only e623828 HEAD -- server/src/test` 가 비어 있다(RED 이후 구현 커밋에서 테스트 변경 0). 작업 트리의 테스트 변경은 8.2 의 2건뿐이고 engine 테스트 파일은 없다. engine-1 기존 115건은 수정 없이 통과.
+- 변경 경로: `6d80280` 이후 변경은 `server/src/main/.../pipeline/engine/`(10파일), `server/src/test/.../pipeline/engine/`(RED 파일), `docs/`(ADR 0041~0043, Handoff, 이 문서, `docs/architecture/JourneyEngine규칙.md`), 8.2 의 테스트 2건 안에만 있다. `pipeline.dto`·`port`·`fake`·`orchestration`·`application.yml`·`build.gradle`·타 팀 영역 변경 없음.
+
+### 8.2 허용된 테스트 수정 2건 (테스트 소유: journey, journey-read / 사용자 결정 A, 이 결정에 한함)
+
+| # | 파일 | 행 | 변경 | 사유 |
+|---|---|---|---|---|
+| 1 | `server/src/test/java/com/npjourney/journey/integration/JourneyCreateIntegrationTest.java` | 156(상수 42~43) | AC-A2 `itemTimesFollowRecurrence`: `plusMinutes(item.travelTimeToNextMin())` → `plusMinutes(item.travelTimeToNextMin() + REST_MIN)` | 통합 픽스처 `restLevel="자주"` → `restMin=30`. `arrival_{k+1} = departure_k + travelToNext_k + restMin` |
+| 2 | `server/src/test/java/com/npjourney/journey/integration/JourneyReadIntegrationTest.java` | 328(상수 37~38) | AC-JR-T4 `timeRelationsHoldAfterNormalization`: `60L * travelTimeToNextMin` → `60L * (travelTimeToNextMin + REST_MIN)` | 동일 |
+
+- 두 파일에 `private static final int REST_MIN = 30;` 상수와 한 줄 주석 추가. **정확히 30분**을 단언한다(허용치·`>=` 아님). `@DisplayName`·다른 테스트는 건드리지 않았다(DisplayName 의 관계식 표기에 `+ rest` 가 빠져 있는 것은 정리 후보).
+
+### 8.3 엔진 패키지 커버리지 (`jacocoTestReport.xml`, `com/npjourney/pipeline/engine`)
+
+| 지표 | 커버 | 미커버 | 비율 | 기준 80% |
+|---|---|---|---|---|
+| LINE | 366 | 5 | **98.7%** | 충족 |
+| BRANCH | 186 | 2 | **98.9%** | 충족 |
+| METHOD | 83 | 1 | 98.8% | - |
+
+- 전체 합계: LINE 98.3%(1415/24), BRANCH 97.6%(404/10). `jacocoTestCoverageVerification` 통과(`check` BUILD SUCCESSFUL).
+
+### 8.4 변이 점검 (프로덕션 임시 수정 → `pipeline.engine.*` 288건 실행 → `git checkout -- server/src/main` 원복)
+
+| # | 변이 (위치) | 결과 | 죽인 테스트 |
+|---|---|---|---|
+| 1a | `meetsLegTravelLimit` `<=` → `<` (`ConstraintValidator`) | 검출(2) | AC-ST9 `meetsLegTravelLimit 20 은 true`, AC-ST8 |
+| 1b | `meetsTourLimit` `<=` → `<` (`ConstraintValidator`) | 검출(3) | AC-ST9 `meetsTourLimit 110 true` · `슬롯 0개`, AC-ME9 보강(370 수용) |
+| 2a | `overlapsWindow` `arrival < windowEnd` → `<=` | 검출(1) | AC-ME10 `FOOD 13:30~14:30 은 창 끝과 경계만 닿아 false` |
+| 2b | `overlapsWindow` `departure > windowStart` → `>=` | 검출(2) | AC-ME10 `FOOD 11:00~11:30 은 창 시작과 경계만 닿아 false`, AC-ME10 보강(엔진, restMin=10) |
+| 3 | `isApplicable` `overlap >= 최소` → `>` | 검출(9) | AC-ME11 3행, AC-ME7(i)(ii), AC-PR5, AC-PR8, AC-DT1(ME7(i)) 2행 |
+| 4a | 마지막 방문 뒤에도 휴식 합산(귀가 구간 앞) | 검출(14) | AC-RE1·RE2·RE4·RE5(i)(ii 2)·RE6·RE8, AC-PR6·PR7, AC-ME10 보강, AC-DT4 2행, AC-RE9 4인자 |
+| 4b | 첫 방문 앞에도 휴식 합산 | 검출(15) | 4a 와 같은 집합 + AC-RE9(iii) |
+| 5 | 체류 축소를 앞→뒤 순서로 (`reduceStays`) | 검출(6) | AC-ST1, AC-ST3, AC-ST4, AC-PR2, AC-DT4(ST1) 2행 |
+| 6 | 삽입 동률을 뒤 위치로 (`<` → `<=`) | 검출(1) | AC-ME2 보강(동률 → 앞 위치, START 08:55) |
+
+- 9건 모두 검출, 생존 0. 변이마다 원복 후 `git diff --stat -- server/src/main` 이 비었음을 확인했고, 점검 종료 후 `git status --short -- server/src/main` 도 깨끗하다.
+- 4.2 #10 의 예상대로 1b 는 엔진 수준(보정 단계)에서는 동등 변이지만 AC-ST9 와 AC-ME9 보강이 죽인다. 6번(동률)은 보강 테스트 1건이 유일한 검출 수단이다.
+
+### 8.5 Conflicts
+
+1. **Handoff 7.1.3·8.3 #5 가정이 틀렸다**: "restLevel 을 세팅한 통합 테스트는 현재 없다"가 아니라, `JourneyIntegrationSupport` 기본 픽스처(S_FULL)가 `restLevel="자주"` → `restMin=30` 이다. 영향은 journey 통합 테스트 2건(8.2)이며, Handoff 7.6 #2 에 이미 정정 기록됨. 이 가정 위에 둔 "통합 테스트 영향 0" 판단은 S4 의 `check` 가 잡았다.
+2. **`@DisplayName` 의 관계식**: 두 테스트의 DisplayName 은 `arrival_{k+1} = departure_k + travelToNext_k` 로 남아 휴식 간격을 담지 못한다(8.2 에서 건드리지 않음). 소유 슬라이스(journey, journey-read)의 정리 후보.
+3. **테스트 보강 필요 변이**: 없음(생존 0).
+4. **환경**: 이 점검 시작 시 Docker 데몬이 꺼져 있어 통합 테스트가 컨텍스트 로딩에서 실패했다. Docker Desktop 을 기동한 뒤 재실행해 위 결과를 얻었다. 결과 자체와는 무관하다.
+5. **작업 트리의 Handoff 변경(7.6 추가)**: 이 점검과 병행해 오케스트레이터가 `engine-2.handoff.md` 를 수정했다. QA 는 수정하지 않았다.
+
+### 8.6 QA Verdict
+
+```
+[QA Verdict] PASS
+- 테스트: 2399/2399 passed, 실패 0, skipped 0, @Disabled 0
+- 커버리지: pipeline/engine LINE 98.7% / BRANCH 98.9% (전체 98.3% / 97.6%, 게이트 통과)
+- engine-1 기존 115건: 수정 없이 통과(AC-RG1), RED 이후 engine 테스트 변경 0
+- 변이 점검: 9건 전부 검출, 생존 0, 원복 확인
+- 실패 항목: 없음
+- 증거 보고서: docs/design/handoff/engine-2.tdd.md
+```

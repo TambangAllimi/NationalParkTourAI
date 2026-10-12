@@ -635,6 +635,22 @@ staminaLevel 이 null 이면 NORMAL 로 처리한다. 변환은 StaminaPolicy.ef
 - 팀이 동반자 추정을 채택하면 effectiveLevelOf 에 companion 인자를 추가하고 AC-AT 를 갱신한다.
 ```
 
+### 7.6 구현·검증 단계 결정 기록 (오케스트레이터, 2026-10-12)
+
+S4(구현) 결과 발생한 계약 외 사항과 사용자 결정을 기록한다. 위 1~7.5 의 설계 결정은 바꾸지 않는다.
+
+| # | 항목 | 결정 | 근거·영향 |
+|---|---|---|---|
+| 1 | **휴식 표현 확정** | **A(간격 유지)**. 엔진 불변. 7.1.3 의 비교안 B(이동 합산)·C(체류 합산)·D(슬롯)는 기각 유지 | S4 후 `check` 가 journey 통합 테스트 2건 실패(아래 #2)로 정지 조건 충족 → 사용자 검토 후 A 확정. 화면에 나가는 `travelTimeToNextMin`·`durationMin` 이 실제 이동·체류와 같고 `segments`·`returnArrival` 계산이 그대로 정확하다 |
+| 2 | **7.1.3·8.3 #5 가정 정정** | "restLevel 을 세팅한 통합 테스트는 현재 없다"는 **틀렸다**. `JourneyIntegrationSupport` 의 기본 픽스처(S_FULL)는 `restLevel="자주"` → `restMin=30`(orchestration A3). 이 픽스처로 만든 Journey 는 방문 사이가 정확히 30분 벌어진다 | 영향 테스트: `JourneyCreateIntegrationTest` AC-A2 `itemTimesFollowRecurrence`(154행), `JourneyReadIntegrationTest` AC-JR-T4 `timeRelationsHoldAfterNormalization`(326행). 소유 슬라이스는 journey·journey-read(engine-2 소유 아님) |
+| 3 | **테스트 기대값 수정(허용 범위 한정)** | 위 두 테스트의 `arrival_{k+1}` 단언 각 1줄만 `+ REST_MIN(30)` 으로 **정확히** 수정(허용치·`>=` 금지). 상수 선언 각 1줄 추가. 구현 커밋과 **별도 커밋** | 사용자 명시 허용(이 결정에 한함). `@DisplayName` 문구는 건드리지 않아 관계식 표기가 `+ rest` 를 담지 못한다(정리 후보) |
+| 4 | **설정 검증 위치** | 7.2 표(2.7)의 "`EngineRuleProperties` compact 생성자에서 검증" 중 **`MealWindow` 단일 창 검증**(null, `start >= end`, 초·나노 ≠ 0)은 중첩 record `MealWindow` 의 compact 생성자에서 수행한다. 체력 상한 병합·값 검증(키 이름 포함 메시지)과 창 목록의 비정렬·겹침 검증은 `EngineRuleProperties` compact 생성자에서 수행한다 | 단일 값의 불변식은 값 객체가 보장하는 편이 DRY. 메시지 규약(키·값 포함)과 예외 타입(`IllegalArgumentException`, null 원소는 NPE)은 2.7 과 동일. AC-CF3·CF4 전부 통과 |
+| 5 | **`JourneySequencer.select` 유지** | 호출처가 없지만(main·test 모두) 이번 슬라이스에서 **지우지 않는다**. `nearestInPool` 은 `nearestWithinCap` 으로 통합해 제거됨 | 지우면 engine-1 테스트 수정이 필요해 "115건 수정 없이 통과" 합의가 깨진다. 6주차 `lockedItems` 작업에서 재사용 여부를 판단한다. 정리 후보로 `JourneyEngine규칙.md` 4장에 기록 |
+| 6 | **응답 필드 보류** | 휴식 분을 별도 필드(`restAfterMin` 등)로 내려주지 않는다 | 계약 JSON 변경이 필요하다. 프런트가 `arrival(n+1) − departure(n) − travelToNextMin(n)` 으로 계산하게 하고, 프런트 반응을 본 뒤 결정(7.4 #1) |
+| 7 | **식사 창 값 확정 연동** | 팀이 창 값(예: 시작 > 11:42)을 바꾸면 engine-1 AC-S3~S6 기대값과 engine-2 ME 계열 기대값을 함께 바꿔야 한다 | 6.6 "주의". 값 확정 시 이 슬라이스 담당 세션에 알린다 |
+
+
+
 ---
 
 ## 8. S2~S5 작업 분배 · 통합 요청 · 체크리스트
