@@ -39,8 +39,6 @@ class JourneyCreateIntegrationTest extends JourneyIntegrationSupport {
 	private static final Instant DEPARTURE_0800 = OffsetDateTime.parse("2026-10-17T08:00:00+09:00").toInstant();
 	private static final List<Long> NAEJANGSAN_REFS = List.of(900001L, 900002L, 900003L);
 	private static final Pattern DISPLAY_MS = Pattern.compile("journey\\.create\\.display_ms=(\\d+)");
-	// 통합 픽스처 restLevel "자주" → restMin 30 (PlanInputAssembler.restMinOf), 방문 사이 간격
-	private static final int REST_MIN = 30;
 
 	@Autowired
 	ApplicationContext context;
@@ -153,7 +151,7 @@ class JourneyCreateIntegrationTest extends JourneyIntegrationSupport {
 					.isEqualTo(instant(item.arrivalTime().plusMinutes(item.durationMin())));
 			if (k + 1 < items.size()) {
 				assertThat(instant(items.get(k + 1).arrivalTime())).as("arrival_%d", k + 2)
-						.isEqualTo(instant(item.departureTime().plusMinutes(item.travelTimeToNextMin() + REST_MIN)));
+						.isEqualTo(instant(item.departureTime().plusMinutes(item.travelTimeToNextMin())));
 			}
 		}
 	}

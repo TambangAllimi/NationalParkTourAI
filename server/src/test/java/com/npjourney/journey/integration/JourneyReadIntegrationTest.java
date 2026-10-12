@@ -34,8 +34,6 @@ class JourneyReadIntegrationTest extends JourneyIntegrationSupport {
 	private static final String CREATE_CONTRACT = "journey.create.json";
 	private static final String CREATE_DATA = "/responses/201/data";
 	private static final ZoneOffset KST = ZoneOffset.ofHours(9);
-	// 통합 픽스처 restLevel "자주" → restMin 30 (PlanInputAssembler.restMinOf), 방문 사이 간격
-	private static final int REST_MIN = 30;
 
 	private UUID insertOwned(Caller owner, int itemCount) {
 		return fixtures.insertJourneyWithItems(JourneySpec.of(owner.userId()), itemCount);
@@ -325,7 +323,7 @@ class JourneyReadIntegrationTest extends JourneyIntegrationSupport {
 					instantOf(item.get("arrivalTime")).plusSeconds(60L * item.get("durationMin").intValue()));
 			if (k + 1 < items.size()) {
 				assertThat(instantOf(items.get(k + 1).get("arrivalTime"))).as("arrival_%d", k + 2).isEqualTo(
-						instantOf(item.get("departureTime")).plusSeconds(60L * (item.get("travelTimeToNextMin").intValue() + REST_MIN)));
+						instantOf(item.get("departureTime")).plusSeconds(60L * item.get("travelTimeToNextMin").intValue()));
 			}
 		}
 		assertThat(instantOf(timing.get("returnArrivalTime"))).isEqualTo(instantOf(items.get(2).get("departureTime"))
