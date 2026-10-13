@@ -1,8 +1,8 @@
 import './Button.css'
 
-function Button({ children }) {
+function Button({ children, onClick }) {
   return (
-    <button className="common-button">
+    <button className="common-button" onClick={onClick}>
       {children}
     </button>
   )
