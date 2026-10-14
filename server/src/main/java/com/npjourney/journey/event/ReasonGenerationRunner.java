@@ -8,6 +8,7 @@ import com.npjourney.journey.dto.JourneyItemResponseDto;
 import com.npjourney.journey.dto.JourneyResponseDto;
 import com.npjourney.journey.dto.JourneyTimingDto;
 import com.npjourney.journey.service.JourneyCreatedEvent;
+import com.npjourney.journey.service.JourneyEditedEvent;
 import com.npjourney.journey.service.JourneyService;
 import com.npjourney.journey.service.ReasonFailureCause;
 import com.npjourney.pipeline.dto.ReasonResultDto;
@@ -22,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -75,6 +77,22 @@ public class ReasonGenerationRunner {
         catch (RuntimeException unexpected) {
             recordFailure(event, ReasonFailureCause.PORT_ERROR, unexpected, elapsedMillis(startedNanos));
         }
+    }
+
+    /**
+     * 같은 Journey 의 최신 편집 리비전을 기록한다(더 큰 값만 반영). 리스너가 runEdited 제출 직전에 부르며 비동기가 아니다.
+     */
+    public void noteEditRevision(UUID journeyId, long revision) {
+        throw new UnsupportedOperationException("edit: S4 에서 구현");
+    }
+
+    /**
+     * 편집 후 Step E. 전체 타임라인으로 포트를 1회 호출하고 재생성 대상 itemId 의 이유만 저장한다.
+     * 최신 리비전이 아니면 결과를 폐기한다. 예외를 밖으로 던지지 않는다.
+     */
+    @Async(AsyncConfig.STEP_E_EXECUTOR)
+    public void runEdited(JourneyEditedEvent event) {
+        throw new UnsupportedOperationException("edit: S4 에서 구현");
     }
 
     /** 스냅샷을 Step E 입력으로 바꾼다. 사용자·세션·출발지 정보는 넣지 않는다. */

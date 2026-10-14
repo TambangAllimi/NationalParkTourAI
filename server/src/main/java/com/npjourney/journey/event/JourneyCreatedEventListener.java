@@ -1,6 +1,7 @@
 package com.npjourney.journey.event;
 
 import com.npjourney.journey.service.JourneyCreatedEvent;
+import com.npjourney.journey.service.JourneyEditedEvent;
 import com.npjourney.journey.service.JourneyService;
 import com.npjourney.journey.service.ReasonFailureCause;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +33,15 @@ public class JourneyCreatedEventListener {
             log.debug("journey.reason.trace journeyId={} stage=submit", event.journeyId(), submissionFailure);
             recordRejection(event);
         }
+    }
+
+    /**
+     * 편집 적용 커밋 직후 편집 후 Step E 를 실행기에 제출만 한다. 예외를 던지지 않으며 제출이 거절되면
+     * failEditedReasons(EXECUTOR_REJECTED) 를 best-effort 로 기록한다.
+     */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onJourneyEdited(JourneyEditedEvent event) {
+        throw new UnsupportedOperationException("edit: S4 에서 구현");
     }
 
     /** 거절을 FAILED 로 기록한다(best-effort). 기록마저 실패하면 WARN 만 남기고 상태는 PENDING 으로 둔다. */

@@ -120,6 +120,24 @@ public class JourneyService {
         eventLogRepository.save(ReasonGenerationEvents.failed(userId, sessionId, journeyId, cause));
     }
 
+    /**
+     * 편집 후 Step E 성공: itemId 로 찾은 항목의 추천 이유만 반영하고 reasonStatus 를 DONE 으로 바꾼다.
+     * 맵에만 있는 itemId 는 무시한다(시스템 호출, 사용자 컨텍스트를 읽지 않는다).
+     */
+    @Transactional
+    public void applyEditedReasons(UUID journeyId, Map<Long, String> reasonByItemId) {
+        throw new UnsupportedOperationException("edit: S4 에서 구현");
+    }
+
+    /**
+     * 편집 후 Step E 실패: reasonStatus 가 PENDING 일 때만 FAILED 로 바꾸고 event_log 1행을 남긴다
+     * (시스템 호출, 새 트랜잭션).
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void failEditedReasons(UUID journeyId, String userId, String sessionId, ReasonFailureCause cause) {
+        throw new UnsupportedOperationException("edit: S4 에서 구현");
+    }
+
     /** 항목과 함께 읽고 존재(404) → 소유권(403) 순서로 확인한다. 소유자가 없으면 누구에게나 403 이다. */
     private Journey loadOwnedWithItems(UUID journeyId) {
         Journey journey = journeyRepository.findWithItemsByJourneyId(journeyId)

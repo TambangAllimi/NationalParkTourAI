@@ -1,11 +1,13 @@
 package com.npjourney.pipeline.engine;
 
+import com.npjourney.common.dto.GeoPointDto;
 import com.npjourney.pipeline.dto.PlaceCandidateDto;
 import com.npjourney.pipeline.dto.PlanInputDto;
 import com.npjourney.pipeline.dto.TimelineDto;
 import com.npjourney.pipeline.dto.TravelTimeMatrix;
 import com.npjourney.pipeline.engine.EngineRuleProperties.StaminaLimit;
 import com.npjourney.pipeline.port.RatingWeightProvider;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Objects;
 
@@ -66,5 +68,50 @@ public final class JourneyEngine {
     /** 음수·NaN·무한대는 0.0 으로 정규화한다(가중치 오류로 생성이 실패하거나 정렬이 흔들리지 않게). */
     private static double sanitize(double weightedScore) {
         return Double.isFinite(weightedScore) && weightedScore > INVALID_SCORE ? weightedScore : INVALID_SCORE;
+    }
+
+    /**
+     * 방문 순서를 입력 그대로 두고 이동시간·체류시간·휴식 간격만으로 도착·출발과 귀가 도착을 배정한다.
+     * 순서 결정·교체·제거·식사 삽입·체력 상한을 적용하지 않으며 마감은 판정만 한다(수동 편집 전용 진입점).
+     */
+    public static final class FixedOrderScheduler {
+
+        private final StayTimePolicy stayTimePolicy;
+
+        public FixedOrderScheduler(StayTimePolicy stayTimePolicy) {
+            this.stayTimePolicy = Objects.requireNonNull(stayTimePolicy, "stayTimePolicy");
+        }
+
+        /** 방문이 비면 앵커에서 귀가지까지의 구간만 계산한다. 행렬에 필요한 구간이 없으면 IllegalStateException. */
+        public Result schedule(Request request, TravelTimeMatrix matrix) {
+            throw new UnsupportedOperationException("edit: S4 에서 구현");
+        }
+
+        /**
+         * 재계산 시작점과 방문 목록.
+         *
+         * @param anchorPoint 시작 좌표(출발지 또는 마지막으로 보존한 방문의 좌표)
+         * @param anchorTime 시작 시각(출발지면 출발 시각, 방문이면 그 방문의 출발 시각)
+         * @param anchorIsVisit 앵커가 방문이면 첫 방문 앞에 restMin 이 들어간다
+         * @param returnPoint 귀가 좌표
+         * @param restMin 인접 방문 사이의 휴식 간격(0 미만은 0)
+         * @param endTime 귀가 도착 마감(판정에만 쓴다)
+         * @param visits 방문 순서(입력 순서 그대로 배정)
+         */
+        public record Request(GeoPointDto anchorPoint, OffsetDateTime anchorTime, boolean anchorIsVisit,
+                GeoPointDto returnPoint, int restMin, OffsetDateTime endTime, List<Visit> visits) {
+
+            public Request {
+                visits = List.copyOf(visits);
+            }
+        }
+
+        /** 방문 1곳. stayMin 이 null 이거나 음수면 StayTimePolicy 의 체류 시간을 쓴다. */
+        public record Visit(PlaceCandidateDto place, Integer stayMin) {
+        }
+
+        /** 배정 결과. overDeadline 은 귀가 도착이 마감보다 늦을 때만 true 다(같으면 false). */
+        public record Result(TimelineDto timeline, boolean overDeadline) {
+        }
     }
 }
