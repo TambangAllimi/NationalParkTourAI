@@ -1,39 +1,165 @@
-import Chip from '../components/common/Chip.jsx'
-import Input from '../components/common/Input.jsx'
-import Card from '../components/common/Card.jsx'
-import Badge from '../components/common/Badge.jsx'
+import { useEffect } from 'react'
+import { useLocation, useNavigate } from 'react-router'
+
 import Header from '../components/common/Header.jsx'
-import TabBar from '../components/common/TabBar.jsx'
+import Card from '../components/common/Card.jsx'
+import Button from '../components/common/Button.jsx'
+import { getThemeDetail } from '../api/themeApi.js'
 
+import {
+  useTripConditions,
+  toSessionRequest,
+  getAvailableTimeError,
+} from './discover/useTripConditions.js'
+import { PARK_LABELS } from './discover/discoverOptions.js'
+import PurposeField from './discover/sections/PurposeField.jsx'
+import { DateField, AvailableTimeField } from './discover/sections/ScheduleFields.jsx'
+import { CompanionField, WalkLevelField } from './discover/sections/CompanionWalkFields.jsx'
+import { DepartureField, TransportField } from './discover/sections/DepartureTransportFields.jsx'
+import BudgetSection from './discover/sections/BudgetSection.jsx'
+import LodgingSection from './discover/sections/LodgingSection.jsx'
+
+import './DiscoverPage.css'
+
+/*
+  D-3 여행 조건 입력 (Figma node 6:2 비단체_숙박 / 3:631 단체_당일)
+
+  구조
+  - 입력값은 전부 useTripConditions 훅 하나에서 관리해요.
+  - 화면은 섹션 컴포넌트(discover/sections/)를 순서대로 늘어놓기만 해요.
+    나중에 여러 Step으로 나눌 때는 이 파일에서 섹션 배치만 바꾸면 돼요.
+  - 선택지 목록은 discover/discoverOptions.js에 있어요.
+
+  D-1 / D-1a에서 넘어온 값: location.state = { themeId } 또는 { parkId }
+*/
 function DiscoverPage() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const themeId = location.state?.themeId ?? null
+  const parkId = location.state?.parkId ?? null
+
+  const {
+    conditions,
+    setField,
+    selectBudgetRange,
+    changeBudgetAmount,
+    skipBudget,
+    setAccommodationNeeded,
+  } = useTripConditions({ themeId, parkId })
+
+  // 테마를 고르고 들어왔으면 '1. 목적'에 테마 이름을 채워요. (D-1a와 같은 임시 데이터 사용)
+  useEffect(() => {
+    if (!themeId) return
+
+    let ignore = false
+
+    getThemeDetail(themeId)
+      .then((theme) => {
+        if (ignore) return
+        const park = PARK_LABELS[theme.region]
+        setField('purpose', park ? `${theme.themeName} · ${park}` : theme.themeName)
+      })
+      .catch(() => {
+        // 테마를 못 찾으면 기본값을 그대로 둬요.
+      })
+
+    return () => {
+      ignore = true
+    }
+  }, [themeId, setField])
+
+  // 가용시간 검증 (당일: 귀가 > 출발 / 1박 2일: 귀가는 다음 날)
+  const availableTimeError = getAvailableTimeError(conditions)
+
+  // TODO: SES-01(POST /api/v1/sessions)로 보내고, 응답의 sessionId도 같이 D-4로 넘겨요.
+  // 지금은 API 없이 입력값(conditions)만 들고 D-4로 이동해요.
+  const handleNext = () => {
+    if (availableTimeError) return
+
+    console.info('[D-3] SES-01 요청 예정 값', toSessionRequest(conditions))
+    navigate('/discover/refine', { state: { conditions } })
+  }
+
   return (
-    <div>
-      <Header title="여행 조건 입력" />
+    <div className="d3-page">
+      <Header title="여행 조건 입력" onBack={() => navigate(-1)} />
 
-      <main style={{ padding: '20px' }}>
-        <Badge>오늘의 추천</Badge>
+      <main className="d3-content">
+        {/* TODO: USR-04 프리필 API 연결 후, 불러온 값이 있을 때만 보여주기 */}
+        <Card
+          title="지난 여행에서 저장한 취향을 불러왔어요."
+          description="이번 여행에 맞게 바꿀 수 있어요."
+        />
 
-        <h1>D-3 조건 입력</h1>
+        <div className="d3-fields">
+          <PurposeField
+            label="1. 목적"
+            value={conditions.purpose}
+            onChange={(value) => setField('purpose', value)}
+          />
 
-        <div>
-          <Chip>혼자</Chip>
-          <Chip>친구</Chip>
-          <Chip selected>단체</Chip>
-        </div>
+          <DateField
+            label="2. 날짜"
+            date={conditions.date}
+            durationType={conditions.durationType}
+            onDateChange={(value) => setField('date', value)}
+            onDurationChange={(value) => setField('durationType', value)}
+          />
 
-        <div style={{ marginTop: '20px', width: '350px' }}>
-          <Input placeholder="내장산국립공원" />
-        </div>
+          <CompanionField
+            label="3. 동반자"
+            value={conditions.companion}
+            onChange={(value) => setField('companion', value)}
+          />
 
-        <div style={{ marginTop: '20px', width: '350px' }}>
-          <Card
-            title="지난 여행에서 저장한 취향을 불러왔어요."
-            description="이번 여행에 맞게 바꿀 수 있어요."
+          <DepartureField
+            label="4. 출발지"
+            value={conditions.departurePoint}
+            onChange={(value) => setField('departurePoint', value)}
+          />
+
+          <AvailableTimeField
+            label="5. 가용시간"
+            start={conditions.availableTimeStart}
+            end={conditions.availableTimeEnd}
+            onStartChange={(value) => setField('availableTimeStart', value)}
+            onEndChange={(value) => setField('availableTimeEnd', value)}
+            error={availableTimeError}
+          />
+
+          <WalkLevelField
+            label="6. 보행량"
+            value={conditions.walkLevel}
+            onChange={(value) => setField('walkLevel', value)}
+          />
+
+          <TransportField
+            label="7. 이동수단"
+            value={conditions.transport}
+            onChange={(value) => setField('transport', value)}
           />
         </div>
-      </main>
 
-      <TabBar activeTab="home" />
+        <BudgetSection
+          label="8. 예산 입력"
+          budget={conditions.budget}
+          onRangeSelect={selectBudgetRange}
+          onAmountChange={changeBudgetAmount}
+          onSkip={skipBudget}
+        />
+
+        <LodgingSection
+          label="9. 숙박"
+          durationType={conditions.durationType}
+          onDurationChange={(value) => setField('durationType', value)}
+          accommodationNeeded={conditions.accommodationNeeded}
+          accommodationType={conditions.accommodationType}
+          onNeededChange={setAccommodationNeeded}
+          onTypeChange={(value) => setField('accommodationType', value)}
+        />
+
+        <Button onClick={handleNext}>다음 단계</Button>
+      </main>
     </div>
   )
 }

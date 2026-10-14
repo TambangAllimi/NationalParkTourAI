@@ -1,0 +1,398 @@
+/*
+  D-4 반달이 대화형 보완 입력 화면 전용 스타일.
+  공통 값은 styles/tokens.css 변수를 쓰고,
+  tokens.css에 없는 이 화면 전용 색은 .d4-page 안에서만 변수로 정의해요.
+*/
+
+.d4-page {
+  --d4-label: #4A6244;
+  --d4-line: #DDE5D8;
+  --d4-bubble-line: #C8D8B4;
+  --d4-note-bg: #EEF4EA;
+  --d4-hero-fallback: linear-gradient(180deg, #DCE8D4 0%, #C3D6B6 55%, #A9C49A 100%);
+  --d4-hero-tint: rgba(237, 243, 233, 0.72);
+
+  width: 100%;
+  max-width: 480px;
+  min-height: 100svh;
+  margin: 0 auto;
+
+  display: flex;
+  flex-direction: column;
+
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+
+  font-family: var(--font-family-base);
+  line-height: normal;
+  letter-spacing: normal;
+  word-break: keep-all;
+  text-align: left;
+
+  box-sizing: border-box;
+}
+
+.d4-page *,
+.d4-page *::before,
+.d4-page *::after {
+  box-sizing: border-box;
+}
+
+
+/* =========================
+   상단: 자연 배경 + 조건 요약 + 반달이
+========================= */
+
+.d4-hero {
+  position: relative;
+  overflow: hidden;
+
+  background: var(--d4-hero-fallback);
+}
+
+/* 배경 사진이 생기면 그라데이션 위에 깔려요 */
+.d4-hero-background {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.d4-summary {
+  position: relative;
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  margin: 0;
+  padding: 16px var(--header-padding-x) 0;
+
+  list-style: none;
+}
+
+/* 요약은 누르는 칩이 아니라 표시만 해요 */
+.d4-summary-chip {
+  padding: 6px 12px;
+
+  background-color: var(--color-selected-bg);
+  color: var(--color-primary);
+
+  border: 1px solid #3D6B35;
+  border-radius: var(--chip-radius);
+
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+.d4-bandali-row {
+  position: relative;
+
+  display: flex;
+  align-items: flex-end;
+
+  height: 148px;
+}
+
+.d4-bubble {
+  flex: 1;
+  min-width: 0;
+  max-width: 246px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  margin: 0 12px 20px var(--header-padding-x);
+  padding: 12px 14px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--d4-bubble-line);
+  border-radius: 4px 12px 12px 12px;
+
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.07));
+}
+
+.d4-bubble-name {
+  color: var(--color-text-support);
+
+  font-size: var(--font-size-badge);
+  font-weight: var(--font-weight-bold);
+}
+
+/* TODO: Figma는 'KNPS Bandali' 글꼴. 글꼴 파일이 생기면 font-family만 바꿔요. */
+.d4-bubble-message {
+  margin: 0;
+
+  color: var(--color-text-primary);
+
+  font-size: var(--font-size-header);
+  line-height: 1.4;
+}
+
+/* 반달이 자리: 이미지가 없으면 옅은 동그라미만 보여요 */
+.d4-bandali {
+  position: relative;
+  flex-shrink: 0;
+  align-self: flex-end;
+
+  width: 120px;
+  height: 133px;
+  margin-right: 8px;
+
+  overflow: hidden;
+}
+
+.d4-bandali::before {
+  content: '';
+
+  position: absolute;
+  left: 50%;
+  bottom: -28px;
+
+  width: 104px;
+  height: 104px;
+  transform: translateX(-50%);
+
+  background-color: rgba(255, 255, 255, 0.45);
+  border-radius: 50%;
+}
+
+.d4-bandali img {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom center;
+}
+
+
+/* =========================
+   본문 (스크롤)
+========================= */
+
+.d4-content {
+  flex: 1;
+
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  padding: 20px var(--header-padding-x) 16px;
+}
+
+/* fieldset 기본 테두리·여백 없애기 */
+.d4-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+
+  border: none;
+}
+
+.d4-inputs:disabled {
+  opacity: 0.45;
+}
+
+.d4-free-text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  min-height: 130px;
+  padding: 14px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--d4-line);
+  border-radius: var(--card-radius);
+}
+
+.d4-free-text:focus-within {
+  border-color: var(--color-primary);
+}
+
+.d4-free-text textarea {
+  flex: 1;
+
+  width: 100%;
+  min-height: 72px;
+  padding: 0;
+
+  background: none;
+  color: var(--color-text-primary);
+  border: none;
+  outline: none;
+  resize: none;
+
+  font-family: var(--font-family-base);
+  /* 16px 미만이면 iOS가 입력할 때 화면을 확대해요 */
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.d4-free-text textarea::placeholder {
+  color: var(--d4-label);
+}
+
+.d4-free-text-caption {
+  color: var(--d4-label);
+
+  font-size: var(--font-size-badge);
+  text-align: right;
+}
+
+.d4-quick {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.d4-quick-title {
+  color: var(--color-text-primary);
+
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+}
+
+.d4-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.d4-note {
+  margin: 0;
+  padding: 10px 12px;
+
+  background-color: var(--d4-note-bg);
+  color: var(--d4-label);
+
+  border: 1px solid var(--d4-bubble-line);
+  border-radius: var(--button-radius);
+
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+
+/* =========================
+   추가 요청 없음 토글
+========================= */
+
+.d4-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 12px 14px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--d4-line);
+  border-radius: var(--button-radius);
+}
+
+.d4-toggle-label {
+  color: var(--color-text-primary);
+
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.d4-toggle {
+  position: relative;
+  flex-shrink: 0;
+
+  width: 44px;
+  height: 24px;
+  padding: 0;
+
+  background-color: var(--color-border-soft);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 999px;
+
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.d4-toggle-knob {
+  position: absolute;
+  top: 0;
+  left: 0;
+
+  width: 22px;
+  height: 22px;
+
+  background-color: var(--color-surface);
+  border-radius: 999px;
+
+  transition: left 0.15s;
+}
+
+.d4-toggle.on {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.d4-toggle.on .d4-toggle-knob {
+  left: 20px;
+}
+
+
+/* =========================
+   임시 확인용 (TODO: Journey API 연결 후 삭제)
+========================= */
+
+.d4-preview {
+  padding: 12px;
+
+  background-color: var(--color-surface);
+  border: 1px dashed var(--color-border-soft);
+  border-radius: var(--button-radius);
+
+  font-size: 11px;
+}
+
+.d4-preview pre {
+  margin: 8px 0 0;
+
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+
+/* =========================
+   하단 버튼 (화면 아래 고정)
+========================= */
+
+.d4-action {
+  position: sticky;
+  bottom: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  padding: 12px var(--header-padding-x) calc(16px + env(safe-area-inset-bottom));
+
+  background-color: var(--color-background);
+  border-top: 1px solid var(--d4-line);
+}
+
+.d4-action-hint {
+  margin: 0;
+
+  color: var(--d4-label);
+
+  font-size: 11px;
+  text-align: center;
+}
