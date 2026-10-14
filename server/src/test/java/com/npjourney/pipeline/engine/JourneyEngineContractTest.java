@@ -1,14 +1,20 @@
 package com.npjourney.pipeline.engine;
 
 import static com.npjourney.pipeline.engine.EngineFixtures.END;
+import static com.npjourney.pipeline.engine.EngineFixtures.END_LATE;
 import static com.npjourney.pipeline.engine.EngineFixtures.O;
 import static com.npjourney.pipeline.engine.EngineFixtures.START;
 import static com.npjourney.pipeline.engine.EngineFixtures.b0Candidates;
 import static com.npjourney.pipeline.engine.EngineFixtures.b0Input;
 import static com.npjourney.pipeline.engine.EngineFixtures.b0Matrix;
 import static com.npjourney.pipeline.engine.EngineFixtures.engine;
+import static com.npjourney.pipeline.engine.EngineFixtures.f1;
+import static com.npjourney.pipeline.engine.EngineFixtures.f2;
+import static com.npjourney.pipeline.engine.EngineFixtures.inputWith;
+import static com.npjourney.pipeline.engine.EngineFixtures.mealCandidates;
 import static com.npjourney.pipeline.engine.EngineFixtures.s1;
 import static com.npjourney.pipeline.engine.EngineFixtures.t1;
+import static com.npjourney.pipeline.engine.EngineFixtures.uniformMatrix;
 import static com.npjourney.pipeline.engine.EngineFixtures.without;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -20,15 +26,17 @@ import com.npjourney.common.enums.StaminaLevel;
 import com.npjourney.common.enums.TransportType;
 import com.npjourney.common.enums.WalkLevel;
 import com.npjourney.common.exception.BusinessException;
+import com.npjourney.pipeline.dto.PlaceCandidateDto;
 import com.npjourney.pipeline.dto.PlanInputDto;
 import com.npjourney.pipeline.dto.TimelineDto;
 import com.npjourney.pipeline.dto.TimelineSlotDto;
 import com.npjourney.pipeline.dto.TravelTimeMatrix;
+import com.npjourney.pipeline.fake.FakeRatingWeightProvider;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-@DisplayName("JourneyEngine 계약 위반·범위 밖 입력 (AC-X1~X5, AC-L1~L2)")
+@DisplayName("JourneyEngine 계약 위반·범위 밖 입력 (AC-X1~X5, AC-L1~L2; engine-2: AC-X1·X2)")
 class JourneyEngineContractTest {
 
 	private static final GeoPointDto OTHER_RETURN_POINT = new GeoPointDto(36.0, 128.0);
@@ -124,16 +132,39 @@ class JourneyEngineContractTest {
 	// ---- AC-L2 ----
 
 	@Test
-	@DisplayName("AC-L2: staminaLevel·restMin·companion·walkLevel·transport 를 바꿔도 결과 equals")
+	@DisplayName("AC-L2: staminaLevel·companion·walkLevel·transport 를 바꿔도 결과 equals (restMin 은 engine-2 AC-RE1·RE2 로 이동)")
 	void outOfScopeFieldsAreIgnored() {
 		PlanInputDto baseline = b0InputWith(null, null, TransportType.PRIVATE_CAR, WalkLevel.NORMAL,
 				null, null, null);
-		PlanInputDto changed = b0InputWith(null, 30, TransportType.PUBLIC_TRANSPORT, WalkLevel.HARD,
+		PlanInputDto changed = b0InputWith(null, null, TransportType.PUBLIC_TRANSPORT, WalkLevel.HARD,
 				StaminaLevel.LIGHT, "가족", null);
 
 		TimelineDto expected = engine().plan(baseline, b0Matrix());
 
 		assertThat(expected.slots()).hasSize(3);
 		assertThat(engine().plan(changed, b0Matrix())).isEqualTo(expected);
+	}
+
+	// ---- engine-2 확장: AC-X1, AC-X2 (engine-1 AC-X1~X5 와 번호가 겹치므로 [engine-2] 로 구분) ----
+
+	@Test
+	@DisplayName("AC-X1[engine-2]: 삽입 단계에서 F1→F2 구간이 없으면 IllegalStateException — 메시지에 'LOCAL_POI:11 -> LOCAL_POI:12', 좌표 미포함")
+	void acX1e2_insertionPhaseMissingLegFailsWithoutCoordinates() {
+		List<PlaceCandidateDto> candidates = mealCandidates();
+		TravelTimeMatrix matrix = without(uniformMatrix(candidates), f1().point(), f2().point());
+
+		assertThatThrownBy(() -> engine().plan(inputWith(candidates, END_LATE, null, null), matrix))
+				.isInstanceOf(IllegalStateException.class)
+				.isNotInstanceOf(BusinessException.class)
+				.hasMessageContaining("LOCAL_POI:11 -> LOCAL_POI:12")
+				.hasMessageNotContaining("35.");
+	}
+
+	@Test
+	@DisplayName("AC-X2[engine-2]: rules 가 null 이면 3인자 생성자가 NullPointerException")
+	void acX2e2_nullRulesAreRejected() {
+		assertThatThrownBy(() -> new JourneyEngine(
+				new FakeRatingWeightProvider(), new StayTimePolicy(StayTimeProperties.defaults()), null))
+				.isInstanceOf(NullPointerException.class);
 	}
 }
