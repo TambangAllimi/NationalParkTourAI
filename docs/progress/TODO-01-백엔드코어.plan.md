@@ -155,12 +155,12 @@
 - [x] USR-04 프리필: profile + 최근 세션(참고용) `[USR-04 / F02]`
 
 #### 4.9 Journey Engine 1차 `pipeline/engine/` (TDD)
-- [ ] `StayTimeProperties`·`StayTimePolicy`: 카테고리별 기본·최소 체류시간, 코스는 `durationMin` → 값은 팀과 확정
-- [ ] `JourneySequencer`: 카테고리 순서(탐방→식음→관광→체험→숙박) 큰 틀 + 같은 카테고리 안에서 그리디 최근접. 같은 카테고리에서는 ③ 점수 상위 후보를 먼저 고려 → 검증: 고정 후보·매트릭스로 기대 순서 테스트
-- [ ] `TimeslotAssigner`: 출발 시각 + 이동시간 + 체류시간으로 도착·출발 배정, 출발지→첫 장소·마지막 장소→귀가 구간 포함
-- [ ] `ConstraintValidator` 1차: 귀가 도착 마감(`endTime`) 검증. 실패하면 다음 순위 후보로 교체하고, 그래도 넘으면 마지막 장소를 뺀다
-- [ ] `JourneyEngine.plan(PlanInputDto) → TimelineDto` 조합, `lockedItems`는 입력만 받아 두고 6주차에 사용
-- [ ] 결정론 테스트: 같은 입력이면 같은 출력(미리보기=적용 전제, AT-02)
+- [x] `StayTimeProperties`·`StayTimePolicy`: 카테고리별 기본·최소 체류시간, 코스는 `durationMin` → 값은 코드 기본값으로 두고 팀 확정 대기(docs/architecture/JourneyEngine규칙.md 3장)
+- [x] `JourneySequencer`: 카테고리 순서(탐방→식음→관광→체험→숙박) 큰 틀 + 같은 카테고리 안에서 그리디 최근접. 같은 카테고리에서는 ③ 점수 상위 후보를 먼저 고려 → 검증: 고정 후보·매트릭스로 기대 순서 테스트
+- [x] `TimeslotAssigner`: 출발 시각 + 이동시간 + 체류시간으로 도착·출발 배정, 출발지→첫 장소·마지막 장소→귀가 구간 포함
+- [x] `ConstraintValidator` 1차: 귀가 도착 마감(`endTime`) 검증. 실패하면 다음 순위 후보로 교체하고, 그래도 넘으면 마지막 장소를 뺀다
+- [x] `JourneyEngine.plan(PlanInputDto) → TimelineDto` 조합, `lockedItems`는 입력만 받아 두고 6주차에 사용
+- [x] 결정론 테스트: 같은 입력이면 같은 출력(미리보기=적용 전제, AT-02)
 
 #### 4.10 생성 흐름 `pipeline/orchestration/`, `journey/`
 - [x] `PlanInputDto` 조립: 세션 → origin(출발지 좌표, 없으면 Geocode → 실패 시 권역 대표 좌표), start/endTime(날짜+가용시간, Asia/Seoul), walkLevel, staminaLevel(프로필), companion, restMin(rest_level 매핑)
@@ -182,21 +182,21 @@
 **목표:** 목적지 없이 시작해 일정표와 추천 이유까지 보는 흐름 완성, `v0.1` 태그.
 
 #### 4.11 엔진 검증 규칙 추가
-- [ ] AT-13 결정: 체력 없는 게스트 기본값(동반자 추정 vs '보통') → CSD 13장에 기록
-- [ ] 체력 상한: staminaLevel별 연속 이동·총 탐방 시간 상한, 초과 시 체류 축소 → 교체 → 제외 순서
-- [ ] 식사시간대 규칙: 12시·18시 전후 창에 식음 카테고리 1곳 포함, 없으면 후보에서 끼워 넣음
-- [ ] 휴식(restMin) 슬롯 삽입
-- [ ] `RatingWeightProvider` 훅: 후보 선택 점수에 가중치 곱(처음엔 Fake 1.0)
-- [ ] 엔진 검증 규칙 문서 `docs/architecture/JourneyEngine규칙.md` 작성(자문: 규칙 기반 검증) → 검증: 규칙마다 테스트 케이스 링크
+- [x] AT-13 결정: 체력 없는 게스트 기본값(동반자 추정 vs '보통') → CSD 13장에 기록 — 임시 결정 NORMAL(ADR-0043), 팀 확정 10/19, CSD 반영은 문서 PR
+- [x] 체력 상한: staminaLevel별 연속 이동·총 탐방 시간 상한, 초과 시 체류 축소 → 교체 → 제외 순서
+- [x] 식사시간대 규칙: 12시·18시 전후 창에 식음 카테고리 1곳 포함, 없으면 후보에서 끼워 넣음
+- [x] 휴식(restMin): 슬롯 대신 방문 사이 간격으로 반영(ADR-0041)
+- [x] `RatingWeightProvider` 훅: 후보 선택 점수에 가중치 곱(처음엔 Fake 1.0)
+- [x] 엔진 검증 규칙 문서 `docs/architecture/JourneyEngine규칙.md` 작성(자문: 규칙 기반 검증) → 검증: 규칙마다 테스트 케이스 링크
 
 #### 4.12 Step E 비동기와 조회 API
-- [ ] `AsyncConfig`(스레드풀 크기는 로컬 LLM 동시 처리 한도)
-- [ ] 저장 직후 `reasonStatus=PENDING`, 트랜잭션 커밋 후 Step E 실행(`@TransactionalEventListener(AFTER_COMMIT)` + `@Async`)
-- [ ] `JourneyService.updateReasons`(짧은 트랜잭션) → DONE, 실패·타임아웃 시 FAILED + event_log → 검증: Step E 실패해도 JRN-01은 201
-- [ ] JRN-02 상세: origin, timing(`returnArrivalTime` 계산), segments(estimated), mapRoute(origin + items 좌표) `[JRN-02 / F04·F08·F11]`
-- [ ] JRN-03 목록: 토큰 사용자 + status 필터, itemCount, N+1 없음 `[JRN-03 / F12]` → 검증: 쿼리 수 확인 테스트
-- [ ] JRN-04 상태 전이: 계획중→진행중→종료만 허용, 위반 시 409 `[JRN-04 / F12]`
-- [ ] JRN-05 메모 저장 `[JRN-05 / F13·F14]`
+- [x] `AsyncConfig`(스레드풀 크기는 로컬 LLM 동시 처리 한도)
+- [x] 저장 직후 `reasonStatus=PENDING`, 트랜잭션 커밋 후 Step E 실행(`@TransactionalEventListener(AFTER_COMMIT)` + `@Async`)
+- [x] `JourneyService.updateReasons`(짧은 트랜잭션) → DONE, 실패·타임아웃 시 FAILED + event_log → 검증: Step E 실패해도 JRN-01은 201
+- [x] JRN-02 상세: origin, timing(`returnArrivalTime` 계산), segments(estimated), mapRoute(origin + items 좌표) `[JRN-02 / F04·F08·F11]`
+- [x] JRN-03 목록: 토큰 사용자 + status 필터, itemCount, N+1 없음 `[JRN-03 / F12]` → 검증: 쿼리 수 확인 테스트
+- [x] JRN-04 상태 전이: 계획중→진행중→종료만 허용, 위반 시 409 `[JRN-04 / F12]`
+- [x] JRN-05 메모 저장 `[JRN-05 / F13·F14]`
 
 #### 4.13 측정
 - [ ] 응답시간 로그 2종: `journey.create.display_ms`(일정 표시까지), `journey.create.reason_ms`(추천이유 완료까지), MDC에 journeyId

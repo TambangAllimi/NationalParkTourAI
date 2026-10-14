@@ -12,12 +12,12 @@
 | engine-1 | 4.9 | 3 | ports | 통합됨(c3ab0d0) | `pipeline/engine/**` | 없음 | 0040~0049 |
 | condition | 4.8 | 3 | session, ports | 통합됨(090fc21) | `session/**`(병합 정책·SES-02), `user/**`(USR-02~04) | V20~V29 | 0010~0019 |
 | orchestration | 4.10 | 3 | session, engine-1 | 통합됨(70c8b86) | `pipeline/orchestration/**`, `journey/**` | V30~V39 | 0050~0059 |
-| engine-2 | 4.11 | 4 | engine-1 | 시작 대기(npj-engine-2, journey-read 후 착수) | `pipeline/engine/**` | 없음 | 0041~0049 |
-| journey-read | 4.12 | 4 | orchestration | 진행 중(npj-journey-read) | `journey/**`, `common/config/AsyncConfig`(통합 요청) | V30~V39 | 0052~0059 |
+| engine-2 | 4.11 | 4 | engine-1 | 통합됨(4a188ce) | `pipeline/engine/**` | 없음 | 0041~0049 |
+| journey-read | 4.12 | 4 | orchestration | 통합됨(6d80280) | `journey/**`, `common/config/AsyncConfig`(통합 요청) | V30~V39 | 0052~0059 |
 | edit | 5주차 | 5 | journey-read | 대기 | `journey/**`(편집), `pipeline/orchestration/**` | V30~V39 | 0060~0069 |
 | replan | 6주차 | 6 | edit | 대기 | `pipeline/engine/**`(lockedItems), `journey/**` | V30~V39 | 0060~0069 |
 
-번호대: 통합 담당 ADR `0030~0039`, engine Flyway `V40~`. 사용 중인 ADR: 0010(condition), 0040(engine-1), 0050·0051(orchestration). 다음 슬라이스는 engine-2 `0041~`, journey-read `0052~`. 새 슬라이스가 생기면 비어 있는 10단위 번호대를 배정하고 이 표에 적는다.
+번호대: 통합 담당 ADR `0030~0039`, engine Flyway `V40~`. 사용 중인 ADR: 0010(condition), 0040(engine-1), 0041~0043(engine-2), 0050·0051(orchestration), 0052·0053(journey-read). 다음 슬라이스(edit)는 `0060~`을 쓴다. 새 슬라이스가 생기면 비어 있는 10단위 번호대를 배정하고 이 표에 적는다.
 
 ## 2. 슬라이스 블록 (프롬프트 작성용)
 
@@ -112,7 +112,7 @@
 - Flyway 는 V30~V39(필요할 때만). ADR 은 0052~0059(예: Step E 비동기 경계와 실패 처리).
 ```
 
-### engine-2 (4.11) — engine-1·orchestration 통합 후 (journey-read 와 병렬 가능)
+### engine-2 (4.11) — engine-1·orchestration 통합 후
 
 ```
 [슬라이스: engine-2 — TODO-01 4.11절 + docs/design/handoff/engine-1.handoff.md 2.1~2.6, 7.3~7.4 + orchestration.handoff.md 2.5]
@@ -127,7 +127,7 @@
   5. RatingWeightProvider 훅은 engine-1 에서 이미 후보당 1회 호출로 구현되어 있다. 새로 만들지 않고, 새 규칙(교체·끼워 넣기)이 weightOf 를 후보당 1회 이상 호출하지 않는지 회귀 테스트만 둔다.
 - 규칙 간 우선순위와 상호작용(마감 초과 교체·제거 루프, 체력 상한, 식사 끼워 넣기, 휴식)을 하나의 순서로 정해 Handoff 에 표로 적는다. 결정론(같은 입력 → equals 출력, AT-02)과 시간대(입력 OffsetDateTime 오프셋 유지)는 유지한다.
 - 계속 다루지 않는 것: lockedItems(6주차), returnPoint ≠ origin(replan, ports 7.4 #1), AT-12 낮은 평점 제외 기준(③ 협의, 엔진은 0.0 도 최하위로 유지).
-- 기존 테스트 호환: engine-1 의 테스트(pipeline/engine)는 restMin·staminaLevel 이 null 이고 식사 창이 걸리지 않는 입력에서 결과가 달라지면 안 된다. 달라지는 기대는 "의도된 규칙 변경"인지 "회귀"인지 RED 단계에서 분류해 Conflicts 에 적는다. pipeline/orchestration·journey 의 통합 테스트는 이 슬라이스 소유가 아니다. 베이스라인 대비 실패가 생기면 수정하지 말고 어떤 규칙 때문인지와 필요한 기대값 변경을 통합 요청에 적고 정지 보고한다(journey-read 와 병렬이라 같은 테스트 파일을 건드리면 머지 충돌이 난다).
+- 기존 테스트 호환: engine-1 의 테스트(pipeline/engine)는 restMin·staminaLevel 이 null 이고 식사 창이 걸리지 않는 입력에서 결과가 달라지면 안 된다. 달라지는 기대는 "의도된 규칙 변경"인지 "회귀"인지 RED 단계에서 분류해 Conflicts 에 적는다. pipeline/orchestration·journey 의 통합 테스트는 이 슬라이스 소유가 아니다. 베이스라인 대비 실패가 생기면 수정하지 말고 어떤 규칙 때문인지와 필요한 기대값 변경을 통합 요청에 적고 정지 보고한다.
 - 필수 테스트(Spring 없는 순수 JUnit): 규칙마다 케이스(체력별 상한 초과 시 체류 축소 → 교체 → 제외 순서, 점심·저녁 창 포함과 끼워 넣기, 끼울 후보 없음, 창 밖 일정, restMin 반영과 마감 초과 시 제거, 게스트 기본값), 규칙 간 상호작용, 결정론, estimated 전달 유지, 오프셋 유지, weightOf 후보당 1회, 기존 2인자 생성자 호환(OrchestrationConfig 와 같은 호출).
 - 문서: docs/architecture/JourneyEngine규칙.md 를 오케스트레이터가 작성한다. 규칙마다 ID, 설명, 근거(TODO-01 4.11), 대응 테스트 클래스·메서드 링크를 표로 적고 "팀 확정 대기" 값은 따로 모은다.
 - 커버리지: jacocoTestCoverageVerification 은 전체 합계라서 QA 는 jacocoTestReport.xml 에서 com/npjourney/pipeline/engine 패키지의 LINE·BRANCH 를 따로 뽑아 보고한다. 패키지 기준 80% 미만이면 FAIL. 변이 점검 1건 이상(체력 상한 비교 연산자, 식사 창 경계, 휴식 합산 등)을 기록한다.

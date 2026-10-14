@@ -9,5 +9,10 @@
 | [0030](0030-hybrid-architecture.md) | CRUD는 JPA 엔티티를 도메인으로, 계산 영역은 순수 Java로 분리 | accepted | 2026-10-05 |
 | [0031](0031-db-schema-v6.md) | 예산·숙박 입력·단체 기능을 뺀 스키마 v6로 구현 | accepted | 2026-10-05 |
 | [0040](0040-greedy-nearest-sequencing.md) | Journey Engine 순서 결정은 카테고리 틀 + 상위 3곳 그리디 최근접 | proposed | 2026-10-08 |
+| [0041](0041-rest-as-time-gap.md) | 휴식(restMin)은 슬롯을 만들지 않고 방문 사이 시간 간격으로 표현한다 | proposed | 2026-10-11 |
+| [0042](0042-rule-order-and-meal-insertion.md) | 규칙 적용은 선택 → 보정(체류 축소·교체·제거) → 식사 끼워 넣기의 단일 순서로 하고, 마감 초과에는 체류 축소를 쓰지 않는다 | proposed | 2026-10-11 |
+| [0043](0043-guest-stamina-default-normal.md) | 체력 입력이 없는 게스트는 NORMAL 로 처리한다. AT-13 임시 결정이며 최종 확정은 ② 팀 10/19 | proposed | 2026-10-11 |
 | [0050](0050-journey-create-transaction-boundary.md) | Journey 생성은 비트랜잭션 오케스트레이션 + 짧은 저장 트랜잭션, 소유자는 저장 시점에 참조로 연결 | proposed | 2026-10-09 |
 | [0051](0051-fallback-policy-no-candidate.md) | 비어 있는 조건은 기본값·폴백 체인으로 채우고, 후보가 없으면 저장하지 않고 오류 응답. 오류 코드는 400 `INVALID_REQUEST` 유지로 확정(2026-10-10, 본문의 NO_CANDIDATE_FOUND 교체 계획은 폐기) | proposed | 2026-10-09 |
+| [0052](0052-step-e-async-after-commit.md) | Step E 는 커밋 후 별도 실행기에서 호출자 타임아웃을 걸어 실행하고, 어떤 실패도 FAILED 기록으로만 처리한다 | proposed | 2026-10-11 |
+| [0053](0053-response-time-offset-seoul.md) | Journey 응답의 모든 시각은 DTO 변환 계층에서 Asia/Seoul(+09:00)로 정규화한다 | proposed | 2026-10-11 |
