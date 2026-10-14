@@ -15,6 +15,8 @@ import './HomePage.css'
   첫 번째 카드만 Figma 문구 그대로이고, 나머지 4장은 점(●) 5개에 맞춰 넣은 자리표시 데이터예요.
   나중에 추천 API가 정해지면 이 배열을 API 응답으로 바꾸면 돼요.
 */
+
+// Claude가 적은 임시 문구입니다. 추후 확정 시 수정 예정
 const THEME_CARDS = [
   {
     id: 'healing',
@@ -107,6 +109,18 @@ function HomePage() {
     navigate('/discover', { state: { themeId: currentCard.id } })
   }
 
+  // 카드를 누르면 D-1a 테마 상세로 이동해요.
+  const handleCardClick = () => {
+    navigate(`/themes/${currentCard.id}`)
+  }
+
+  const handleCardKeyDown = (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      handleCardClick()
+    }
+  }
+
   const handleDestination = (destinationId) => {
     navigate('/discover', { state: { parkId: destinationId } })
   }
@@ -142,17 +156,16 @@ function HomePage() {
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
           >
-            <button
-              type="button"
-              className="d1-card-peek"
-              onClick={goPrev}
-              disabled={currentIndex === 0}
-              aria-label="이전 테마"
-            >
-              <span className="d1-card-peek-label">이전</span>
-            </button>
+          
 
-            <article className="d1-card">
+            <article
+              className="d1-card"
+              role="button"
+              tabIndex={0}
+              aria-label={`${currentCard.title} 테마 상세 보기`}
+              onClick={handleCardClick}
+              onKeyDown={handleCardKeyDown}
+            >
               <img
                 className="d1-card-image"
                 src={IMAGES.landscape}
@@ -181,15 +194,7 @@ function HomePage() {
               </div>
             </article>
 
-            <button
-              type="button"
-              className="d1-card-peek"
-              onClick={goNext}
-              disabled={currentIndex === lastIndex}
-              aria-label="다음 테마"
-            >
-              <span className="d1-card-peek-label">다음</span>
-            </button>
+            
           </div>
 
           <div className="d1-pagination">

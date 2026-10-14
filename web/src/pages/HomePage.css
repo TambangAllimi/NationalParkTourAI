@@ -235,6 +235,9 @@
   border-radius: 26px;
 
   filter: drop-shadow(0 12px 14px rgba(37, 55, 45, 0.14));
+
+  /* 누르면 D-1a 테마 상세로 이동 */
+  cursor: pointer;
 }
 
 .d1-card-image,
