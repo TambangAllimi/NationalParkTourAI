@@ -1,0 +1,483 @@
+{
+  "id": "EDT-02",
+  "description": "일정 편집 적용. EDT-01 과 같은 연산·같은 계산이며 Journey·JourneyItem(seqNo 재부여)·journey_edit_log 1행(모든 연산이 ADD 이면 local_add, 그 밖은 manual_edit)·event_log(REMOVE 연산마다 journey_item_removed 1행)를 한 트랜잭션에서 저장한다. 응답은 JRN-02 와 같은 17키(journey.get.json 과 같은 키 집합)이다. 교체(REPLACE)한 자리는 새 itemId 가 부여되므로 화면은 로컬 상태를 이 응답의 items 로 교체해야 한다. 추가·교체된 항목만 추천 이유를 다시 만든다: 그런 항목이 있으면 reasonStatus 는 PENDING 으로 돌아가고(유지 항목의 recommendReason 은 값이 그대로 있으며 새 항목만 null) 화면은 JRN-02 를 2~3초 간격으로 폴링해 DONE/FAILED 에서 멈춘다. 재생성할 항목이 없으면(REMOVE·REORDER 만이고 이전 상태가 DONE) reasonStatus 는 그대로이다. 추천 이유 생성이 어떻게 실패해도 이 API 는 200 이다. responses.200 은 ADD 예시(새 항목 104, PENDING)이고 variants.removeOnly 는 REMOVE 102 예시(DONE 유지)이다. 409 는 두 종류: 종료된 Journey, 다른 요청이 먼저 일정을 바꾼 경우(화면은 JRN-02 로 다시 불러온다). 그 밖의 400·404 는 edit.preview.json 과 같다. 값은 예시이며 키 집합이 계약이다.",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/journeys/{journeyId}/edit/apply",
+    "headers": {
+      "Authorization": "Bearer <accessToken (Journey 소유자)>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "operations": [
+        {
+          "type": "ADD",
+          "add": {
+            "placeType": "LOCAL_POI",
+            "placeRefId": 900004,
+            "afterSeqNo": 3
+          }
+        }
+      ]
+    },
+    "bodyVariants": {
+      "remove": {
+        "operations": [
+          {
+            "type": "REMOVE",
+            "itemId": 102
+          }
+        ]
+      },
+      "replace": {
+        "operations": [
+          {
+            "type": "REPLACE",
+            "itemId": 102,
+            "replace": {
+              "placeType": "LOCAL_POI",
+              "placeRefId": 900005
+            }
+          }
+        ]
+      },
+      "reorder": {
+        "operations": [
+          {
+            "type": "REORDER",
+            "reorder": {
+              "orderedItemIds": [
+                101,
+                103,
+                102
+              ]
+            }
+          }
+        ]
+      },
+      "multi": {
+        "operations": [
+          {
+            "type": "REMOVE",
+            "itemId": 102
+          },
+          {
+            "type": "ADD",
+            "add": {
+              "placeType": "LOCAL_POI",
+              "placeRefId": 900004,
+              "afterSeqNo": 2
+            }
+          }
+        ]
+      }
+    },
+    "validation": {
+      "journeyId": "필수. UUID 형식. 존재하고 본인 소유인 Journey. 종료(COMPLETED)된 Journey 는 409",
+      "operations": "필수. 1건 이상 20건 이하. 배열 순서대로 적용한다(앞 연산의 결과가 다음 연산의 입력).",
+      "operations[].type": "필수. REMOVE | REPLACE | REORDER | ADD",
+      "operations[] REMOVE": "itemId 만 필수. add·replace·reorder 는 보내지 않는다.",
+      "operations[] REPLACE": "itemId 와 replace{placeType, placeRefId} 필수. add·reorder 는 보내지 않는다. 카테고리가 달라도 허용.",
+      "operations[] REORDER": "reorder.orderedItemIds 필수. 현재 일정의 모든 itemId 를 중복 없이 한 번씩(전체 순열). itemId·add·replace 는 보내지 않는다. 같은 요청에서 ADD 뒤의 REORDER 는 거절.",
+      "operations[] ADD": "add{placeType, placeRefId, afterSeqNo} 필수. afterSeqNo 는 0 이상이고 현재 항목 수 이하이며 완료한 항목 수 이상. itemId·replace·reorder 는 보내지 않는다.",
+      "완료 항목": "completed=true 인 항목과 그보다 앞선 구간은 삭제·교체·순서 변경·앞쪽 추가 불가(400).",
+      "결과": "모든 연산 적용 후 항목이 1곳 이상이어야 한다."
+    }
+  },
+  "responses": {
+    "200": {
+      "success": true,
+      "data": {
+        "journeyId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "title": "내장산 국립공원 당일여행",
+        "region": "NAEJANGSAN",
+        "status": "PLANNING",
+        "durationType": "DAY_TRIP",
+        "transport": "PRIVATE_CAR",
+        "startDate": "2026-10-17",
+        "items": [
+          {
+            "itemId": 101,
+            "seqNo": 1,
+            "placeType": "PARK_COURSE",
+            "placeRefId": 900001,
+            "placeName": "내장산 단풍길 탐방로(샘플)",
+            "category": "TRAIL",
+            "lat": 35.489,
+            "lng": 126.889,
+            "arrivalTime": "2026-10-17T09:09:00+09:00",
+            "departureTime": "2026-10-17T10:39:00+09:00",
+            "durationMin": 90,
+            "travelTimeToNextMin": 3,
+            "travelEstimated": true,
+            "completed": false,
+            "recommendReason": "내장산 단풍길 탐방로(샘플) — 단풍 절정기에 가볍게 걷기 좋은 대표 코스예요.",
+            "source": "PLAN_A_OFFICIAL",
+            "sourceUrl": null,
+            "addedVia": "INITIAL"
+          },
+          {
+            "itemId": 102,
+            "seqNo": 2,
+            "placeType": "LOCAL_POI",
+            "placeRefId": 900002,
+            "placeName": "정읍 한식당(샘플)",
+            "category": "FOOD",
+            "lat": 35.5,
+            "lng": 126.88,
+            "arrivalTime": "2026-10-17T10:42:00+09:00",
+            "departureTime": "2026-10-17T11:42:00+09:00",
+            "durationMin": 60,
+            "travelTimeToNextMin": 4,
+            "travelEstimated": true,
+            "completed": false,
+            "recommendReason": "정읍 한식당(샘플) — 탐방 직후 점심으로 들르기 좋은 가까운 식당이에요.",
+            "source": "PLAN_B_TEAM",
+            "sourceUrl": null,
+            "addedVia": "INITIAL"
+          },
+          {
+            "itemId": 103,
+            "seqNo": 3,
+            "placeType": "LOCAL_POI",
+            "placeRefId": 900003,
+            "placeName": "내장호 전망대(샘플)",
+            "category": "SIGHTSEEING",
+            "lat": 35.485,
+            "lng": 126.895,
+            "arrivalTime": "2026-10-17T11:46:00+09:00",
+            "departureTime": "2026-10-17T12:26:00+09:00",
+            "durationMin": 40,
+            "travelTimeToNextMin": 6,
+            "travelEstimated": true,
+            "completed": false,
+            "recommendReason": "내장호 전망대(샘플) — 귀가 전에 호수와 단풍을 한눈에 볼 수 있어요.",
+            "source": "PLAN_B_PUBLIC",
+            "sourceUrl": null,
+            "addedVia": "INITIAL"
+          },
+          {
+            "itemId": 104,
+            "seqNo": 4,
+            "placeType": "LOCAL_POI",
+            "placeRefId": 900004,
+            "placeName": "내장산 전망 쉼터(샘플)",
+            "category": "SIGHTSEEING",
+            "lat": 35.482,
+            "lng": 126.9,
+            "arrivalTime": "2026-10-17T12:32:00+09:00",
+            "departureTime": "2026-10-17T13:12:00+09:00",
+            "durationMin": 40,
+            "travelTimeToNextMin": null,
+            "travelEstimated": false,
+            "completed": false,
+            "recommendReason": null,
+            "source": "PLAN_B_TEAM",
+            "sourceUrl": null,
+            "addedVia": "LOCAL_ADD"
+          }
+        ],
+        "origin": {
+          "name": "전주시 덕진구",
+          "point": {
+            "lat": 35.847,
+            "lng": 127.13
+          }
+        },
+        "timing": {
+          "departureTime": "2026-10-17T08:00:00+09:00",
+          "originTravelMin": 69,
+          "originTravelEstimated": true,
+          "returnTravelMin": 69,
+          "returnTravelEstimated": true,
+          "returnArrivalTime": "2026-10-17T14:21:00+09:00"
+        },
+        "segments": [
+          {
+            "fromSeqNo": 0,
+            "toSeqNo": 1,
+            "durationMin": 69,
+            "estimated": true
+          },
+          {
+            "fromSeqNo": 1,
+            "toSeqNo": 2,
+            "durationMin": 3,
+            "estimated": true
+          },
+          {
+            "fromSeqNo": 2,
+            "toSeqNo": 3,
+            "durationMin": 4,
+            "estimated": true
+          },
+          {
+            "fromSeqNo": 3,
+            "toSeqNo": 4,
+            "durationMin": 6,
+            "estimated": true
+          }
+        ],
+        "routeEstimated": true,
+        "reasonStatus": "PENDING",
+        "memo": null,
+        "mapRoute": [
+          {
+            "lat": 35.847,
+            "lng": 127.13
+          },
+          {
+            "lat": 35.489,
+            "lng": 126.889
+          },
+          {
+            "lat": 35.5,
+            "lng": 126.88
+          },
+          {
+            "lat": 35.485,
+            "lng": 126.895
+          },
+          {
+            "lat": 35.482,
+            "lng": 126.9
+          }
+        ],
+        "createdAt": "2026-10-16T21:30:00+09:00",
+        "updatedAt": "2026-10-16T21:45:12+09:00"
+      },
+      "error": null
+    },
+    "400": {
+      "operationsSize": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "operations: 편집 연산은 1건 이상 20건 이하여야 합니다."
+        }
+      },
+      "typeFields": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "REMOVE 연산에는 itemId 만 필요합니다."
+        }
+      },
+      "completedItem": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "완료한 항목은 삭제·교체·순서 변경할 수 없습니다."
+        }
+      },
+      "beforeCompleted": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "완료한 항목보다 앞선 구간은 변경할 수 없습니다."
+        }
+      },
+      "duplicatePlace": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "이미 일정에 있는 장소입니다."
+        }
+      },
+      "emptyResult": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "일정에는 최소 1곳의 장소가 있어야 합니다."
+        }
+      },
+      "invalidId": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "요청 값이 올바르지 않습니다."
+        }
+      }
+    },
+    "401": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "UNAUTHORIZED",
+        "message": "인증이 필요합니다."
+      }
+    },
+    "403": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "접근 권한이 없습니다."
+      }
+    },
+    "404": {
+      "journey": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "JOURNEY_NOT_FOUND",
+          "message": "Journey 를 찾을 수 없습니다."
+        }
+      },
+      "item": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "JOURNEY_ITEM_NOT_FOUND",
+          "message": "일정 항목을 찾을 수 없습니다."
+        }
+      },
+      "place": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "PLACE_NOT_FOUND",
+          "message": "장소를 찾을 수 없습니다."
+        }
+      }
+    },
+    "409": {
+      "closedJourney": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_STATUS_TRANSITION",
+          "message": "종료된 여행은 수정할 수 없습니다."
+        }
+      },
+      "concurrentEdit": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_STATUS_TRANSITION",
+          "message": "다른 요청으로 일정이 먼저 변경되었습니다. 새로 불러온 뒤 다시 시도해 주세요."
+        }
+      }
+    },
+    "502": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "ROUTE_CALL_FAILED",
+        "message": "경로 조회에 실패했습니다."
+      }
+    }
+  },
+  "variants": {
+    "removeOnly": {
+      "success": true,
+      "data": {
+        "journeyId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "title": "내장산 국립공원 당일여행",
+        "region": "NAEJANGSAN",
+        "status": "PLANNING",
+        "durationType": "DAY_TRIP",
+        "transport": "PRIVATE_CAR",
+        "startDate": "2026-10-17",
+        "items": [
+          {
+            "itemId": 101,
+            "seqNo": 1,
+            "placeType": "PARK_COURSE",
+            "placeRefId": 900001,
+            "placeName": "내장산 단풍길 탐방로(샘플)",
+            "category": "TRAIL",
+            "lat": 35.489,
+            "lng": 126.889,
+            "arrivalTime": "2026-10-17T09:09:00+09:00",
+            "departureTime": "2026-10-17T10:39:00+09:00",
+            "durationMin": 90,
+            "travelTimeToNextMin": 5,
+            "travelEstimated": true,
+            "completed": false,
+            "recommendReason": "내장산 단풍길 탐방로(샘플) — 단풍 절정기에 가볍게 걷기 좋은 대표 코스예요.",
+            "source": "PLAN_A_OFFICIAL",
+            "sourceUrl": null,
+            "addedVia": "INITIAL"
+          },
+          {
+            "itemId": 103,
+            "seqNo": 2,
+            "placeType": "LOCAL_POI",
+            "placeRefId": 900003,
+            "placeName": "내장호 전망대(샘플)",
+            "category": "SIGHTSEEING",
+            "lat": 35.485,
+            "lng": 126.895,
+            "arrivalTime": "2026-10-17T10:44:00+09:00",
+            "departureTime": "2026-10-17T11:24:00+09:00",
+            "durationMin": 40,
+            "travelTimeToNextMin": null,
+            "travelEstimated": false,
+            "completed": false,
+            "recommendReason": "내장호 전망대(샘플) — 귀가 전에 호수와 단풍을 한눈에 볼 수 있어요.",
+            "source": "PLAN_B_PUBLIC",
+            "sourceUrl": null,
+            "addedVia": "INITIAL"
+          }
+        ],
+        "origin": {
+          "name": "전주시 덕진구",
+          "point": {
+            "lat": 35.847,
+            "lng": 127.13
+          }
+        },
+        "timing": {
+          "departureTime": "2026-10-17T08:00:00+09:00",
+          "originTravelMin": 69,
+          "originTravelEstimated": true,
+          "returnTravelMin": 69,
+          "returnTravelEstimated": true,
+          "returnArrivalTime": "2026-10-17T12:33:00+09:00"
+        },
+        "segments": [
+          {
+            "fromSeqNo": 0,
+            "toSeqNo": 1,
+            "durationMin": 69,
+            "estimated": true
+          },
+          {
+            "fromSeqNo": 1,
+            "toSeqNo": 2,
+            "durationMin": 5,
+            "estimated": true
+          }
+        ],
+        "routeEstimated": true,
+        "reasonStatus": "DONE",
+        "memo": null,
+        "mapRoute": [
+          {
+            "lat": 35.847,
+            "lng": 127.13
+          },
+          {
+            "lat": 35.489,
+            "lng": 126.889
+          },
+          {
+            "lat": 35.485,
+            "lng": 126.895
+          }
+        ],
+        "createdAt": "2026-10-16T21:30:00+09:00",
+        "updatedAt": "2026-10-16T21:46:03+09:00"
+      },
+      "error": null
+    }
+  }
+}

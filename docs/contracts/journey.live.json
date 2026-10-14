@@ -1,0 +1,868 @@
+{
+  "id": "JRN-06",
+  "description": "진행 화면(여행 중 현재·다음 장소와 날씨). 서버 현재 시각 now 를 기준으로 미완료(completed=false) 항목 중 arrival ≤ now < departure 인 첫 항목이 currentItem, arrival > now 인 첫 항목이 nextItem 이다. 이동 중(마지막 출발 ~ 다음 도착 사이)이면 currentItem=null·nextItem=다음 항목, 첫 도착 전이면 currentItem=null·nextItem=1번, 마지막 출발 이후 또는 모두 완료면 둘 다 null 이다. 시간이 지났는데 완료하지 않은 항목은 둘 다 아니며 journey.items 의 체크리스트에 남는다. 4키(journey, currentItem, nextItem, weather)는 항상 존재하고 값이 없으면 null 이다. weather 는 currentItem ?? nextItem ?? 출발지 좌표의 예보이며 날씨 조회가 비어 있거나 실패해도 200 에 weather=null 이다(화면은 날씨 영역만 숨긴다). 서버 시각은 응답에 담지 않으므로 화면은 자기 시계로 표시하고 이 API 를 주기적으로 다시 받는다. 계획중·진행중·종료 모두 조회할 수 있다. journey 는 JRN-02 와 같은 17키이다. responses.200 은 now=11:00(102 체류 중, 101 완료) 예시이고 variants 는 beforeDeparture(now=08:30), travelling(now=11:44, 이동 중), noWeather(날씨 null), afterEnd(모두 완료)이다. 남의 Journey 는 403, 없는 Journey 는 404 이다. 모든 시각은 +09:00 이고 값은 예시이며 키 집합이 계약이다.",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/journeys/{journeyId}/live",
+    "headers": {
+      "Authorization": "Bearer <accessToken (Journey 소유자)>"
+    },
+    "validation": {
+      "journeyId": "필수. UUID 형식. 존재하고 본인 소유인 Journey"
+    }
+  },
+  "responses": {
+    "200": {
+      "success": true,
+      "data": {
+        "journey": {
+          "journeyId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+          "title": "내장산 국립공원 당일여행",
+          "region": "NAEJANGSAN",
+          "status": "IN_PROGRESS",
+          "durationType": "DAY_TRIP",
+          "transport": "PRIVATE_CAR",
+          "startDate": "2026-10-17",
+          "items": [
+            {
+              "itemId": 101,
+              "seqNo": 1,
+              "placeType": "PARK_COURSE",
+              "placeRefId": 900001,
+              "placeName": "내장산 단풍길 탐방로(샘플)",
+              "category": "TRAIL",
+              "lat": 35.489,
+              "lng": 126.889,
+              "arrivalTime": "2026-10-17T09:09:00+09:00",
+              "departureTime": "2026-10-17T10:39:00+09:00",
+              "durationMin": 90,
+              "travelTimeToNextMin": 3,
+              "travelEstimated": true,
+              "completed": true,
+              "recommendReason": "내장산 단풍길 탐방로(샘플) — 단풍 절정기에 가볍게 걷기 좋은 대표 코스예요.",
+              "source": "PLAN_A_OFFICIAL",
+              "sourceUrl": null,
+              "addedVia": "INITIAL"
+            },
+            {
+              "itemId": 102,
+              "seqNo": 2,
+              "placeType": "LOCAL_POI",
+              "placeRefId": 900002,
+              "placeName": "정읍 한식당(샘플)",
+              "category": "FOOD",
+              "lat": 35.5,
+              "lng": 126.88,
+              "arrivalTime": "2026-10-17T10:42:00+09:00",
+              "departureTime": "2026-10-17T11:42:00+09:00",
+              "durationMin": 60,
+              "travelTimeToNextMin": 4,
+              "travelEstimated": true,
+              "completed": false,
+              "recommendReason": "정읍 한식당(샘플) — 탐방 직후 점심으로 들르기 좋은 가까운 식당이에요.",
+              "source": "PLAN_B_TEAM",
+              "sourceUrl": null,
+              "addedVia": "INITIAL"
+            },
+            {
+              "itemId": 103,
+              "seqNo": 3,
+              "placeType": "LOCAL_POI",
+              "placeRefId": 900003,
+              "placeName": "내장호 전망대(샘플)",
+              "category": "SIGHTSEEING",
+              "lat": 35.485,
+              "lng": 126.895,
+              "arrivalTime": "2026-10-17T11:46:00+09:00",
+              "departureTime": "2026-10-17T12:26:00+09:00",
+              "durationMin": 40,
+              "travelTimeToNextMin": null,
+              "travelEstimated": false,
+              "completed": false,
+              "recommendReason": "내장호 전망대(샘플) — 귀가 전에 호수와 단풍을 한눈에 볼 수 있어요.",
+              "source": "PLAN_B_PUBLIC",
+              "sourceUrl": null,
+              "addedVia": "INITIAL"
+            }
+          ],
+          "origin": {
+            "name": "전주시 덕진구",
+            "point": {
+              "lat": 35.847,
+              "lng": 127.13
+            }
+          },
+          "timing": {
+            "departureTime": "2026-10-17T08:00:00+09:00",
+            "originTravelMin": 69,
+            "originTravelEstimated": true,
+            "returnTravelMin": 69,
+            "returnTravelEstimated": true,
+            "returnArrivalTime": "2026-10-17T13:35:00+09:00"
+          },
+          "segments": [
+            {
+              "fromSeqNo": 0,
+              "toSeqNo": 1,
+              "durationMin": 69,
+              "estimated": true
+            },
+            {
+              "fromSeqNo": 1,
+              "toSeqNo": 2,
+              "durationMin": 3,
+              "estimated": true
+            },
+            {
+              "fromSeqNo": 2,
+              "toSeqNo": 3,
+              "durationMin": 4,
+              "estimated": true
+            }
+          ],
+          "routeEstimated": true,
+          "reasonStatus": "DONE",
+          "memo": null,
+          "mapRoute": [
+            {
+              "lat": 35.847,
+              "lng": 127.13
+            },
+            {
+              "lat": 35.489,
+              "lng": 126.889
+            },
+            {
+              "lat": 35.5,
+              "lng": 126.88
+            },
+            {
+              "lat": 35.485,
+              "lng": 126.895
+            }
+          ],
+          "createdAt": "2026-10-16T21:30:00+09:00",
+          "updatedAt": "2026-10-16T21:30:07+09:00"
+        },
+        "currentItem": {
+          "itemId": 102,
+          "seqNo": 2,
+          "placeType": "LOCAL_POI",
+          "placeRefId": 900002,
+          "placeName": "정읍 한식당(샘플)",
+          "category": "FOOD",
+          "lat": 35.5,
+          "lng": 126.88,
+          "arrivalTime": "2026-10-17T10:42:00+09:00",
+          "departureTime": "2026-10-17T11:42:00+09:00",
+          "durationMin": 60,
+          "travelTimeToNextMin": 4,
+          "travelEstimated": true,
+          "completed": false,
+          "recommendReason": "정읍 한식당(샘플) — 탐방 직후 점심으로 들르기 좋은 가까운 식당이에요.",
+          "source": "PLAN_B_TEAM",
+          "sourceUrl": null,
+          "addedVia": "INITIAL"
+        },
+        "nextItem": {
+          "itemId": 103,
+          "seqNo": 3,
+          "placeType": "LOCAL_POI",
+          "placeRefId": 900003,
+          "placeName": "내장호 전망대(샘플)",
+          "category": "SIGHTSEEING",
+          "lat": 35.485,
+          "lng": 126.895,
+          "arrivalTime": "2026-10-17T11:46:00+09:00",
+          "departureTime": "2026-10-17T12:26:00+09:00",
+          "durationMin": 40,
+          "travelTimeToNextMin": null,
+          "travelEstimated": false,
+          "completed": false,
+          "recommendReason": "내장호 전망대(샘플) — 귀가 전에 호수와 단풍을 한눈에 볼 수 있어요.",
+          "source": "PLAN_B_PUBLIC",
+          "sourceUrl": null,
+          "addedVia": "INITIAL"
+        },
+        "weather": {
+          "condition": "CLOUDY",
+          "temperatureCelsius": 14
+        }
+      },
+      "error": null
+    },
+    "400": {
+      "invalidId": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "요청 값이 올바르지 않습니다."
+        }
+      }
+    },
+    "401": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "UNAUTHORIZED",
+        "message": "인증이 필요합니다."
+      }
+    },
+    "403": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "접근 권한이 없습니다."
+      }
+    },
+    "404": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "JOURNEY_NOT_FOUND",
+        "message": "Journey 를 찾을 수 없습니다."
+      }
+    }
+  },
+  "variants": {
+    "beforeDeparture": {
+      "success": true,
+      "data": {
+        "journey": {
+          "journeyId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+          "title": "내장산 국립공원 당일여행",
+          "region": "NAEJANGSAN",
+          "status": "PLANNING",
+          "durationType": "DAY_TRIP",
+          "transport": "PRIVATE_CAR",
+          "startDate": "2026-10-17",
+          "items": [
+            {
+              "itemId": 101,
+              "seqNo": 1,
+              "placeType": "PARK_COURSE",
+              "placeRefId": 900001,
+              "placeName": "내장산 단풍길 탐방로(샘플)",
+              "category": "TRAIL",
+              "lat": 35.489,
+              "lng": 126.889,
+              "arrivalTime": "2026-10-17T09:09:00+09:00",
+              "departureTime": "2026-10-17T10:39:00+09:00",
+              "durationMin": 90,
+              "travelTimeToNextMin": 3,
+              "travelEstimated": true,
+              "completed": false,
+              "recommendReason": "내장산 단풍길 탐방로(샘플) — 단풍 절정기에 가볍게 걷기 좋은 대표 코스예요.",
+              "source": "PLAN_A_OFFICIAL",
+              "sourceUrl": null,
+              "addedVia": "INITIAL"
+            },
+            {
+              "itemId": 102,
+              "seqNo": 2,
+              "placeType": "LOCAL_POI",
+              "placeRefId": 900002,
+              "placeName": "정읍 한식당(샘플)",
+              "category": "FOOD",
+              "lat": 35.5,
+              "lng": 126.88,
+              "arrivalTime": "2026-10-17T10:42:00+09:00",
+              "departureTime": "2026-10-17T11:42:00+09:00",
+              "durationMin": 60,
+              "travelTimeToNextMin": 4,
+              "travelEstimated": true,
+              "completed": false,
+              "recommendReason": "정읍 한식당(샘플) — 탐방 직후 점심으로 들르기 좋은 가까운 식당이에요.",
+              "source": "PLAN_B_TEAM",
+              "sourceUrl": null,
+              "addedVia": "INITIAL"
+            },
+            {
+              "itemId": 103,
+              "seqNo": 3,
+              "placeType": "LOCAL_POI",
+              "placeRefId": 900003,
+              "placeName": "내장호 전망대(샘플)",
+              "category": "SIGHTSEEING",
+              "lat": 35.485,
+              "lng": 126.895,
+              "arrivalTime": "2026-10-17T11:46:00+09:00",
+              "departureTime": "2026-10-17T12:26:00+09:00",
+              "durationMin": 40,
+              "travelTimeToNextMin": null,
+              "travelEstimated": false,
+              "completed": false,
+              "recommendReason": "내장호 전망대(샘플) — 귀가 전에 호수와 단풍을 한눈에 볼 수 있어요.",
+              "source": "PLAN_B_PUBLIC",
+              "sourceUrl": null,
+              "addedVia": "INITIAL"
+            }
+          ],
+          "origin": {
+            "name": "전주시 덕진구",
+            "point": {
+              "lat": 35.847,
+              "lng": 127.13
+            }
+          },
+          "timing": {
+            "departureTime": "2026-10-17T08:00:00+09:00",
+            "originTravelMin": 69,
+            "originTravelEstimated": true,
+            "returnTravelMin": 69,
+            "returnTravelEstimated": true,
+            "returnArrivalTime": "2026-10-17T13:35:00+09:00"
+          },
+          "segments": [
+            {
+              "fromSeqNo": 0,
+              "toSeqNo": 1,
+              "durationMin": 69,
+              "estimated": true
+            },
+            {
+              "fromSeqNo": 1,
+              "toSeqNo": 2,
+              "durationMin": 3,
+              "estimated": true
+            },
+            {
+              "fromSeqNo": 2,
+              "toSeqNo": 3,
+              "durationMin": 4,
+              "estimated": true
+            }
+          ],
+          "routeEstimated": true,
+          "reasonStatus": "DONE",
+          "memo": null,
+          "mapRoute": [
+            {
+              "lat": 35.847,
+              "lng": 127.13
+            },
+            {
+              "lat": 35.489,
+              "lng": 126.889
+            },
+            {
+              "lat": 35.5,
+              "lng": 126.88
+            },
+            {
+              "lat": 35.485,
+              "lng": 126.895
+            }
+          ],
+          "createdAt": "2026-10-16T21:30:00+09:00",
+          "updatedAt": "2026-10-16T21:30:07+09:00"
+        },
+        "currentItem": null,
+        "nextItem": {
+          "itemId": 101,
+          "seqNo": 1,
+          "placeType": "PARK_COURSE",
+          "placeRefId": 900001,
+          "placeName": "내장산 단풍길 탐방로(샘플)",
+          "category": "TRAIL",
+          "lat": 35.489,
+          "lng": 126.889,
+          "arrivalTime": "2026-10-17T09:09:00+09:00",
+          "departureTime": "2026-10-17T10:39:00+09:00",
+          "durationMin": 90,
+          "travelTimeToNextMin": 3,
+          "travelEstimated": true,
+          "completed": false,
+          "recommendReason": "내장산 단풍길 탐방로(샘플) — 단풍 절정기에 가볍게 걷기 좋은 대표 코스예요.",
+          "source": "PLAN_A_OFFICIAL",
+          "sourceUrl": null,
+          "addedVia": "INITIAL"
+        },
+        "weather": {
+          "condition": "CLOUDY",
+          "temperatureCelsius": 14
+        }
+      },
+      "error": null
+    },
+    "travelling": {
+      "success": true,
+      "data": {
+        "journey": {
+          "journeyId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+          "title": "내장산 국립공원 당일여행",
+          "region": "NAEJANGSAN",
+          "status": "IN_PROGRESS",
+          "durationType": "DAY_TRIP",
+          "transport": "PRIVATE_CAR",
+          "startDate": "2026-10-17",
+          "items": [
+            {
+              "itemId": 101,
+              "seqNo": 1,
+              "placeType": "PARK_COURSE",
+              "placeRefId": 900001,
+              "placeName": "내장산 단풍길 탐방로(샘플)",
+              "category": "TRAIL",
+              "lat": 35.489,
+              "lng": 126.889,
+              "arrivalTime": "2026-10-17T09:09:00+09:00",
+              "departureTime": "2026-10-17T10:39:00+09:00",
+              "durationMin": 90,
+              "travelTimeToNextMin": 3,
+              "travelEstimated": true,
+              "completed": true,
+              "recommendReason": "내장산 단풍길 탐방로(샘플) — 단풍 절정기에 가볍게 걷기 좋은 대표 코스예요.",
+              "source": "PLAN_A_OFFICIAL",
+              "sourceUrl": null,
+              "addedVia": "INITIAL"
+            },
+            {
+              "itemId": 102,
+              "seqNo": 2,
+              "placeType": "LOCAL_POI",
+              "placeRefId": 900002,
+              "placeName": "정읍 한식당(샘플)",
+              "category": "FOOD",
+              "lat": 35.5,
+              "lng": 126.88,
+              "arrivalTime": "2026-10-17T10:42:00+09:00",
+              "departureTime": "2026-10-17T11:42:00+09:00",
+              "durationMin": 60,
+              "travelTimeToNextMin": 4,
+              "travelEstimated": true,
+              "completed": false,
+              "recommendReason": "정읍 한식당(샘플) — 탐방 직후 점심으로 들르기 좋은 가까운 식당이에요.",
+              "source": "PLAN_B_TEAM",
+              "sourceUrl": null,
+              "addedVia": "INITIAL"
+            },
+            {
+              "itemId": 103,
+              "seqNo": 3,
+              "placeType": "LOCAL_POI",
+              "placeRefId": 900003,
+              "placeName": "내장호 전망대(샘플)",
+              "category": "SIGHTSEEING",
+              "lat": 35.485,
+              "lng": 126.895,
+              "arrivalTime": "2026-10-17T11:46:00+09:00",
+              "departureTime": "2026-10-17T12:26:00+09:00",
+              "durationMin": 40,
+              "travelTimeToNextMin": null,
+              "travelEstimated": false,
+              "completed": false,
+              "recommendReason": "내장호 전망대(샘플) — 귀가 전에 호수와 단풍을 한눈에 볼 수 있어요.",
+              "source": "PLAN_B_PUBLIC",
+              "sourceUrl": null,
+              "addedVia": "INITIAL"
+            }
+          ],
+          "origin": {
+            "name": "전주시 덕진구",
+            "point": {
+              "lat": 35.847,
+              "lng": 127.13
+            }
+          },
+          "timing": {
+            "departureTime": "2026-10-17T08:00:00+09:00",
+            "originTravelMin": 69,
+            "originTravelEstimated": true,
+            "returnTravelMin": 69,
+            "returnTravelEstimated": true,
+            "returnArrivalTime": "2026-10-17T13:35:00+09:00"
+          },
+          "segments": [
+            {
+              "fromSeqNo": 0,
+              "toSeqNo": 1,
+              "durationMin": 69,
+              "estimated": true
+            },
+            {
+              "fromSeqNo": 1,
+              "toSeqNo": 2,
+              "durationMin": 3,
+              "estimated": true
+            },
+            {
+              "fromSeqNo": 2,
+              "toSeqNo": 3,
+              "durationMin": 4,
+              "estimated": true
+            }
+          ],
+          "routeEstimated": true,
+          "reasonStatus": "DONE",
+          "memo": null,
+          "mapRoute": [
+            {
+              "lat": 35.847,
+              "lng": 127.13
+            },
+            {
+              "lat": 35.489,
+              "lng": 126.889
+            },
+            {
+              "lat": 35.5,
+              "lng": 126.88
+            },
+            {
+              "lat": 35.485,
+              "lng": 126.895
+            }
+          ],
+          "createdAt": "2026-10-16T21:30:00+09:00",
+          "updatedAt": "2026-10-16T21:30:07+09:00"
+        },
+        "currentItem": null,
+        "nextItem": {
+          "itemId": 103,
+          "seqNo": 3,
+          "placeType": "LOCAL_POI",
+          "placeRefId": 900003,
+          "placeName": "내장호 전망대(샘플)",
+          "category": "SIGHTSEEING",
+          "lat": 35.485,
+          "lng": 126.895,
+          "arrivalTime": "2026-10-17T11:46:00+09:00",
+          "departureTime": "2026-10-17T12:26:00+09:00",
+          "durationMin": 40,
+          "travelTimeToNextMin": null,
+          "travelEstimated": false,
+          "completed": false,
+          "recommendReason": "내장호 전망대(샘플) — 귀가 전에 호수와 단풍을 한눈에 볼 수 있어요.",
+          "source": "PLAN_B_PUBLIC",
+          "sourceUrl": null,
+          "addedVia": "INITIAL"
+        },
+        "weather": {
+          "condition": "CLOUDY",
+          "temperatureCelsius": 14
+        }
+      },
+      "error": null
+    },
+    "noWeather": {
+      "success": true,
+      "data": {
+        "journey": {
+          "journeyId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+          "title": "내장산 국립공원 당일여행",
+          "region": "NAEJANGSAN",
+          "status": "IN_PROGRESS",
+          "durationType": "DAY_TRIP",
+          "transport": "PRIVATE_CAR",
+          "startDate": "2026-10-17",
+          "items": [
+            {
+              "itemId": 101,
+              "seqNo": 1,
+              "placeType": "PARK_COURSE",
+              "placeRefId": 900001,
+              "placeName": "내장산 단풍길 탐방로(샘플)",
+              "category": "TRAIL",
+              "lat": 35.489,
+              "lng": 126.889,
+              "arrivalTime": "2026-10-17T09:09:00+09:00",
+              "departureTime": "2026-10-17T10:39:00+09:00",
+              "durationMin": 90,
+              "travelTimeToNextMin": 3,
+              "travelEstimated": true,
+              "completed": true,
+              "recommendReason": "내장산 단풍길 탐방로(샘플) — 단풍 절정기에 가볍게 걷기 좋은 대표 코스예요.",
+              "source": "PLAN_A_OFFICIAL",
+              "sourceUrl": null,
+              "addedVia": "INITIAL"
+            },
+            {
+              "itemId": 102,
+              "seqNo": 2,
+              "placeType": "LOCAL_POI",
+              "placeRefId": 900002,
+              "placeName": "정읍 한식당(샘플)",
+              "category": "FOOD",
+              "lat": 35.5,
+              "lng": 126.88,
+              "arrivalTime": "2026-10-17T10:42:00+09:00",
+              "departureTime": "2026-10-17T11:42:00+09:00",
+              "durationMin": 60,
+              "travelTimeToNextMin": 4,
+              "travelEstimated": true,
+              "completed": false,
+              "recommendReason": "정읍 한식당(샘플) — 탐방 직후 점심으로 들르기 좋은 가까운 식당이에요.",
+              "source": "PLAN_B_TEAM",
+              "sourceUrl": null,
+              "addedVia": "INITIAL"
+            },
+            {
+              "itemId": 103,
+              "seqNo": 3,
+              "placeType": "LOCAL_POI",
+              "placeRefId": 900003,
+              "placeName": "내장호 전망대(샘플)",
+              "category": "SIGHTSEEING",
+              "lat": 35.485,
+              "lng": 126.895,
+              "arrivalTime": "2026-10-17T11:46:00+09:00",
+              "departureTime": "2026-10-17T12:26:00+09:00",
+              "durationMin": 40,
+              "travelTimeToNextMin": null,
+              "travelEstimated": false,
+              "completed": false,
+              "recommendReason": "내장호 전망대(샘플) — 귀가 전에 호수와 단풍을 한눈에 볼 수 있어요.",
+              "source": "PLAN_B_PUBLIC",
+              "sourceUrl": null,
+              "addedVia": "INITIAL"
+            }
+          ],
+          "origin": {
+            "name": "전주시 덕진구",
+            "point": {
+              "lat": 35.847,
+              "lng": 127.13
+            }
+          },
+          "timing": {
+            "departureTime": "2026-10-17T08:00:00+09:00",
+            "originTravelMin": 69,
+            "originTravelEstimated": true,
+            "returnTravelMin": 69,
+            "returnTravelEstimated": true,
+            "returnArrivalTime": "2026-10-17T13:35:00+09:00"
+          },
+          "segments": [
+            {
+              "fromSeqNo": 0,
+              "toSeqNo": 1,
+              "durationMin": 69,
+              "estimated": true
+            },
+            {
+              "fromSeqNo": 1,
+              "toSeqNo": 2,
+              "durationMin": 3,
+              "estimated": true
+            },
+            {
+              "fromSeqNo": 2,
+              "toSeqNo": 3,
+              "durationMin": 4,
+              "estimated": true
+            }
+          ],
+          "routeEstimated": true,
+          "reasonStatus": "DONE",
+          "memo": null,
+          "mapRoute": [
+            {
+              "lat": 35.847,
+              "lng": 127.13
+            },
+            {
+              "lat": 35.489,
+              "lng": 126.889
+            },
+            {
+              "lat": 35.5,
+              "lng": 126.88
+            },
+            {
+              "lat": 35.485,
+              "lng": 126.895
+            }
+          ],
+          "createdAt": "2026-10-16T21:30:00+09:00",
+          "updatedAt": "2026-10-16T21:30:07+09:00"
+        },
+        "currentItem": {
+          "itemId": 102,
+          "seqNo": 2,
+          "placeType": "LOCAL_POI",
+          "placeRefId": 900002,
+          "placeName": "정읍 한식당(샘플)",
+          "category": "FOOD",
+          "lat": 35.5,
+          "lng": 126.88,
+          "arrivalTime": "2026-10-17T10:42:00+09:00",
+          "departureTime": "2026-10-17T11:42:00+09:00",
+          "durationMin": 60,
+          "travelTimeToNextMin": 4,
+          "travelEstimated": true,
+          "completed": false,
+          "recommendReason": "정읍 한식당(샘플) — 탐방 직후 점심으로 들르기 좋은 가까운 식당이에요.",
+          "source": "PLAN_B_TEAM",
+          "sourceUrl": null,
+          "addedVia": "INITIAL"
+        },
+        "nextItem": {
+          "itemId": 103,
+          "seqNo": 3,
+          "placeType": "LOCAL_POI",
+          "placeRefId": 900003,
+          "placeName": "내장호 전망대(샘플)",
+          "category": "SIGHTSEEING",
+          "lat": 35.485,
+          "lng": 126.895,
+          "arrivalTime": "2026-10-17T11:46:00+09:00",
+          "departureTime": "2026-10-17T12:26:00+09:00",
+          "durationMin": 40,
+          "travelTimeToNextMin": null,
+          "travelEstimated": false,
+          "completed": false,
+          "recommendReason": "내장호 전망대(샘플) — 귀가 전에 호수와 단풍을 한눈에 볼 수 있어요.",
+          "source": "PLAN_B_PUBLIC",
+          "sourceUrl": null,
+          "addedVia": "INITIAL"
+        },
+        "weather": null
+      },
+      "error": null
+    },
+    "afterEnd": {
+      "success": true,
+      "data": {
+        "journey": {
+          "journeyId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+          "title": "내장산 국립공원 당일여행",
+          "region": "NAEJANGSAN",
+          "status": "IN_PROGRESS",
+          "durationType": "DAY_TRIP",
+          "transport": "PRIVATE_CAR",
+          "startDate": "2026-10-17",
+          "items": [
+            {
+              "itemId": 101,
+              "seqNo": 1,
+              "placeType": "PARK_COURSE",
+              "placeRefId": 900001,
+              "placeName": "내장산 단풍길 탐방로(샘플)",
+              "category": "TRAIL",
+              "lat": 35.489,
+              "lng": 126.889,
+              "arrivalTime": "2026-10-17T09:09:00+09:00",
+              "departureTime": "2026-10-17T10:39:00+09:00",
+              "durationMin": 90,
+              "travelTimeToNextMin": 3,
+              "travelEstimated": true,
+              "completed": true,
+              "recommendReason": "내장산 단풍길 탐방로(샘플) — 단풍 절정기에 가볍게 걷기 좋은 대표 코스예요.",
+              "source": "PLAN_A_OFFICIAL",
+              "sourceUrl": null,
+              "addedVia": "INITIAL"
+            },
+            {
+              "itemId": 102,
+              "seqNo": 2,
+              "placeType": "LOCAL_POI",
+              "placeRefId": 900002,
+              "placeName": "정읍 한식당(샘플)",
+              "category": "FOOD",
+              "lat": 35.5,
+              "lng": 126.88,
+              "arrivalTime": "2026-10-17T10:42:00+09:00",
+              "departureTime": "2026-10-17T11:42:00+09:00",
+              "durationMin": 60,
+              "travelTimeToNextMin": 4,
+              "travelEstimated": true,
+              "completed": true,
+              "recommendReason": "정읍 한식당(샘플) — 탐방 직후 점심으로 들르기 좋은 가까운 식당이에요.",
+              "source": "PLAN_B_TEAM",
+              "sourceUrl": null,
+              "addedVia": "INITIAL"
+            },
+            {
+              "itemId": 103,
+              "seqNo": 3,
+              "placeType": "LOCAL_POI",
+              "placeRefId": 900003,
+              "placeName": "내장호 전망대(샘플)",
+              "category": "SIGHTSEEING",
+              "lat": 35.485,
+              "lng": 126.895,
+              "arrivalTime": "2026-10-17T11:46:00+09:00",
+              "departureTime": "2026-10-17T12:26:00+09:00",
+              "durationMin": 40,
+              "travelTimeToNextMin": null,
+              "travelEstimated": false,
+              "completed": true,
+              "recommendReason": "내장호 전망대(샘플) — 귀가 전에 호수와 단풍을 한눈에 볼 수 있어요.",
+              "source": "PLAN_B_PUBLIC",
+              "sourceUrl": null,
+              "addedVia": "INITIAL"
+            }
+          ],
+          "origin": {
+            "name": "전주시 덕진구",
+            "point": {
+              "lat": 35.847,
+              "lng": 127.13
+            }
+          },
+          "timing": {
+            "departureTime": "2026-10-17T08:00:00+09:00",
+            "originTravelMin": 69,
+            "originTravelEstimated": true,
+            "returnTravelMin": 69,
+            "returnTravelEstimated": true,
+            "returnArrivalTime": "2026-10-17T13:35:00+09:00"
+          },
+          "segments": [
+            {
+              "fromSeqNo": 0,
+              "toSeqNo": 1,
+              "durationMin": 69,
+              "estimated": true
+            },
+            {
+              "fromSeqNo": 1,
+              "toSeqNo": 2,
+              "durationMin": 3,
+              "estimated": true
+            },
+            {
+              "fromSeqNo": 2,
+              "toSeqNo": 3,
+              "durationMin": 4,
+              "estimated": true
+            }
+          ],
+          "routeEstimated": true,
+          "reasonStatus": "DONE",
+          "memo": null,
+          "mapRoute": [
+            {
+              "lat": 35.847,
+              "lng": 127.13
+            },
+            {
+              "lat": 35.489,
+              "lng": 126.889
+            },
+            {
+              "lat": 35.5,
+              "lng": 126.88
+            },
+            {
+              "lat": 35.485,
+              "lng": 126.895
+            }
+          ],
+          "createdAt": "2026-10-16T21:30:00+09:00",
+          "updatedAt": "2026-10-16T21:30:07+09:00"
+        },
+        "currentItem": null,
+        "nextItem": null,
+        "weather": {
+          "condition": "CLOUDY",
+          "temperatureCelsius": 14
+        }
+      },
+      "error": null
+    }
+  }
+}
