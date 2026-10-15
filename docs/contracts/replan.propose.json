@@ -1,0 +1,547 @@
+{
+  "id": "EDT-05",
+  "description": "재계획 제안. 저장 없이 현재 시각·위치에서 남은 일정을 다시 계산해 변경 전(before)·후(after) 일정과 타이밍, 변경 이유 문장(reasonText), 사용한 사유 코드(reasonCodes)를 돌려준다. 호출 전후 DB 는 바뀌지 않는다(읽기 전용). 동결 구간(마지막 완료 항목까지의 앞쪽 구간)의 시각·순서·완료 상태는 바뀌지 않고, 마지막 동결 항목의 travelTimeToNextMin 만 그 항목에서 새 첫 항목까지의 이동값(시각 간격보다 길면 간격)으로 갱신된다. 새 구간 안의 인접한 두 항목은 arrival(n+1) − departure(n) − travelTimeToNextMin(n) 이 휴식 시간이고(세션 restMin, ADD_REST 는 30분 이상), 동결 구간 마지막 항목과 새 첫 항목 사이의 같은 값은 휴식이 아니라 현재 시각까지의 대기·지연(0 이상)이므로 화면은 휴식으로 표기하지 않는다. 새 항목의 itemId 는 null 이고 addedVia 는 REPLAN 이다. 사유 코드가 없고 reasonText 만 보냈다면 서버가 해석한 코드가 reasonCodes 로 돌아오며, 화면은 확정(EDT-06) 때 이 reasonCodes 와 같은 currentTime·currentLat·currentLng 를 그대로 보내야 제안과 같은 결과가 적용된다(서버는 제안을 보관하지 않는다). responses.200 은 완료 항목이 있는 경우(동결 구간 2곳, ADD_REST)이고 variants.fullReplan 은 완료 항목이 없는 전체 재계획이다(afterTiming.departureTime 이 currentTime 이 된다). 응답의 reasonText 는 서버가 만든 변경 이유 문장이며 요청의 reasonText 는 사용자 자유 텍스트다. 값은 예시이며 키 집합이 계약이다.",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/journeys/{journeyId}/replan",
+    "headers": {
+      "Authorization": "Bearer <accessToken (Journey 소유자)>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "reasonCodes": [
+        "ADD_REST"
+      ],
+      "targetItemId": null,
+      "reasonText": null,
+      "currentTime": "2026-10-17T11:50:00+09:00",
+      "currentLat": 35.5,
+      "currentLng": 126.885
+    },
+    "bodyVariants": {
+      "codesOnly": {
+        "reasonCodes": [
+          "REDUCE_WALK",
+          "ADD_REST"
+        ],
+        "currentTime": "2026-10-17T11:50:00+09:00",
+        "currentLat": 35.5,
+        "currentLng": 126.885
+      },
+      "textOnly": {
+        "reasonText": "다리가 아파서 좀 쉬면서 천천히 걷고 싶어요",
+        "currentTime": "2026-10-17T11:50:00+09:00",
+        "currentLat": 35.5,
+        "currentLng": 126.885
+      },
+      "both": {
+        "reasonCodes": [
+          "PREFER_TRANSIT"
+        ],
+        "reasonText": "비가 와서 대중교통으로 이동할래요",
+        "currentTime": "2026-10-17T11:50:00+09:00",
+        "currentLat": 35.5,
+        "currentLng": 126.885
+      }
+    },
+    "validation": {
+      "journeyId": "필수. UUID 형식. 존재하고 본인 소유인 Journey. 종료(COMPLETED)된 Journey 는 409",
+      "reasonCodes": "선택. 0~6개. REDUCE_WALK | ADD_REST | PREFER_TRANSIT | DELAY | WEATHER (UNAVAILABLE 은 아직 400). reasonCodes 와 reasonText 중 하나 이상 필수. 중복은 제거하고 선언 순서로 정규화한다.",
+      "reasonText": "선택. 500자 이하 자유 텍스트. reasonCodes 가 비어 있을 때만 서버가 해석한다(LLM 0~1회). 해석 결과가 없으면 400.",
+      "targetItemId": "선택. 양수. 이번 단계에서는 값을 읽지 않는다(UNAVAILABLE 후순위).",
+      "currentTime": "필수. 오프셋이 있는 ISO-8601. 일정 날짜(Asia/Seoul)와 같은 날이어야 하고 마지막으로 완료한 항목의 출발 시각 이후여야 한다. 서버 시계는 쓰지 않는다.",
+      "currentLat": "필수. -90 이상 90 이하",
+      "currentLng": "필수. -180 이상 180 이하"
+    }
+  },
+  "responses": {
+    "200": {
+      "success": true,
+      "data": {
+        "before": [
+          {
+            "itemId": 101,
+            "seqNo": 1,
+            "placeType": "PARK_COURSE",
+            "placeRefId": 900001,
+            "placeName": "내장산 단풍길 탐방로(샘플)",
+            "category": "TRAIL",
+            "lat": 35.489,
+            "lng": 126.889,
+            "arrivalTime": "2026-10-17T09:09:00+09:00",
+            "departureTime": "2026-10-17T10:39:00+09:00",
+            "durationMin": 90,
+            "travelTimeToNextMin": 3,
+            "travelEstimated": true,
+            "completed": true,
+            "recommendReason": "내장산 단풍길 탐방로(샘플) — 단풍 절정기에 가볍게 걷기 좋은 대표 코스예요.",
+            "source": "PLAN_A_OFFICIAL",
+            "sourceUrl": null,
+            "addedVia": "INITIAL"
+          },
+          {
+            "itemId": 102,
+            "seqNo": 2,
+            "placeType": "LOCAL_POI",
+            "placeRefId": 900002,
+            "placeName": "정읍 한식당(샘플)",
+            "category": "FOOD",
+            "lat": 35.5,
+            "lng": 126.88,
+            "arrivalTime": "2026-10-17T10:42:00+09:00",
+            "departureTime": "2026-10-17T11:42:00+09:00",
+            "durationMin": 60,
+            "travelTimeToNextMin": 4,
+            "travelEstimated": true,
+            "completed": true,
+            "recommendReason": "정읍 한식당(샘플) — 탐방 직후 점심으로 들르기 좋은 가까운 식당이에요.",
+            "source": "PLAN_B_TEAM",
+            "sourceUrl": null,
+            "addedVia": "INITIAL"
+          },
+          {
+            "itemId": 103,
+            "seqNo": 3,
+            "placeType": "LOCAL_POI",
+            "placeRefId": 900003,
+            "placeName": "내장호 전망대(샘플)",
+            "category": "SIGHTSEEING",
+            "lat": 35.485,
+            "lng": 126.895,
+            "arrivalTime": "2026-10-17T11:46:00+09:00",
+            "departureTime": "2026-10-17T12:26:00+09:00",
+            "durationMin": 40,
+            "travelTimeToNextMin": 6,
+            "travelEstimated": true,
+            "completed": false,
+            "recommendReason": "내장호 전망대(샘플) — 귀가 전에 호수와 단풍을 한눈에 볼 수 있어요.",
+            "source": "PLAN_B_PUBLIC",
+            "sourceUrl": null,
+            "addedVia": "INITIAL"
+          },
+          {
+            "itemId": 104,
+            "seqNo": 4,
+            "placeType": "LOCAL_POI",
+            "placeRefId": 900004,
+            "placeName": "내장산 전망 쉼터(샘플)",
+            "category": "SIGHTSEEING",
+            "lat": 35.482,
+            "lng": 126.9,
+            "arrivalTime": "2026-10-17T12:32:00+09:00",
+            "departureTime": "2026-10-17T13:12:00+09:00",
+            "durationMin": 40,
+            "travelTimeToNextMin": null,
+            "travelEstimated": false,
+            "completed": false,
+            "recommendReason": "내장산 전망 쉼터(샘플) — 귀가 전에 잠시 쉬어 가기 좋은 전망 지점이에요.",
+            "source": "PLAN_B_TEAM",
+            "sourceUrl": null,
+            "addedVia": "LOCAL_ADD"
+          }
+        ],
+        "after": [
+          {
+            "itemId": 101,
+            "seqNo": 1,
+            "placeType": "PARK_COURSE",
+            "placeRefId": 900001,
+            "placeName": "내장산 단풍길 탐방로(샘플)",
+            "category": "TRAIL",
+            "lat": 35.489,
+            "lng": 126.889,
+            "arrivalTime": "2026-10-17T09:09:00+09:00",
+            "departureTime": "2026-10-17T10:39:00+09:00",
+            "durationMin": 90,
+            "travelTimeToNextMin": 3,
+            "travelEstimated": true,
+            "completed": true,
+            "recommendReason": "내장산 단풍길 탐방로(샘플) — 단풍 절정기에 가볍게 걷기 좋은 대표 코스예요.",
+            "source": "PLAN_A_OFFICIAL",
+            "sourceUrl": null,
+            "addedVia": "INITIAL"
+          },
+          {
+            "itemId": 102,
+            "seqNo": 2,
+            "placeType": "LOCAL_POI",
+            "placeRefId": 900002,
+            "placeName": "정읍 한식당(샘플)",
+            "category": "FOOD",
+            "lat": 35.5,
+            "lng": 126.88,
+            "arrivalTime": "2026-10-17T10:42:00+09:00",
+            "departureTime": "2026-10-17T11:42:00+09:00",
+            "durationMin": 60,
+            "travelTimeToNextMin": 7,
+            "travelEstimated": true,
+            "completed": true,
+            "recommendReason": "정읍 한식당(샘플) — 탐방 직후 점심으로 들르기 좋은 가까운 식당이에요.",
+            "source": "PLAN_B_TEAM",
+            "sourceUrl": null,
+            "addedVia": "INITIAL"
+          },
+          {
+            "itemId": null,
+            "seqNo": 3,
+            "placeType": "LOCAL_POI",
+            "placeRefId": 900004,
+            "placeName": "내장산 전망 쉼터(샘플)",
+            "category": "SIGHTSEEING",
+            "lat": 35.482,
+            "lng": 126.9,
+            "arrivalTime": "2026-10-17T11:55:00+09:00",
+            "departureTime": "2026-10-17T12:35:00+09:00",
+            "durationMin": 40,
+            "travelTimeToNextMin": 6,
+            "travelEstimated": true,
+            "completed": false,
+            "recommendReason": null,
+            "source": "PLAN_B_TEAM",
+            "sourceUrl": null,
+            "addedVia": "REPLAN"
+          },
+          {
+            "itemId": null,
+            "seqNo": 4,
+            "placeType": "LOCAL_POI",
+            "placeRefId": 900005,
+            "placeName": "내장산 생태 탐방원(샘플)",
+            "category": "EXPERIENCE",
+            "lat": 35.478,
+            "lng": 126.905,
+            "arrivalTime": "2026-10-17T13:11:00+09:00",
+            "departureTime": "2026-10-17T13:51:00+09:00",
+            "durationMin": 40,
+            "travelTimeToNextMin": null,
+            "travelEstimated": false,
+            "completed": false,
+            "recommendReason": null,
+            "source": "PLAN_B_PUBLIC",
+            "sourceUrl": null,
+            "addedVia": "REPLAN"
+          }
+        ],
+        "beforeTiming": {
+          "departureTime": "2026-10-17T08:00:00+09:00",
+          "originTravelMin": 69,
+          "originTravelEstimated": true,
+          "returnTravelMin": 69,
+          "returnTravelEstimated": true,
+          "returnArrivalTime": "2026-10-17T14:21:00+09:00"
+        },
+        "afterTiming": {
+          "departureTime": "2026-10-17T08:00:00+09:00",
+          "originTravelMin": 69,
+          "originTravelEstimated": true,
+          "returnTravelMin": 69,
+          "returnTravelEstimated": true,
+          "returnArrivalTime": "2026-10-17T15:00:00+09:00"
+        },
+        "reasonText": "휴식 시간을 넉넉히 넣었어요.",
+        "reasonCodes": [
+          "ADD_REST"
+        ]
+      },
+      "error": null
+    },
+    "400": {
+      "noReason": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "reasonCodes 또는 reasonText 중 하나 이상이 필요합니다."
+        }
+      },
+      "unavailable": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "UNAVAILABLE 사유는 아직 지원하지 않습니다."
+        }
+      },
+      "latitudeRange": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "currentLat: 위도는 -90 이상 90 이하여야 합니다."
+        }
+      },
+      "longitudeRange": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "currentLng: 경도는 -180 이상 180 이하여야 합니다."
+        }
+      },
+      "otherDate": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "현재 시각이 일정 날짜와 다릅니다."
+        }
+      },
+      "beforeFrozen": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "현재 시각이 완료한 항목의 출발 시각보다 이릅니다."
+        }
+      },
+      "notUnderstood": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "입력한 내용에서 재계획 사유를 찾지 못했습니다. 사유를 선택하거나 다시 입력해 주세요."
+        }
+      },
+      "noCandidate": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "조건에 맞는 후보 장소를 찾을 수 없습니다. 조건을 바꿔 다시 시도해 주세요."
+        }
+      },
+      "noFit": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "남은 시간 안에 방문할 수 있는 장소가 없습니다. 사유를 바꿔 다시 시도해 주세요."
+        }
+      }
+    },
+    "401": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "UNAUTHORIZED",
+        "message": "인증이 필요합니다."
+      }
+    },
+    "403": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "접근 권한이 없습니다."
+      }
+    },
+    "404": {
+      "journey": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "JOURNEY_NOT_FOUND",
+          "message": "Journey 를 찾을 수 없습니다."
+        }
+      },
+      "session": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "SESSION_NOT_FOUND",
+          "message": "조건 세션을 찾을 수 없습니다."
+        }
+      }
+    },
+    "502": {
+      "llm": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "LLM_CALL_FAILED",
+          "message": "AI 호출에 실패했습니다."
+        }
+      },
+      "route": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "ROUTE_CALL_FAILED",
+          "message": "경로 조회에 실패했습니다."
+        }
+      }
+    },
+    "409": {
+      "closedJourney": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_STATUS_TRANSITION",
+          "message": "종료된 여행은 수정할 수 없습니다."
+        }
+      }
+    }
+  },
+  "variants": {
+    "fullReplan": {
+      "request": {
+        "reasonCodes": [
+          "REDUCE_WALK"
+        ],
+        "currentTime": "2026-10-17T09:00:00+09:00",
+        "currentLat": 35.847,
+        "currentLng": 127.13
+      },
+      "response": {
+        "success": true,
+        "data": {
+          "before": [
+            {
+              "itemId": 101,
+              "seqNo": 1,
+              "placeType": "PARK_COURSE",
+              "placeRefId": 900001,
+              "placeName": "내장산 단풍길 탐방로(샘플)",
+              "category": "TRAIL",
+              "lat": 35.489,
+              "lng": 126.889,
+              "arrivalTime": "2026-10-17T09:09:00+09:00",
+              "departureTime": "2026-10-17T10:39:00+09:00",
+              "durationMin": 90,
+              "travelTimeToNextMin": 3,
+              "travelEstimated": true,
+              "completed": false,
+              "recommendReason": "내장산 단풍길 탐방로(샘플) — 단풍 절정기에 가볍게 걷기 좋은 대표 코스예요.",
+              "source": "PLAN_A_OFFICIAL",
+              "sourceUrl": null,
+              "addedVia": "INITIAL"
+            },
+            {
+              "itemId": 102,
+              "seqNo": 2,
+              "placeType": "LOCAL_POI",
+              "placeRefId": 900002,
+              "placeName": "정읍 한식당(샘플)",
+              "category": "FOOD",
+              "lat": 35.5,
+              "lng": 126.88,
+              "arrivalTime": "2026-10-17T10:42:00+09:00",
+              "departureTime": "2026-10-17T11:42:00+09:00",
+              "durationMin": 60,
+              "travelTimeToNextMin": 4,
+              "travelEstimated": true,
+              "completed": false,
+              "recommendReason": "정읍 한식당(샘플) — 탐방 직후 점심으로 들르기 좋은 가까운 식당이에요.",
+              "source": "PLAN_B_TEAM",
+              "sourceUrl": null,
+              "addedVia": "INITIAL"
+            },
+            {
+              "itemId": 103,
+              "seqNo": 3,
+              "placeType": "LOCAL_POI",
+              "placeRefId": 900003,
+              "placeName": "내장호 전망대(샘플)",
+              "category": "SIGHTSEEING",
+              "lat": 35.485,
+              "lng": 126.895,
+              "arrivalTime": "2026-10-17T11:46:00+09:00",
+              "departureTime": "2026-10-17T12:26:00+09:00",
+              "durationMin": 40,
+              "travelTimeToNextMin": 6,
+              "travelEstimated": true,
+              "completed": false,
+              "recommendReason": "내장호 전망대(샘플) — 귀가 전에 호수와 단풍을 한눈에 볼 수 있어요.",
+              "source": "PLAN_B_PUBLIC",
+              "sourceUrl": null,
+              "addedVia": "INITIAL"
+            },
+            {
+              "itemId": 104,
+              "seqNo": 4,
+              "placeType": "LOCAL_POI",
+              "placeRefId": 900004,
+              "placeName": "내장산 전망 쉼터(샘플)",
+              "category": "SIGHTSEEING",
+              "lat": 35.482,
+              "lng": 126.9,
+              "arrivalTime": "2026-10-17T12:32:00+09:00",
+              "departureTime": "2026-10-17T13:12:00+09:00",
+              "durationMin": 40,
+              "travelTimeToNextMin": null,
+              "travelEstimated": false,
+              "completed": false,
+              "recommendReason": "내장산 전망 쉼터(샘플) — 귀가 전에 잠시 쉬어 가기 좋은 전망 지점이에요.",
+              "source": "PLAN_B_TEAM",
+              "sourceUrl": null,
+              "addedVia": "LOCAL_ADD"
+            }
+          ],
+          "after": [
+            {
+              "itemId": null,
+              "seqNo": 1,
+              "placeType": "PARK_COURSE",
+              "placeRefId": 900001,
+              "placeName": "내장산 단풍길 탐방로(샘플)",
+              "category": "TRAIL",
+              "lat": 35.489,
+              "lng": 126.889,
+              "arrivalTime": "2026-10-17T10:09:00+09:00",
+              "departureTime": "2026-10-17T11:09:00+09:00",
+              "durationMin": 60,
+              "travelTimeToNextMin": 5,
+              "travelEstimated": true,
+              "completed": false,
+              "recommendReason": null,
+              "source": "PLAN_A_OFFICIAL",
+              "sourceUrl": null,
+              "addedVia": "REPLAN"
+            },
+            {
+              "itemId": null,
+              "seqNo": 2,
+              "placeType": "LOCAL_POI",
+              "placeRefId": 900002,
+              "placeName": "정읍 한식당(샘플)",
+              "category": "FOOD",
+              "lat": 35.5,
+              "lng": 126.88,
+              "arrivalTime": "2026-10-17T11:14:00+09:00",
+              "departureTime": "2026-10-17T12:14:00+09:00",
+              "durationMin": 60,
+              "travelTimeToNextMin": null,
+              "travelEstimated": false,
+              "completed": false,
+              "recommendReason": null,
+              "source": "PLAN_B_TEAM",
+              "sourceUrl": null,
+              "addedVia": "REPLAN"
+            }
+          ],
+          "beforeTiming": {
+            "departureTime": "2026-10-17T08:00:00+09:00",
+            "originTravelMin": 69,
+            "originTravelEstimated": true,
+            "returnTravelMin": 69,
+            "returnTravelEstimated": true,
+            "returnArrivalTime": "2026-10-17T14:21:00+09:00"
+          },
+          "afterTiming": {
+            "departureTime": "2026-10-17T09:00:00+09:00",
+            "originTravelMin": 69,
+            "originTravelEstimated": true,
+            "returnTravelMin": 69,
+            "returnTravelEstimated": true,
+            "returnArrivalTime": "2026-10-17T13:23:00+09:00"
+          },
+          "reasonText": "걷는 거리를 줄이도록 쉬운 코스 위주로 바꿨어요.",
+          "reasonCodes": [
+            "REDUCE_WALK"
+          ]
+        },
+        "error": null
+      }
+    }
+  }
+}

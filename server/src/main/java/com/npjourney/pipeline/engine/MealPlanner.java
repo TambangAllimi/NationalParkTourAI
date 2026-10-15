@@ -39,9 +39,18 @@ final class MealPlanner {
         this.rules = Objects.requireNonNull(rules, "rules");
     }
 
-    /** 창을 시간순으로 한 번씩 처리한다. 방문이 비었거나 FOOD 순위가 없으면 변화 없음. */
+    /** 고정 슬롯 없이 식사를 삽입한다. 6인자 오버로드에 빈 목록을 넘기는 것과 같다. */
     FittedPlan insertMeals(PlanInputDto input, List<CategoryRanking> rankings, FittedPlan plan,
             TravelTimeMatrix matrix, StaminaLimit limit) {
+        return insertMeals(input, rankings, plan, matrix, limit, List.of());
+    }
+
+    /**
+     * 창을 시간순으로 한 번씩 처리한다. 방문이 비었거나 FOOD 순위가 없으면 변화 없음.
+     * fixedSlots 는 재계획의 동결 구간이다(고정 FOOD 가 창을 덮으면 그 창은 걸린 것으로 본다). 아직 사용하지 않는다.
+     */
+    FittedPlan insertMeals(PlanInputDto input, List<CategoryRanking> rankings, FittedPlan plan,
+            TravelTimeMatrix matrix, StaminaLimit limit, List<TimelineSlotDto> fixedSlots) {
         List<PlaceCandidateDto> foodRanked = foodRankedOf(rankings);
         if (plan.visits().isEmpty() || foodRanked.isEmpty()) {
             return plan;

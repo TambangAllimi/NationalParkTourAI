@@ -7,6 +7,9 @@ import com.npjourney.journey.dto.JourneyItemResponseDto;
 import com.npjourney.journey.dto.JourneyLiveResponseDto;
 import com.npjourney.journey.dto.JourneyResponseDto;
 import com.npjourney.journey.dto.ReplacementCandidateResponseDto;
+import com.npjourney.journey.dto.ReplanConfirmRequestDto;
+import com.npjourney.journey.dto.ReplanProposalResponseDto;
+import com.npjourney.journey.dto.ReplanRequestDto;
 import com.npjourney.journey.edit.JourneyEditOrchestrator;
 import com.npjourney.journey.service.JourneyEditService;
 import jakarta.validation.Valid;
@@ -47,6 +50,22 @@ public class JourneyEditController {
             @PathVariable UUID journeyId,
             @Valid @RequestBody JourneyEditRequestDto request) {
         return ApiResultDto.ok(orchestrator.applyEdit(journeyId, request));
+    }
+
+    /** EDT-05 재계획 제안(저장 없음). */
+    @PostMapping("/{journeyId}/replan")
+    public ApiResultDto<ReplanProposalResponseDto> proposeReplan(
+            @PathVariable UUID journeyId,
+            @Valid @RequestBody ReplanRequestDto request) {
+        return ApiResultDto.ok(orchestrator.proposeReplan(journeyId, request));
+    }
+
+    /** EDT-06 재계획 확정(남은 구간 교체). */
+    @PostMapping("/{journeyId}/replan/confirm")
+    public ApiResultDto<JourneyResponseDto> confirmReplan(
+            @PathVariable UUID journeyId,
+            @Valid @RequestBody ReplanConfirmRequestDto request) {
+        return ApiResultDto.ok(orchestrator.confirmReplan(journeyId, request));
     }
 
     /** EDT-03 대체 후보(0~4곳). */

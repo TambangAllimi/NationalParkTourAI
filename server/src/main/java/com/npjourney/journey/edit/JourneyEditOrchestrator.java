@@ -18,7 +18,11 @@ import com.npjourney.journey.dto.JourneyLiveResponseDto;
 import com.npjourney.journey.dto.JourneyResponseDto;
 import com.npjourney.journey.dto.JourneyWeatherDto;
 import com.npjourney.journey.dto.ReplacementCandidateResponseDto;
+import com.npjourney.journey.dto.ReplanConfirmRequestDto;
+import com.npjourney.journey.dto.ReplanProposalResponseDto;
+import com.npjourney.journey.dto.ReplanRequestDto;
 import com.npjourney.journey.edit.WorkingItem.Kind;
+import com.npjourney.journey.replan.ReplanOrchestrator;
 import com.npjourney.journey.service.JourneyEditService;
 import com.npjourney.journey.service.JourneyService;
 import com.npjourney.pipeline.dto.PlaceCandidateDto;
@@ -38,8 +42,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -48,11 +52,12 @@ import org.springframework.stereotype.Service;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class JourneyEditOrchestrator {
 
     /** 대체 후보·미리보기 alternatives 의 최대 개수(API 설계서 "3~4개"). */
     static final int MAX_CANDIDATES = 4;
+
+    private static final String REPLAN_NOT_CONFIGURED = "ReplanOrchestrator 가 주입되지 않았습니다.";
 
     private final JourneyEditService journeyEditService;
     private final JourneyService journeyService;
@@ -61,6 +66,47 @@ public class JourneyEditOrchestrator {
     private final CandidateSearch candidateSearch;
     private final WeatherClient weatherClient;
     private final Clock clock;
+    private final ReplanOrchestrator replanOrchestrator;
+
+    @Autowired
+    public JourneyEditOrchestrator(JourneyEditService journeyEditService, JourneyService journeyService,
+            EditPlanner editPlanner, SessionConditionService sessionConditionService,
+            CandidateSearch candidateSearch, WeatherClient weatherClient, Clock clock,
+            ReplanOrchestrator replanOrchestrator) {
+        this.journeyEditService = journeyEditService;
+        this.journeyService = journeyService;
+        this.editPlanner = editPlanner;
+        this.sessionConditionService = sessionConditionService;
+        this.candidateSearch = candidateSearch;
+        this.weatherClient = weatherClient;
+        this.clock = clock;
+        this.replanOrchestrator = replanOrchestrator;
+    }
+
+    /** 재계획 없이 편집만 쓰는 호출부(단위 테스트)용. 재계획 메서드는 IllegalStateException 이다. */
+    public JourneyEditOrchestrator(JourneyEditService journeyEditService, JourneyService journeyService,
+            EditPlanner editPlanner, SessionConditionService sessionConditionService,
+            CandidateSearch candidateSearch, WeatherClient weatherClient, Clock clock) {
+        this(journeyEditService, journeyService, editPlanner, sessionConditionService, candidateSearch,
+                weatherClient, clock, null);
+    }
+
+    /** EDT-05: 재계획 제안(저장 없음). {@link ReplanOrchestrator} 에 위임한다. */
+    public ReplanProposalResponseDto proposeReplan(UUID journeyId, ReplanRequestDto request) {
+        return requireReplanOrchestrator().propose(journeyId, request);
+    }
+
+    /** EDT-06: 재계획 확정. {@link ReplanOrchestrator} 에 위임한다. */
+    public JourneyResponseDto confirmReplan(UUID journeyId, ReplanConfirmRequestDto request) {
+        return requireReplanOrchestrator().confirm(journeyId, request);
+    }
+
+    private ReplanOrchestrator requireReplanOrchestrator() {
+        if (replanOrchestrator == null) {
+            throw new IllegalStateException(REPLAN_NOT_CONFIGURED);
+        }
+        return replanOrchestrator;
+    }
 
     /** EDT-01: 저장 없이 변경 후 일정·타이밍·마감 초과 여부를 계산한다. */
     public JourneyEditPreviewResponseDto previewEdit(UUID journeyId, JourneyEditRequestDto request) {
