@@ -98,6 +98,10 @@ public class JourneyService {
             log.warn("journey.reason.skipped journeyId={} operation=updateReasons reason=JOURNEY_NOT_FOUND", journeyId);
             return;
         }
+        if (journeyRepository.hasEditLog(journeyId)) {
+            log.warn("journey.reason.skipped journeyId={} operation=updateReasons reason=EDITED", journeyId);
+            return;
+        }
         Journey journey = found.get();
         for (JourneyItem item : journey.getItems()) {
             String reason = reasonBySeqNo.get(item.getSeqNo());
@@ -116,7 +120,9 @@ public class JourneyService {
             log.warn("journey.reason.skipped journeyId={} operation=failReasons reason=JOURNEY_NOT_FOUND", journeyId);
             return;
         }
-        found.get().markReasonStatus(ReasonStatus.FAILED);
+        if (!journeyRepository.hasEditLog(journeyId)) {
+            found.get().markReasonStatus(ReasonStatus.FAILED);
+        }
         eventLogRepository.save(ReasonGenerationEvents.failed(userId, sessionId, journeyId, cause));
     }
 
@@ -126,7 +132,20 @@ public class JourneyService {
      */
     @Transactional
     public void applyEditedReasons(UUID journeyId, Map<Long, String> reasonByItemId) {
-        throw new UnsupportedOperationException("edit: S4 에서 구현");
+        Optional<Journey> found = journeyRepository.findWithItemsByJourneyId(journeyId);
+        if (found.isEmpty()) {
+            log.warn("journey.reason.skipped journeyId={} operation=applyEditedReasons reason=JOURNEY_NOT_FOUND",
+                    journeyId);
+            return;
+        }
+        Journey journey = found.get();
+        for (JourneyItem item : journey.getItems()) {
+            String reason = reasonByItemId.get(item.getItemId());
+            if (reason != null) {
+                item.updateReason(reason);
+            }
+        }
+        journey.markReasonStatus(ReasonStatus.DONE);
     }
 
     /**
@@ -135,7 +154,17 @@ public class JourneyService {
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void failEditedReasons(UUID journeyId, String userId, String sessionId, ReasonFailureCause cause) {
-        throw new UnsupportedOperationException("edit: S4 에서 구현");
+        Optional<Journey> found = journeyRepository.findById(journeyId);
+        if (found.isEmpty()) {
+            log.warn("journey.reason.skipped journeyId={} operation=failEditedReasons reason=JOURNEY_NOT_FOUND",
+                    journeyId);
+            return;
+        }
+        Journey journey = found.get();
+        if (journey.getReasonStatus() == ReasonStatus.PENDING) {
+            journey.markReasonStatus(ReasonStatus.FAILED);
+        }
+        eventLogRepository.save(ReasonGenerationEvents.failed(userId, sessionId, journeyId, cause));
     }
 
     /** 항목과 함께 읽고 존재(404) → 소유권(403) 순서로 확인한다. 소유자가 없으면 누구에게나 403 이다. */

@@ -32,6 +32,8 @@ public record WorkingItem(
         Integer travelTimeToNextMin,
         boolean travelEstimated) {
 
+    private static final double NO_SCORE = 0.0;
+
     /** 저장된 항목과의 관계. */
     public enum Kind {
         KEPT,
@@ -41,6 +43,7 @@ public record WorkingItem(
 
     /** 시각 배정 입력으로 쓸 후보 스냅샷. score 는 의미가 없다. */
     public PlaceCandidateDto toCandidate() {
-        throw new UnsupportedOperationException("edit: S4 에서 구현");
+        return new PlaceCandidateDto(placeType, placeRefId, placeName, category, point, source, sourceUrl, null, null,
+                durationMin, null, NO_SCORE);
     }
 }

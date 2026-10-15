@@ -116,7 +116,7 @@ public class JourneyItem extends BaseTimeEntity {
 
     /** 순번만 바꾼다. 시각·이동 값은 {@link #schedule} 로 따로 기록한다. */
     public void moveTo(int seqNo) {
-        throw new UnsupportedOperationException("edit: S4 에서 구현");
+        this.seqNo = seqNo;
     }
 
     public void markCompleted() {
