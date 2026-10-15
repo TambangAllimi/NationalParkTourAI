@@ -213,17 +213,17 @@
 
 **목표:** 만든 일정을 여행 전에 고치고 여행 중 진행 상황을 볼 수 있다.
 
-- [ ] `JourneyEditRequestDto`·`JourneyEditOperationDto`(REMOVE/REPLACE/REORDER/ADD) 검증(type별 필수 필드)
-- [ ] 연산 적용기: 기존 items에 operations를 순서대로 적용한 가상 목록을 만들고 엔진으로 영향 구간을 재계산(완료 항목은 고정)
-- [ ] EDT-01 미리보기: readOnly, LLM 미호출, `deltaReturnMin`, `overAvailableTime`, 초과 시 `alternatives` `[EDT-01 / F09·F06]` → 검증: 몇 번 호출해도 DB 변화 없음
-- [ ] EDT-02 적용: 변경 + `journey_edit_log`(manual_edit / local_add, before/after 스냅샷) 한 트랜잭션, 변경 항목만 Step E 후속, REMOVE는 `journey_item_removed` 이벤트 `[EDT-02 / F09·F06]`
-- [ ] EDT-03 대체 후보: 같은 카테고리·시간대 3~4곳(후보 검색은 ③/④ 포트 사용, 경계 확인) `[EDT-03 / F09]`
-- [ ] EDT-04 완료 / EDT-07 해제 `[EDT-04·07 / F10]`
-- [ ] JRN-06 진행 화면: 서버 시각 기준 현재·다음 항목, 날씨(④ WeatherClient, 없으면 null) `[JRN-06 / F10]`
+- [x] `JourneyEditRequestDto`·`JourneyEditOperationDto`(REMOVE/REPLACE/REORDER/ADD) 검증(type별 필수 필드)
+- [x] 연산 적용기: 기존 items에 operations를 순서대로 적용한 가상 목록을 만들고 순서 보존 시각 배정(`FixedOrderScheduler`, ADR-0060)으로 영향 구간을 재계산(완료 항목은 고정, ADR-0063)
+- [x] EDT-01 미리보기: readOnly, LLM 미호출, `deltaReturnMin`, `overAvailableTime`, 초과 시 `alternatives` `[EDT-01 / F09·F06]` → 검증: 몇 번 호출해도 DB 변화 없음
+- [x] EDT-02 적용: 변경 + `journey_edit_log`(manual_edit / local_add, before/after 스냅샷) 한 트랜잭션, 변경 항목만 Step E 후속, REMOVE는 `journey_item_removed` 이벤트 `[EDT-02 / F09·F06]`
+- [x] EDT-03 대체 후보: 같은 카테고리 최대 4곳(`CandidateSearch` 포트 사용. 시간대 조건은 `PlaceCandidateDto`에 영업시간이 없어 미적용 — edit.handoff 7.3 A3) `[EDT-03 / F09]`
+- [x] EDT-04 완료 / EDT-07 해제 `[EDT-04·07 / F10]`
+- [x] JRN-06 진행 화면: 서버 시각 기준 현재·다음 항목, 날씨(④ WeatherClient, 없으면 null) `[JRN-06 / F10]`
 
 **5주차 확인 사항**
-- [ ] 미리보기 결과와 적용 결과가 같은지(같은 입력 → 같은 출력 테스트)
-- [ ] B-3 지역 콘텐츠 추가(ADD)도 같은 부분 재계산 로직을 쓰는지
+- [x] 미리보기 결과와 적용 결과가 같은지(같은 입력 → 같은 출력 테스트)
+- [x] B-3 지역 콘텐츠 추가(ADD)도 같은 부분 재계산 로직을 쓰는지
 
 ---
 

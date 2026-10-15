@@ -14,10 +14,10 @@
 | orchestration | 4.10 | 3 | session, engine-1 | 통합됨(70c8b86) | `pipeline/orchestration/**`, `journey/**` | V30~V39 | 0050~0059 |
 | engine-2 | 4.11 | 4 | engine-1 | 통합됨(4a188ce) | `pipeline/engine/**` | 없음 | 0041~0049 |
 | journey-read | 4.12 | 4 | orchestration | 통합됨(6d80280) | `journey/**`, `common/config/AsyncConfig`(통합 요청) | V30~V39 | 0052~0059 |
-| edit | 5주차 | 5 | journey-read | 대기 | `journey/**`(편집), `pipeline/orchestration/**` | V30~V39 | 0060~0069 |
-| replan | 6주차 | 6 | edit | 대기 | `pipeline/engine/**`(lockedItems), `journey/**` | V30~V39 | 0060~0069 |
+| edit | 5주차 | 5 | journey-read | 통합됨(fdcc23c) | `journey/**`(편집), `pipeline/orchestration/**` | V30~V39 | 0060~0069 |
+| replan | 6주차 | 6 | edit | 대기 | `pipeline/engine/**`(lockedItems), `journey/**` | V30~V39 | 0070~0079 |
 
-번호대: 통합 담당 ADR `0030~0039`, engine Flyway `V40~`. 사용 중인 ADR: 0010(condition), 0040(engine-1), 0041~0043(engine-2), 0050·0051(orchestration), 0052·0053(journey-read). 다음 슬라이스(edit)는 `0060~`을 쓴다. 새 슬라이스가 생기면 비어 있는 10단위 번호대를 배정하고 이 표에 적는다.
+번호대: 통합 담당 ADR `0030~0039`, engine Flyway `V40~`. 사용 중인 ADR: 0010(condition), 0040(engine-1), 0041~0043(engine-2), 0050·0051(orchestration), 0052·0053(journey-read), 0060~0063(edit). 다음 슬라이스(replan)는 `0070~`을 쓴다. 새 슬라이스가 생기면 비어 있는 10단위 번호대를 배정하고 이 표에 적는다.
 
 ## 2. 슬라이스 블록 (프롬프트 작성용)
 

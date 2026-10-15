@@ -16,3 +16,7 @@
 | [0051](0051-fallback-policy-no-candidate.md) | 비어 있는 조건은 기본값·폴백 체인으로 채우고, 후보가 없으면 저장하지 않고 오류 응답. 오류 코드는 400 `INVALID_REQUEST` 유지로 확정(2026-10-10, 본문의 NO_CANDIDATE_FOUND 교체 계획은 폐기) | proposed | 2026-10-09 |
 | [0052](0052-step-e-async-after-commit.md) | Step E 는 커밋 후 별도 실행기에서 호출자 타임아웃을 걸어 실행하고, 어떤 실패도 FAILED 기록으로만 처리한다 | proposed | 2026-10-11 |
 | [0053](0053-response-time-offset-seoul.md) | Journey 응답의 모든 시각은 DTO 변환 계층에서 Asia/Seoul(+09:00)로 정규화한다 | proposed | 2026-10-11 |
+| [0060](0060-fixed-order-edit-scheduling.md) | 편집 재계산은 순서를 보존하는 시각 배정(FixedOrderScheduler)으로 하고 JourneyEngine.plan 을 재사용하지 않는다 | proposed | 2026-10-15 |
+| [0061](0061-edit-apply-three-phase-transaction.md) | 편집 적용은 읽기 트랜잭션 → 트랜잭션 밖 계산 → 짧은 쓰기 트랜잭션(행 잠금 + 지문 검증)으로 나눈다 | proposed | 2026-10-15 |
+| [0062](0062-step-e-after-edit.md) | 편집 후 Step E 는 추가·교체된 항목만 itemId 키로 다시 만들고, 오래된 실행은 편집 이력 가드와 최신 편집 우선으로 무시한다 | proposed | 2026-10-15 |
+| [0063](0063-completed-prefix-freeze-and-edit-status.md) | 완료 구간 고정은 마지막 완료 항목까지의 접두 구간 동결로 하고, 편집은 종료된 Journey 에서만 거절한다 | proposed | 2026-10-15 |

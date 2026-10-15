@@ -53,6 +53,7 @@
 | ENG-DT-01 | **결정론·오프셋:** 같은 입력 → `equals`, 카테고리 간 입력 순서 무관, 동점은 입력 순서, `+09:00`·`Z` 오프셋 유지 | AT-02 | JourneyEngineRulesDeterminismTest#acDt1_samePlanTwiceIsEqual, #acDt2_crossCategoryInputOrderDoesNotMatter, #acDt3_tieGoesToEarlierInputF2, #acDt4_offsetIsKeptAndWindowsUseStartWallClock; [JourneyEngineRegressionTest](../../server/src/test/java/com/npjourney/pipeline/engine/JourneyEngineRegressionTest.java)#acRg2_b0IsUnchangedAcrossStaminaAndZeroRest, #acRg3_fakeFixtureKeepsShapeForEveryStamina |
 | ENG-CF-01 | **설정 record 검증:** 상한 ≤ 0·값 null·역전/같은 창·초/나노·비정렬·겹침은 `IllegalArgumentException`(엔진 입력 오류가 아니라 설정 오류). 부분 지정은 기본값과 키 단위 병합, 불변 | 슬라이스 지시 | EngineRulePropertiesTest#acCf1_defaultStaminaLimits, #acCf2_partialOverrideMergesPerKey, #acCf3_nonPositiveLimitIsRejected, #acCf4_reversedWindowIsRejected, #acCf4_overlappingWindowsAreRejected |
 | ENG-ERR-01 | **행렬 누락:** 필요한 구간이 없으면(삽입 단계 포함) `IllegalStateException`, 메시지에 좌표 없음 | engine-1 2.6 | [JourneyEngineContractTest](../../server/src/test/java/com/npjourney/pipeline/engine/JourneyEngineContractTest.java)#acX1e2_insertionPhaseMissingLegFailsWithoutCoordinates |
+| ENG-ED-01 | **수동 편집 시각 배정(`JourneyEngine.FixedOrderScheduler`, 추가 전용 진입점):** 입력 방문 순서를 그대로 두고 앵커(출발지 또는 마지막 완료 항목)에서 이동·체류·휴식 간격으로 시각만 배정. 앵커가 방문이면 첫 방문 앞에 `restMin`. 귀가 마감은 판정만 하고 방문을 지우지 않음. 순서 결정·교체·식사 삽입·체력 상한은 적용하지 않음 | edit.handoff 2.5, ADR-0060 | [FixedOrderSchedulerTest](../../server/src/test/java/com/npjourney/pipeline/engine/FixedOrderSchedulerTest.java) (AC-ED-E1~E9: #keepsInputOrder, #assignsTimesFromAnchor, #restGoesBetweenVisitsOnly, #anchorVisitAddsRestBeforeFirstVisit, #deadlineBoundary, #overDeadlineKeepsEverySlot, #emptyVisitsReturnsDirectLegHome) |
 
 ## 3. 팀 확정 대기 값
 
@@ -78,6 +79,7 @@
 - 창 직전에 끝나는 FOOD 가 있으면 두 번째 FOOD 가 붙어 연속 두 끼가 될 수 있다(허용 오차·재배치는 새 수치가 필요해 미도입).
 - 일정이 틈 없이 이어지므로 하루가 이르게 끝나는 일정에서는 저녁 창이 의미 없다. 대기 시간을 넣어 창에 맞추지 않는다.
 - Fake 후보는 권역당 FOOD 1곳이라 데모 일정에서는 식사 끼워 넣기가 보이지 않는다.
+- 수동 편집(`FixedOrderScheduler`)은 체력 상한·식사 창을 적용하지 않는다. 사용자가 정한 순서를 그대로 두고 마감 초과만 `overAvailableTime` 으로 알린다(ENG-ED-01).
 - `lockedItems`, `returnPoint ≠ origin`(재계획), AT-12 낮은 평점 제외는 이 문서 범위 밖이다. 엔진은 가중 점수 0.0 도 최하위로 유지한다.
 
 ## 5. 정리 후보 (이번 슬라이스에서 하지 않음)
