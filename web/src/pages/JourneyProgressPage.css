@@ -1,0 +1,531 @@
+/*
+  M-1 여행 중 진행 화면 전용 스타일.
+  화면 틀·색 변수(.b1-page)와 지도 영역·안내 토스트는 B-1(JourneyPage.css)을 같이 써요.
+  여기에는 M-1에만 있는 카드·체크리스트·확인 창 스타일만 둬요.
+*/
+
+.m1-content h1,
+.m1-content h2 {
+  /* 기본 h1·h2 색(index.css)은 다크 모드에서 밝아져서 짙은 본문 색으로 고정해요. */
+  color: var(--color-text-primary);
+}
+
+.m1-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.m1-journey-badge {
+  min-height: 25px;
+  padding: 4px 10px;
+
+  background-color: var(--color-selected-bg);
+  color: var(--b1-label);
+  border: 1px solid var(--b1-chip-line);
+
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+}
+
+.m1-journey-badge.is-ended {
+  background-color: var(--b1-endpoint-bg);
+  color: var(--b1-muted);
+  border-color: var(--b1-endpoint-line);
+}
+
+
+/* =========================
+   날씨
+========================= */
+.m1-weather {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  min-height: 88px;
+  padding: 12px 14px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--b1-line);
+  border-radius: var(--card-radius);
+}
+
+.m1-weather-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  width: 64px;
+  height: 64px;
+
+  background-color: var(--b1-avatar-bg);
+  border-radius: 50%;
+
+  font-size: 30px;
+}
+
+.m1-weather-text {
+  flex: 1;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.m1-weather-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+
+  margin: 0;
+}
+
+.m1-weather-label {
+  font-size: 16px;
+}
+
+.m1-weather-temp {
+  padding: 2px 8px;
+
+  background-color: var(--color-selected-bg);
+  color: var(--b1-label);
+  border-radius: 999px;
+
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+}
+
+.m1-weather-time,
+.m1-weather-loading {
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: 11px;
+}
+
+.m1-weather.is-error .m1-weather-icon {
+  background-color: #F7EDE6;
+}
+
+.m1-weather-error {
+  margin: 0;
+
+  color: #A0522D;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.m1-weather-retry {
+  flex-shrink: 0;
+
+  padding: 6px 10px;
+
+  background-color: var(--color-surface);
+  color: var(--b1-label);
+  border: 1px solid var(--b1-chip-line);
+  border-radius: 999px;
+
+  font-family: var(--font-family-base);
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+
+  cursor: pointer;
+}
+
+
+/* =========================
+   현재 · 다음 카드
+========================= */
+.m1-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.m1-slot-label {
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: 13px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.m1-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  padding: 14px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--b1-line);
+  border-radius: var(--card-radius);
+}
+
+.m1-card.is-current {
+  border: 2px solid var(--color-primary);
+}
+
+.m1-card.is-empty {
+  background-color: var(--b1-endpoint-bg);
+  border-style: dashed;
+}
+
+.m1-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.m1-card-name {
+  min-width: 0;
+
+  font-size: 15px;
+}
+
+.m1-card-time,
+.m1-card-empty {
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: var(--font-size-caption);
+}
+
+.m1-complete-button {
+  align-self: flex-start;
+
+  margin-top: 4px;
+  padding: 8px 14px;
+
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border: none;
+  border-radius: var(--button-radius);
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+
+  cursor: pointer;
+}
+
+/* 상태 배지: 완료 · 진행 중 · 예정 */
+.m1-status {
+  flex-shrink: 0;
+
+  padding: 3px 9px;
+
+  border-radius: 999px;
+
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+.m1-status.is-progress {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.m1-status.is-done {
+  background-color: var(--color-selected-bg);
+  color: var(--b1-label);
+}
+
+.m1-status.is-planned {
+  background-color: var(--color-surface);
+  color: var(--b1-muted);
+  border: 1px solid var(--b1-category-line);
+}
+
+
+/* =========================
+   오늘 전체 Journey 체크리스트
+========================= */
+.m1-checklist,
+.m1-memory {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.m1-section-title {
+  margin: 0;
+
+  font-size: 16px;
+  font-weight: var(--font-weight-bold);
+}
+
+.m1-section-help {
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: 12px;
+}
+
+.m1-check-list {
+  display: flex;
+  flex-direction: column;
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+}
+
+.m1-check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  min-height: 41px;
+  padding: 8px 12px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--b1-line);
+  border-radius: 8px;
+}
+
+.m1-check-row.is-in_progress {
+  background-color: var(--color-selected-bg);
+  border: 2px solid var(--color-primary);
+}
+
+.m1-check-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  width: 22px;
+  height: 22px;
+
+  color: var(--b1-muted);
+  font-size: 14px;
+}
+
+.m1-check-row.is-done .m1-check-mark,
+.m1-check-row.is-in_progress .m1-check-mark {
+  color: var(--color-primary);
+}
+
+/* 진행 중 항목의 체크: 누를 수 있다는 게 보이도록 테두리 */
+.m1-check-mark.is-button {
+  padding: 0;
+
+  background-color: var(--color-surface);
+  border: 2px solid var(--color-primary);
+  border-radius: 6px;
+
+  font-size: 10px;
+
+  cursor: pointer;
+}
+
+/* 가장 최근 완료 항목의 ✓: 다시 누르면 완료 취소 */
+.m1-check-mark.is-undo {
+  border-color: var(--b1-chip-line);
+
+  font-size: 13px;
+}
+
+.m1-check-time {
+  flex-shrink: 0;
+
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+}
+
+.m1-check-row.is-planned .m1-check-time {
+  color: var(--b1-muted);
+}
+
+.m1-check-name {
+  flex: 1;
+  min-width: 0;
+
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.m1-check-row.is-done .m1-check-name {
+  color: var(--b1-muted);
+}
+
+.m1-check-leg {
+  margin: 0;
+  padding: 4px 0 4px 24px;
+
+  color: var(--b1-muted);
+  font-size: 11px;
+}
+
+.m1-check-item + .m1-check-item {
+  margin-top: 4px;
+}
+
+
+/* =========================
+   오늘의 추억 · 재계획 · 종료
+========================= */
+.m1-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.m1-photo-slot {
+  aspect-ratio: 1 / 1;
+
+  background-color: var(--b1-avatar-bg);
+  border: 1px solid var(--b1-line);
+  border-radius: 8px;
+}
+
+.m1-replan {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  padding: 16px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--b1-line);
+  border-radius: var(--card-radius);
+}
+
+.m1-replan-title {
+  margin: 0;
+
+  font-size: 15px;
+  font-weight: var(--font-weight-bold);
+}
+
+.m1-replan-text {
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+
+.m1-ended {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  padding: 16px;
+
+  background-color: var(--b1-endpoint-bg);
+  border: 1px solid var(--b1-endpoint-line);
+  border-radius: var(--card-radius);
+}
+
+.m1-ended-title {
+  font-size: 15px;
+}
+
+.m1-ended-text {
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+
+
+/* =========================
+   여행 종료 확인 창
+========================= */
+.m1-confirm-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+}
+
+.m1-confirm-scrim {
+  position: absolute;
+  inset: 0;
+
+  background-color: rgba(28, 43, 26, 0.45);
+}
+
+.m1-confirm {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  width: 100%;
+  max-width: 340px;
+  padding: 20px;
+
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  border-radius: 12px;
+
+  text-align: left;
+}
+
+.m1-confirm-title {
+  margin: 0;
+
+  color: var(--color-text-primary);
+  font-size: 17px;
+  font-weight: var(--font-weight-bold);
+}
+
+.m1-confirm-text {
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: var(--font-size-body);
+  line-height: 1.5;
+}
+
+.m1-confirm-actions {
+  display: flex;
+  gap: 8px;
+
+  margin-top: 6px;
+}
+
+.m1-confirm-cancel,
+.m1-confirm-ok {
+  flex: 1;
+
+  height: 46px;
+
+  border-radius: var(--button-radius);
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+
+  cursor: pointer;
+}
+
+.m1-confirm-cancel {
+  background-color: var(--color-surface);
+  color: var(--b1-label);
+  border: 1px solid var(--b1-chip-line);
+}
+
+.m1-confirm-ok {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border: 1px solid var(--color-primary);
+}

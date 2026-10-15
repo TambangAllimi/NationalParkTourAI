@@ -91,23 +91,39 @@ function JourneyPage() {
 
   const closeNotice = useCallback(() => setNotice(''), [])
 
-  // 아직 화면·API가 없는 버튼들: 임시 안내만 보여줘요.
-  // TODO: M-5 추천 근거 화면이 생기면 navigate(`/journeys/${journeyId}/items/${item.itemId}/reason`) 같은 이동으로 바꿔요.
+  // 장소 카드 '추천 이유·정보출처 확인하기' 또는 출처 배지 → M-5 추천 근거 화면
   const handleOpenReason = (item) => {
-    setNotice(`'${item.placeName}' 추천 이유·정보출처 화면(M-5)은 준비 중이에요.`)
+    if (!journey) return
+    navigate(`/journey/${journey.journeyId}/items/${item.itemId}/reason`)
   }
+
+  // 아직 화면·API가 없는 버튼들: 임시 안내만 보여줘요.
   // B-2 주변 지역 콘텐츠로 이동. 권역과 journeyId를 넘겨요.
   const handleNearby = () => {
     navigate('/journey/nearby', {
       state: { journeyId: journey?.journeyId ?? null, region: journey?.region },
     })
   }
-  // TODO: JRN-04 PATCH /api/v1/journeys/{journeyId}/status { status: 'IN_PROGRESS' } 후 M-1로 이동
-  const handleStart = () => setNotice('여행 시작(M-1)은 준비 중이에요.')
+  // M-1 여행 진행 화면으로 이동. M-1은 journeyId로 같은 Journey 데이터를 다시 불러와요.
+  // TODO: 이동 전에 JRN-04 PATCH /api/v1/journeys/{journeyId}/status { status: 'IN_PROGRESS' } 호출
+  const handleStart = () => {
+    navigate('/journey/progress', {
+      state: { journeyId: journey?.journeyId ?? null, durationType: journey?.durationType },
+    })
+  }
   // TODO: Journey 저장 API·내 여행(R-3) 연결 방식 확인 필요
   const handleSave = () => setNotice('Journey 저장은 준비 중이에요.')
-  // TODO: 기능 정의서상 [조건 수정] → M-2 Journey 협의·수정 화면
-  const handleEdit = () => setNotice('조건 수정(M-2) 화면은 준비 중이에요.')
+  // [조건 수정] → M-2 Journey 수정 화면. M-2도 journeyId로 같은 Journey를 다시 불러와요.
+  const handleEdit = () => {
+    navigate('/journey/edit', {
+      state: {
+        journeyId: journey?.journeyId ?? null,
+        durationType: journey?.durationType,
+        conditions,
+        quickAnswers,
+      },
+    })
+  }
 
   return (
     <div className="b1-page">

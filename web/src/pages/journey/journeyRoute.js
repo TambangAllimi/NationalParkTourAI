@@ -80,6 +80,10 @@ export function buildJourneyRoute(journey) {
     const to = stops[index + 1]
     let travelMin
     let estimated
+    // 구간별 교통수단이 따로 있으면 그걸 쓰고, 없으면 Journey 전체 교통수단을 써요.
+    // (M-4 재계획 '대중교통 위주로 변경' mock이 남은 구간만 바꿀 때 써요. 기존 데이터에는 없는 값이라 B-1은 그대로예요)
+    // TODO(백엔드 확인): 설계서 JourneyResponseDto에는 구간별 교통수단 필드가 없어요. 이름·위치 확정 필요
+    let legTransport = null
 
     if (from.kind === 'ORIGIN') {
       travelMin = timing?.originTravelMin ?? null
@@ -87,16 +91,18 @@ export function buildJourneyRoute(journey) {
     } else if (to.kind === 'RETURN') {
       travelMin = timing?.returnTravelMin ?? null
       estimated = timing?.returnTravelEstimated ?? false
+      legTransport = timing?.returnTransport ?? null
     } else {
       travelMin = from.item.travelTimeToNextMin ?? null
       estimated = from.item.travelEstimated ?? false
+      legTransport = from.item.transportToNext ?? null
     }
 
     return {
       key: `${from.key}->${to.key}`,
       fromKey: from.key,
       toKey: to.key,
-      transport,
+      transport: legTransport ?? transport,
       travelMin,
       estimated,
     }
