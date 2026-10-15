@@ -432,7 +432,8 @@ class JourneyEditContractFilesTest {
 		JsonNode example = node(file, pointer);
 
 		assertThat(example.at("/error/message").stringValue()).isEqualTo(message);
-		String code = pointer.contains("409") ? "INVALID_STATUS_TRANSITION" : "INVALID_REQUEST";
+		String code = pointer.contains("concurrentEdit") ? "EDIT_CONFLICT"
+				: pointer.contains("409") ? "INVALID_STATUS_TRANSITION" : "INVALID_REQUEST";
 		assertThat(example.at("/error/code").stringValue()).isEqualTo(code);
 		assertThat(example.get("data").isNull()).isTrue();
 	}

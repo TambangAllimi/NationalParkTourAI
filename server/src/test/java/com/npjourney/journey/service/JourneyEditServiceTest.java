@@ -700,13 +700,13 @@ class JourneyEditServiceTest {
 	// ---- commit: 거절 ----
 
 	@Test
-	@DisplayName("AC-ED-A6 지문이 로드 때와 다르면 409 INVALID_STATUS_TRANSITION(동시 변경 메시지), 아무것도 바꾸지 않는다")
+	@DisplayName("AC-ED-A6 지문이 로드 때와 다르면 409 EDIT_CONFLICT, 아무것도 바꾸지 않는다")
 	void staleFingerprintIsConflict() {
 		Journey journey = givenJourney(EditFixtures.scenario().build());
 		EditCommit stale = new EditCommit("stale-fingerprint", EditType.MANUAL_EDIT,
 				removeThirdCommit(baseOf(journey)).items(), 20, true, 30, false, 2, ids(103L));
 
-		assertBusiness(() -> service.commit(JOURNEY_ID, stale), ErrorCode.INVALID_STATUS_TRANSITION,
+		assertBusiness(() -> service.commit(JOURNEY_ID, stale), ErrorCode.EDIT_CONFLICT,
 				CONFLICT_MESSAGE);
 
 		assertThat(idsOf(journey)).containsExactly(101L, 102L, 103L, 104L, 105L);
@@ -722,7 +722,7 @@ class JourneyEditServiceTest {
 		EditCommit commit = removeThirdCommit(baseOf(journey));
 		journey.getItems().get(4).markCompleted();
 
-		assertBusiness(() -> service.commit(JOURNEY_ID, commit), ErrorCode.INVALID_STATUS_TRANSITION,
+		assertBusiness(() -> service.commit(JOURNEY_ID, commit), ErrorCode.EDIT_CONFLICT,
 				CONFLICT_MESSAGE);
 
 		assertThat(idsOf(journey)).containsExactly(101L, 102L, 103L, 104L, 105L);

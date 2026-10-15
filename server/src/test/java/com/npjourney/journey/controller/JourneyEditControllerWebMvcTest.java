@@ -429,7 +429,7 @@ class JourneyEditControllerWebMvcTest {
 						"/responses/400/emptyResult"),
 				Arguments.of(endpoint, ErrorCode.ROUTE_CALL_FAILED, null, "/responses/502")));
 		Stream<Arguments> concurrent = Stream.of(
-				Arguments.of(Endpoint.APPLY, ErrorCode.INVALID_STATUS_TRANSITION, conflict,
+				Arguments.of(Endpoint.APPLY, ErrorCode.EDIT_CONFLICT, conflict,
 						"/responses/409/concurrentEdit"));
 		Stream<Arguments> items = Stream.of(Endpoint.CANDIDATES, Endpoint.COMPLETE, Endpoint.UNCOMPLETE,
 				Endpoint.LIVE).flatMap(endpoint -> Stream.of(

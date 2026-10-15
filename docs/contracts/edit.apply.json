@@ -361,7 +361,7 @@
         "success": false,
         "data": null,
         "error": {
-          "code": "INVALID_STATUS_TRANSITION",
+          "code": "EDIT_CONFLICT",
           "message": "다른 요청으로 일정이 먼저 변경되었습니다. 새로 불러온 뒤 다시 시도해 주세요."
         }
       }

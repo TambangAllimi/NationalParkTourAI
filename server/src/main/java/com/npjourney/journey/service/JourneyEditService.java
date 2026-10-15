@@ -47,7 +47,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class JourneyEditService {
 
     static final String CLOSED_JOURNEY_MESSAGE = "종료된 여행은 수정할 수 없습니다.";
-    static final String EDIT_CONFLICT_MESSAGE = "다른 요청으로 일정이 먼저 변경되었습니다. 새로 불러온 뒤 다시 시도해 주세요.";
 
     private final JourneyRepository journeyRepository;
     private final JourneyEditLogRepository journeyEditLogRepository;
@@ -171,7 +170,7 @@ public class JourneyEditService {
     }
 
     private static BusinessException editConflict() {
-        return new BusinessException(ErrorCode.INVALID_STATUS_TRANSITION, EDIT_CONFLICT_MESSAGE);
+        return new BusinessException(ErrorCode.EDIT_CONFLICT);
     }
 
     // ---- 변경 ----

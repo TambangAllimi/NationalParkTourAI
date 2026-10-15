@@ -423,7 +423,7 @@ class JourneyEditApplyIntegrationTest extends JourneyEditIntegrationSupport {
 	}
 
 	@Test
-	@DisplayName("AC-ED-A6 읽은 뒤 다른 편집이 먼저 커밋되면 commit 은 409 INVALID_STATUS_TRANSITION(동시 변경 메시지)이고 DB 변경·edit_log 가 더해지지 않는다")
+	@DisplayName("AC-ED-A6 읽은 뒤 다른 편집이 먼저 커밋되면 commit 은 409 EDIT_CONFLICT 이고 DB 변경·edit_log 가 더해지지 않는다")
 	void commitDetectsConcurrentEdit() throws Exception {
 		EditCase editCase = newEditCase();
 		authenticateAs(editCase.owner().userId());
@@ -435,7 +435,7 @@ class JourneyEditApplyIntegrationTest extends JourneyEditIntegrationSupport {
 
 		assertThatThrownBy(() -> journeyEditService.commit(editCase.journey().journeyId(), commit))
 				.isInstanceOfSatisfying(BusinessException.class, error -> {
-					assertThat(error.errorCode()).isEqualTo(ErrorCode.INVALID_STATUS_TRANSITION);
+					assertThat(error.errorCode()).isEqualTo(ErrorCode.EDIT_CONFLICT);
 					assertThat(error.getMessage()).isEqualTo(CONFLICT_MESSAGE);
 				});
 
@@ -457,7 +457,7 @@ class JourneyEditApplyIntegrationTest extends JourneyEditIntegrationSupport {
 
 		assertThatThrownBy(() -> journeyEditService.commit(editCase.journey().journeyId(), commit))
 				.isInstanceOfSatisfying(BusinessException.class, error -> {
-					assertThat(error.errorCode()).isEqualTo(ErrorCode.INVALID_STATUS_TRANSITION);
+					assertThat(error.errorCode()).isEqualTo(ErrorCode.EDIT_CONFLICT);
 					assertThat(error.getMessage()).isEqualTo(CONFLICT_MESSAGE);
 				});
 
@@ -603,7 +603,7 @@ class JourneyEditApplyIntegrationTest extends JourneyEditIntegrationSupport {
 			assertThat(statuses).containsExactly(200, 409);
 			MvcResult conflict = results.stream().filter(result -> result.getResponse().getStatus() == 409)
 					.findFirst().orElseThrow();
-			JsonNode error = ApiJson.error(conflict, ErrorCode.INVALID_STATUS_TRANSITION);
+			JsonNode error = ApiJson.error(conflict, ErrorCode.EDIT_CONFLICT);
 			assertThat(error.get("message").stringValue()).isEqualTo(CONFLICT_MESSAGE);
 		}
 		finally {
