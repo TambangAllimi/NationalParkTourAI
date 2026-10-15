@@ -163,3 +163,178 @@ Handoff 7.7 S3 행이 "이미 통과"로 지정한 D1~D3·D5~D9·Y4·E9·X1~X3 �
 ./gradlew test --tests "com.npjourney.journey.integration.JourneyEdit*" --tests "com.npjourney.journey.integration.JourneyItemComplete*" --tests "com.npjourney.journey.integration.JourneyLive*"   # Docker 필요
 ./gradlew test   # 전체: 기존 2399 통과 + 신규 269 통과·382 실패(RED)
 ```
+
+## 9. VERIFY 결과 (S7)
+
+> 번호 안내: 위 8장이 이미 "재현 명령"이어서 이 절은 9장으로 붙인다(요청의 "8. VERIFY 결과"에 해당). 기존 1~8장은 수정하지 않았다.
+
+- **모드:** VERIFY / **대상 HEAD:** `c2b86f8`(구현 GREEN 체크포인트, 작업 트리 깨끗) / **시작 HEAD:** `5be3c7f` / **일자:** 2026-10-15 / **환경:** Docker Desktop 29.3.1, Testcontainers PostgreSQL
+- 프로덕션 코드·`build.gradle`·기존 테스트는 건드리지 않았다. 변이 점검은 저장소 밖 스크래치 복사본에서만 했고 `git status --short` 가 비어 있다.
+
+### 9.1 실행 명령·결과
+
+| # | 명령 (`server/` 에서) | 결과 |
+|---|---|---|
+| 1 | `./gradlew check` | BUILD SUCCESSFUL 1s. `:test` 가 UP-TO-DATE(직전 구현 실행 결과 재사용)여서 증거로 쓰지 않았다 |
+| 2 | `./gradlew cleanTest check` (테스트 강제 재실행 + JaCoCo 게이트) | **BUILD SUCCESSFUL 2m 19s**, 169 클래스, **3050건 통과 / 실패 0 / 오류 0 / skipped 0** |
+| 3 | `./gradlew cleanTest check` (마지막에 한 번 더) | **BUILD SUCCESSFUL 2m 12s**, 3050 / 0 / 0 / 0 (두 번 모두 같은 결과) |
+| 4 | `./gradlew cleanTest test --tests "com.npjourney.journey.integration.JourneyEdit*" --tests "…JourneyItemComplete*" --tests "…JourneyLive*"` ×2 | 9.5 참조 |
+
+- 3050 = 기존 2399 + 신규 651. 신규 651건은 25개 클래스(9.6)에서 전부 통과했다.
+- `jacocoTestCoverageVerification`(LINE·BRANCH 0.80 규칙)이 `check` 에 포함돼 통과했다.
+
+### 9.2 커버리지 (`build/reports/jacoco/test/jacocoTestReport.xml`)
+
+**측정 대상 여부 (`server/build.gradle` 읽음, 수정 없음):** 제외 목록은 `**/*Application.class`, `**/common/config/**`, `**/dto/**`, `**/pipeline/fake/**` 4개뿐이다. 이 슬라이스의 `journey/edit`·`journey/service`·`journey/event`·`journey/controller`·`journey/entity`·`pipeline/engine` 은 모두 측정 대상이다. 새 DTO(`journey/dto/**`)만 제외되며 AC-ED-D2·F2·T1 이 보호한다. `FixedOrderScheduler` 는 별도 파일이 아니라 `JourneyEngine` 의 중첩 클래스(소스 16개 유지, E9)이며 측정 대상이다.
+
+| 패키지 | LINE 커버/전체 | LINE % | BRANCH 커버/전체 | BRANCH % |
+|---|---|---|---|---|
+| `journey/edit` | 378 / 381 | **99.2** | 256 / 272 | **94.1** |
+| `journey/service` | 250 / 252 | **99.2** | 78 / 86 | **90.7** |
+| `journey/event` | 184 / 189 | **97.4** | 40 / 42 | **95.2** |
+| `journey/controller` | 17 / 17 | **100.0** | 2 / 2 | **100.0** |
+| `journey/entity` | 86 / 86 | 100.0 | 9 / 10 | 90.0 |
+| `pipeline/engine` | 402 / 407 | **98.8** | 196 / 198 | **99.0** |
+| 전체(제외 목록 적용) | 2103 / 2130 | 98.7 | 751 / 786 | 95.5 |
+
+슬라이스 클래스별(LINE / BRANCH):
+
+| 클래스 | LINE | BRANCH |
+|---|---|---|
+| `EditPlanner` | 114/114 100% | 74/82 90.2% |
+| `EditOperationApplier` | 76/76 100% | 48/50 96.0% |
+| `EditOperationValidator` | 34/36 94.4% | 62/67 92.5% |
+| `LiveItemSelector` | 13/13 100% | 22/22 100% |
+| `JourneyEditOrchestrator` | 129/130 99.2% | 50/51 98.0% |
+| `JourneyEditService` | 110/112 98.2% | 45/52 86.5% |
+| `JourneyEditRecords` | 41/41 100% | 3/4 **75.0%** (분기 4개짜리 클래스, 아래) |
+| `JourneyService` | 74/74 100% | 30/30 100% |
+| `JourneyEditController` | 6/6 100% | 0/0 |
+| `ReasonGenerationRunner` | 147/152 96.7% | 40/42 95.2% |
+| `JourneyCreatedEventListener` | 31/31 100% | 0/0 |
+| `JourneyEngine` + `FixedOrderScheduler` | 26/26 + 31/31 100% | 4/4 + 10/10 100% |
+
+**80% 미만 클래스는 `JourneyEditRecords` 의 BRANCH 한 건(75.0%, 3/4)뿐**이고 패키지 기준은 모두 충족한다(게이트는 집계 기준). 미커버 항목 전체:
+
+| 위치 | 미커버 내용 | 평가 |
+|---|---|---|
+| `JourneyEditRecords.textOf` | `time == null` 분기(시각 null 스냅샷) | 정상 흐름에서는 시각이 항상 있다. 방어 코드 |
+| `EditOperationValidator` L33~34·40~41·43 | `operations` null/빈/null 원소, `type == null` 의 던짐 | 컨트롤러 `@Valid` 가 먼저 막아 단위 테스트가 직접 부르지 않는 이중 방어. 단위 테스트 1~2건으로 닫을 수 있다 |
+| `EditPlanner` L166 | `journey.transport() == null` → 기본 `PRIVATE_CAR` | DB `transport` 가 NOT NULL 이면 도달 불가. 확인 필요 |
+| `EditPlanner` L216·223 | 저장된 첫 쌍의 `travelTimeToNextMin == null` 이면서 항목 ≥ 2, `restLevel == null` | 이행 데이터 방어 |
+| `EditPlanner` L109~112 | `requireSchedulable` 의 개별 null 조합 일부 | R11 이 대표 조합(departure·origin NULL)만 본다 |
+| `JourneyEditOrchestrator.findSession` | `SESSION_NOT_FOUND` 가 아닌 `BusinessException` 의 재던짐 | 미검증(낮은 위험) |
+| `JourneyEditService` L227~236 | `hasSameSchedule`/`sameInstant` 의 null 쪽, `toMap` 병합 람다, `findItem.orElseThrow` 람다 | 도달 불가·방어 |
+| `ReasonGenerationRunner.runEdited` 의 `catch (RuntimeException)` | 포트 예외는 `callPort` 가 `StepFailure` 로 감싸 이 catch 에 닿지 않는다 | 방어 코드. `run()` 쪽 같은 catch 도 기존부터 미커버 |
+
+### 9.3 `@Disabled`·`assumeTrue`·`Thread.sleep` 의존 검사
+
+| 검사 | 범위 | 결과 |
+|---|---|---|
+| `@Disabled`, `@Ignore`, `@EnabledIf/@DisabledIf` | `server/src/test` 전체 | **0건** |
+| `assumeTrue/assumeFalse/Assumptions` | 새 테스트 31개 파일 | **0건** |
+| `Thread.sleep`·`TimeUnit.*.sleep`·`parkNanos` | 새 테스트 31개 파일 | **0건** (주석 1줄에 "sleep 에 의존하지 않고"만 있음). 저장소의 `sleep` 은 기존 `Eventually` 폴링 유틸 안의 것뿐이다 |
+| 시계 의존 | `JourneyLiveIntegrationTest` 만 `OffsetDateTime.now()` 로 상대 시각 픽스처를 만든다 | 과거 4h~3h 전·체류 ±90분·미래 3h~4h 후라 경계에서 멀어 안정적. 경계(`now == arrival` 등)는 `LiveItemSelectorTest` 가 명시적 `now` 로 본다 |
+
+Step E 비동기 대기는 `Eventually`/`awaitCalls`/`StepEExecutorProbe.awaitIdle()`(조건 폴링, 타임아웃 있음)이고 A11 은 `CyclicBarrier` 로 결정적이다.
+
+### 9.4 AC 커버 감사 (6장 141개 AC, 필수 80개)
+
+`docs/design/handoff/edit.handoff.md` 6장의 AC 번호를 추출해 새 테스트 소스의 `AC-ED-xx` DisplayName 과 대조했다.
+
+- **필수 80개 중 DisplayName 에서 직접 못 찾은 것 3개는 X1·X2·X4** 이며 회귀·게이트 항목이라 테스트 메서드가 없는 것이 맞다(9.1: 기존 2399건 통과, `check` 통과로 증명). 나머지 필수 77개는 모두 하나 이상의 테스트에 있고 전부 통과했다.
+- 필수가 아닌 AC 중 C7·K3 는 `AC-ED-M7·C7`, `AC-ED-K1·K3` 처럼 묶음 DisplayName 에 있고, Y5 는 4장 매핑대로 M1·M2 통합이 덮는다. 테스트 소스에 있으나 Handoff 에 없는 AC 번호는 0개다.
+- 9.1 의 신규 651건 모두 통과, `@Disabled` 0.
+- **단언 강도 표본 검토:** `JourneyEditApplyIntegrationTest`(A1~A12·R·C·T2), `JourneyEditCommitBoundaryIntegrationTest`(A4·S8·R10), `JourneyEditPreviewIntegrationTest`(P1·P5·P6), `JourneyLiveIntegrationTest`, `JourneyEditStepEIntegrationTest`(S5·S6)를 읽었다. 대부분 상태 코드만이 아니라 응답 본문·DB 행(`itemRows`/`journeyRow`/`stateOf`)·edit_log·event_log 를 함께 단언한다. 약점은 아래 둘이다.
+
+| # | 약점 | 영향 |
+|---|---|---|
+| W1 | **AC-ED-S6 통합 테스트(`latestEditWins`)는 "A 의 결과가 폐기됐다"를 구별하지 못한다.** A·B 가 같은 게이트에서 함께 풀리고 같은 스텁 문구를 쓰므로, A 의 결과가 저장돼도 최종 DB 상태(이유 값·DONE·FAILED 0·레지스트리 0)가 같다. 변이 ⑦ 은 통합 149건에서 **생존**했다. | 폐기 자체는 `EditedRunnerTest` 4건이 잡는다(변이 ⑦ 검출). 통합 수준 증명만 약하다. 권고: A 용 문구와 B 용 문구가 다른 스텁으로 "A 값이 어떤 행에도 남지 않는다"를 단언 |
+| W2 | **AC-ED-A10 은 Handoff 문구(REORDER)와 달리 ADD 로 2개·8개 Journey 의 SELECT 수를 비교한다.** `prepared − 엔티티 쓰기 수` 라는 간접 지표이기도 하다. | REORDER 경로의 N+1 은 이 테스트가 직접 보지 못한다(UPDATE 는 변경 행에 비례해 허용). 낮은 위험 |
+
+### 9.5 재현성 (flaky 검사)
+
+`--rerun-tasks` 없이 같은 명령을 연속 두 번 실행하면 둘째가 UP-TO-DATE 로 건너뛰어 의미가 없다. 그래서 `cleanTest` 로 테스트 태스크만 강제 재실행했다(컴파일 캐시는 그대로).
+
+| 회차 | 명령 | 결과 |
+|---|---|---|
+| 1 | `./gradlew cleanTest test --tests "com.npjourney.journey.integration.JourneyEdit*" --tests "…JourneyItemComplete*" --tests "…JourneyLive*"` | BUILD SUCCESSFUL 1m 3s |
+| 2 | 같은 명령 | BUILD SUCCESSFUL 1m 2s, 11개 클래스 **149건 통과 / 실패 0 / 오류 0 / skipped 0** |
+
+여기에 9.1 의 전체 실행 2회(3050건 모두 통과)까지 합쳐 같은 통합 테스트를 총 4회 돌렸고 결과가 모두 같다. flaky 없음.
+
+### 9.6 신규 테스트 클래스별 결과 (651건, 전부 통과)
+
+| 클래스 | 건수 | 클래스 | 건수 |
+|---|---|---|---|
+| `EditDependencyRulesTest` | 21 | `JourneyEditPreviewIntegrationTest` | 57 |
+| `EditOperationApplierTest` | 26 | `JourneyEditApplyIntegrationTest` | 35 |
+| `EditOperationValidatorTest` | 33 | `JourneyEditCandidatesIntegrationTest` | 7 |
+| `EditPlannerTest` | 36 | `JourneyEditCommitBoundaryIntegrationTest` | 5 |
+| `JourneyEditOrchestratorTest` | 31 | `JourneyEditContractIntegrationTest` | 7 |
+| `LiveItemSelectorTest` | 14 | `JourneyEditSecurityIntegrationTest` | 10 |
+| `FixedOrderSchedulerTest` | 19 | `JourneyEditStepEIntegrationTest` | 11 |
+| `JourneyEditEntityMethodsTest` | 12 | `JourneyEditStepESaturationIntegrationTest` | 1 |
+| `JourneyEditServiceTest` | 38 | `JourneyEditStepETimeoutIntegrationTest` | 1 |
+| `JourneyEditReasonGuardTest` | 12 | `JourneyItemCompleteIntegrationTest` | 6 |
+| `EditedRunnerTest` | 18 | `JourneyLiveIntegrationTest` | 9 |
+| `EditedListenerTest` | 8 | `JourneyEditControllerWebMvcTest` | 155 |
+| `JourneyEditContractFilesTest` | 79 | | |
+
+(파라미터화 테스트가 있어 4장 AC 표의 메서드 수와 건수는 다르다.)
+
+### 9.7 변이 점검 (스크래치 복사본, 원본 불변)
+
+- 방법: `server/` 에서 `build`·`.gradle` 을 뺀 복사본을 저장소 밖에 만들고(계약 JSON 은 상대 경로 `../docs/contracts` 를 읽으므로 같은 위치에 복사), 변이를 하나씩 넣어 관련 클래스만 실행한 뒤 원본 소스로 되돌렸다. 기준선(무변이)은 단위 계층 402건 0 실패, 통합 계층 149건 0 실패였다.
+- "단위 계층" = `journey.edit.*`, `JourneyEdit*`(service), `Edited*`(event), `FixedOrderSchedulerTest`, `JourneyEditControllerWebMvcTest`, `JourneyEditEntityMethodsTest`(402건). "통합 계층" = 9.5 의 149건.
+
+| # | 변이 (위치) | 단위 계층 | 통합 계층 | 죽인 테스트(대표) |
+|---|---|---|---|---|
+| ① | restMin 유도를 0 으로 고정 (`EditPlanner.restMinOf`) | **검출 8** | (미실행) | `EditPlannerTest` R1 ×2·R2 ×2·C2·C6·T3, `JourneyEditOrchestratorTest` A1·P3 |
+| ② | 완료 접두 동결 해제: 완료 항목 REMOVE 허용 (`EditOperationApplier.requireEditableIndex` 의 `completed()` 가드 제거) | **검출 2** | **검출 5** | `EditOperationApplierTest` C1·C6, Preview 통합 C1·C6, Apply 통합 C1·C3, `JourneyItemCompleteIntegrationTest` M7·C7, `JourneyEditContractIntegrationTest` F3 |
+| ③ | `deltaReturnMin` 부호 반전 (`EditPlanner.plan`) | **검출 2** | **검출 13 이상** | `EditPlannerTest` R5, `JourneyEditOrchestratorTest` P3·P7, Preview 통합 expectations 행 |
+| ④ | `overAvailableTime` `>` 를 `>=` 로 (`EditPlanner.plan`) | **검출 1** | **검출 1** | `EditPlannerTest` R6, `JourneyEditPreviewIntegrationTest` R6(경계 3행) |
+| ⑤ | preview 만 변경이 있는데 `after=before` 로 응답 (`JourneyEditOrchestrator.previewEdit`, unchanged 판정 반전) | **검출 1** | **검출 24** | `JourneyEditOrchestratorTest` P3·P7, `JourneyEditPreviewIntegrationTest` P1·P3 전 연산 종류·expectations 행 |
+| ⑥ | `updateReasons` 의 `hasEditLog` 가드 제거 (`JourneyService`) | **검출 1** | **검출 1** | `JourneyEditReasonGuardTest` S11, `JourneyEditStepEIntegrationTest` S4 |
+| ⑦ | `runEdited` 의 최신 리비전 비교 제거 (`isSuperseded` 항상 false) | **검출 4** | **생존** (149건 통과) | `EditedRunnerTest` S6 ×4. 통합은 W1 참조 |
+| ⑧ | JRN-06 current 판정 `arrival ≤ now` 를 `arrival < now` 로 (`LiveItemSelector.isStayingAt`) | **검출 1** | **생존** (149건 통과) | `LiveItemSelectorTest` L1(`now == arrival`). 통합은 실시계 픽스처라 경계를 못 맞춘다 |
+
+- **검출 8/8, 전체 스위트 기준 생존 0.** ⑦·⑧ 은 통합 계층만 보면 생존하지만 단위 계층이 명시적으로 죽인다(⑧ 은 설계상 통합이 못 보는 경계이고, ⑦ 은 W1 의 약점).
+- ② 변이의 주의: `completed()` 가드가 없어도 `index < frozenCount` 가드가 400 을 내므로 상태 코드는 같다. 메시지(`완료한 항목은 …` vs `완료한 항목보다 앞선 …`) 단언이 있어서 죽였다. 메시지 단언을 약화하면 이 변이는 살아남는다.
+- ⑤ 변이는 요청의 예시("unchanged 판정 반전")를 EditPlanner 안에서 하면 미리보기와 적용이 같이 틀어져 P3 이 오히려 못 잡으므로, 미리보기 응답 조립 한 곳만 바꾸는 형태로 구현했다(적용은 정상).
+- ① 은 통합 계층을 돌리지 않았다(단위 8건이 이미 검출, 통합 R1 이 같은 관계를 DB 로 본다).
+- 점검 후 원본: `git status --short` 비어 있음, `git diff` 비어 있음.
+
+### 9.8 기존 테스트 무변경 · 범위 점검
+
+- `git diff --name-status 5be3c7f...HEAD -- server/src/test | grep -v "^A"` → **빈 출력**(변경·삭제 0, 전부 Added 31개 파일).
+- `git diff --name-status 5be3c7f...HEAD -- server/src/main` 의 비-Added 는 `Journey`·`JourneyItem`·`JourneyCreatedEventListener`·`ReasonGenerationRunner`·`JourneyRepository`·`JourneyService`·`JourneyEngine` 7개(Handoff 2.4·2.5 의 추가 지점)이고 `build.gradle`·`application.yml`·`pipeline/{dto,port,fake,orchestration}` 변경은 없다.
+- `JourneyEngine` diff 에 AC-G3 금지 문자열(`HashMap`·`HashSet`·`groupingBy`·`parallelStream`·`Random`·`now(`·`ZoneId`·`Clock`) 추가 행 0건.
+
+### 9.9 계약 파일 정합 (F1~F4·X3)
+
+- `docs/contracts` 6개(`edit.preview`·`edit.apply`·`item.candidates`·`item.complete`·`item.uncomplete`·`journey.live`)가 존재하고 `JourneyEditContractFilesTest` 79건(F1·F2·F4·X3, 예시의 휴식 관계식·`deltaReturnMin`·`+09:00`·`overAvailableTime` 변형) 통과.
+- `JourneyEditContractIntegrationTest` 7건(F3: 실제 응답 `data` 키 집합 = 계약 예시, 오류 예시 `code`·`message` = 2.7 표·`ErrorCode`) 통과. 기존 계약(`journey.create/get/list/status/memo`) 키 집합 불변(X3) 통과.
+
+### 9.10 이미 알려진 한계
+
+1. 9.2 의 미커버 분기는 방어 코드·이중 방어이며 기능 AC 와 무관하다. `EditPlanner` L166(`transport == null`)은 DB 제약상 도달 가능한지 오케스트레이터 확인이 필요하다.
+2. W1·W2(9.4). 둘 다 AC 자체는 단위 계층에서 증명된다.
+3. 변이 ⑧ 은 통합 계층이 실시계라 경계(`now == arrival`)를 못 본다. 설계상 단위(L1)가 담당한다.
+4. `JourneyEditServiceTest`(885줄)·`JourneyEditOrchestratorTest`(803줄)가 파일 크기 권장 800줄을 약간 넘는다. 규칙상 테스트는 정당화되면 허용이다.
+5. 레지스트리·잠금은 단일 인스턴스 가정(ADR-0061·0062)이며 다중 인스턴스 검증은 범위 밖이다.
+
+### 9.11 QA Verdict
+
+```
+[QA Verdict] PASS
+- 테스트: 3050/3050 passed (기존 2399 + 신규 651), 실패 0, 오류 0, skipped 0, @Disabled 0 - check 2회 연속 GREEN
+- 커버리지: journey/edit 99.2/94.1, journey/service 99.2/90.7, journey/event 97.4/95.2,
+            journey/controller 100/100, pipeline/engine 98.8/99.0 (LINE/BRANCH %), 전체 98.7/95.5, 게이트 통과
+- 필수 AC: 80개 중 77개 직접 매핑·통과, X1·X2·X4 는 회귀·게이트(전체 GREEN·check 로 증명) - 누락 0
+- 재현성: 통합 149건 2회(+전체 2회) 동일 결과, flaky 없음
+- 변이 점검: 8/8 검출(⑦·⑧ 은 통합 계층 생존, 단위 계층이 검출), 원본 불변 확인
+- 기존 테스트 변경 0, 계약 6개 정합 통과
+- 실패 항목: 없음. 권고만 있음(W1 S6 통합 단언 보강, W2 A10 REORDER 보강, 미커버 방어 분기)
+- 증거 보고서: docs/design/handoff/edit.tdd.md
+```

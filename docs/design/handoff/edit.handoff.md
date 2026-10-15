@@ -1027,3 +1027,20 @@ M-2·B-3 편집(빼기·바꾸기·순서변경·추가)은 사용자가 정한 
    - CSD v3: 9.1 `JourneyEditController` 경로(`/api/v1`)·JRN-06, 9.2 `JourneyEditService`(DB 단계)와 `JourneyEditOrchestrator` 분리·`updateReasons`/`failReasons` 편집 이력 가드·`applyEditedReasons`/`failEditedReasons`, 6.9 `Journey.removeItem`/`restartReasonGeneration`·6.10 `JourneyItem.moveTo`(`changePlace` 대신 새 행 교체), 8.3 `afterSeqNo` 래퍼 타입, 11.1 "previewEdit 읽기 단계" 표현.
    - TODO-01 5주차 체크(가정 표기: 완료 접두 구간 동결, 상태 허용표), `journey-read.handoff` 7.5 #3 처리 완료 표시.
 9. **① 프론트:** 7.5 #1. **③ 인계:** 7.5 #3 (`ReasonGeneration` 계약 테스트에 "편집 후 전체 타임라인·빈 후보에서도 동작" 한 건). **④ 인계:** 7.5 #2.
+
+### 7.9 구현 단계에서 확정한 결정 (S3~S7, 오케스트레이터 기록)
+
+| # | 결정 | 근거 |
+|---|---|---|
+| I1 | REORDER 검사 순서: 작업 목록에 없는 id(제거된 id 포함) 404 → 규칙 9(새 항목 뒤 REORDER) → 규칙 8(전체 순열) → 규칙 2·3. 2.7 표의 8→9 순서와 다르다 | AC-ED-O7 이 요구하는 결과와 표의 순서가 충돌. 규칙 2·3 은 순열이 확정된 뒤에만 평가 가능 |
+| I2 | `commit` 도 COMPLETED 를 409 로 거절한다. 순서는 잠금 → 소유권 403 → 종료 409 → 지문 409 | 읽기와 쓰기 사이에 종료된 경합 방어 |
+| I3 | 변경 없는 행에는 UPDATE 를 내지 않는다(seqNo 가 같으면 `moveTo` 생략, 시각이 같은 순간이면 `schedule` 생략) | AC-ED-A10·A12 |
+| I4 | `runEdited` 는 리비전 기록이 없으면 폐기로 본다. 실패 기록 직전에도 폐기 여부를 다시 확인하고 종료 시 비교 후 삭제한다 | 최신 편집 우선(AC-ED-S6) |
+| I5 | 레지스트리 크기를 보는 테스트 훅 `ReasonGenerationRunner.trackedEditRevisionCount()`(패키지 접근) 추가 | AC-ED-S6 "완료 후 비어 있다" 단언. 테스트는 리플렉션으로 호출 |
+| I6 | 로그 `journey.edit.applied` 의 `targets` 는 `reasonStatus=PENDING` 일 때 응답 항목 중 `recommendReason==null` 개수로 근사 | 오케스트레이터가 정확한 대상 수를 모른다. 정확한 값이 필요하면 로그를 서비스로 옮긴다 |
+| I7 | `JourneyEditRecords`(journey/service, 패키지 전용 정적 도우미) 신규: 스냅샷 JSON·`journey_item_removed` 행 생성 | `JourneyEditService` 를 300줄 이하로 유지하고 키 고정·`+09:00`·민감 값 제외를 한 곳에 모음 |
+| I8 | `FixedOrderScheduler` 는 앵커가 방문이어도 `timeline.departure()` 가 `anchorTime`(휴식 미포함)이다. 휴식은 첫 방문 도착에만 반영 | 2.5 동작 3 의 해석 |
+| I9 | 엔티티 메서드 본문(`Journey.findItem/removeItem/restartReasonGeneration`, `JourneyItem.moveTo`)을 S4 에서 구현했다. S2 뼈대 단계의 엔티티·Repository 선언도 오케스트레이터가 승인한 예외 | S3 테스트 컴파일 필요, 순수 인메모리 도메인 메서드, 7.7 의 분배와 일치 |
+| I10 | 계약 JSON 파일명은 사용자 지시(`edit.preview`·`edit.apply`·`item.candidates`·`item.complete`·`item.uncomplete`·`journey.live`)를 따른다. 본 문서의 파일명도 맞췄다 | 기존 `<도메인>.<동작>` 규칙 |
+| I11 | AC-ED-F2 의 비교 도우미: `assertSameShape` 는 배열 길이까지 같아야 해서 apply 예시(4항목)와 `journey.get.json`(3항목)을 비교할 수 없다. 키 집합과 배열 원소 모양을 비교하는 `assertSameKeysDeep` 로 대체했다 | 테스트 도우미 한계. 문구 정정 후보 |
+| I12 | 새 테스트는 모두 새 파일이다. Handoff 6.14 의 "JourneyMutationMethodsTest 확장"은 `JourneyEditEntityMethodsTest` 새 클래스로 대체했다 | 기존 2399건 무변경 원칙 |
