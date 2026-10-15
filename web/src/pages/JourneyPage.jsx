@@ -13,7 +13,8 @@ import BandaliMessage from './journey/BandaliMessage.jsx'
 import ConditionSummary from './journey/ConditionSummary.jsx'
 import DaySelector from './journey/DaySelector.jsx'
 import JourneyTimeline from './journey/JourneyTimeline.jsx'
-import JourneyMapPlaceholder from './journey/JourneyMapPlaceholder.jsx'
+import JourneyMapArea from './journey/JourneyMapArea.jsx'
+import { MAP_STATUS } from './journey/journeyMapFallback.js'
 import JourneyActions from './journey/JourneyActions.jsx'
 import TempNotice from './journey/TempNotice.jsx'
 
@@ -26,7 +27,7 @@ import './JourneyPage.css'
   화면 순서 (탭 없이 한 화면)
     Journey 요약 → 반달이 안내 → 조건 요약 → 지도 영역 → (1박 2일) 일자 선택
     → 시간순 일정표 → 주변 지역 콘텐츠 → 하단 버튼
-  지도 영역(JourneyMapPlaceholder)은 나중에 실제 지도 / 지도 실패 fallback(B-5)으로 바꿔요.
+  지도 영역(JourneyMapArea)은 MAP_STATUS로 정상 지도(지금은 안내 자리) / B-5 fallback을 골라요.
 
   D-4에서 넘어온 값: location.state = { journeyId, conditions, quickAnswers }
     - journeyId: TODO JRN-01 응답 id. 지금은 null이라 임시 Journey를 보여줘요.
@@ -36,6 +37,10 @@ import './JourneyPage.css'
   데이터: api/journeyApi.js getJourney() ← 지금은 mocks/data/journeys.js
   일정 순서·이동 정보: journey/journeyRoute.js (B-5 지도와 같이 써요)
 */
+// 지금은 지도 SDK도 실제 좌표도 없어서 B-5 fallback을 보여줘요.
+// TODO(지도 담당): 실제 지도를 붙이면 로딩 결과에 따라 READY / FALLBACK을 정해요.
+const MAP_STATUS_NOW = MAP_STATUS.FALLBACK
+
 function JourneyPage() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -91,8 +96,12 @@ function JourneyPage() {
   const handleOpenReason = (item) => {
     setNotice(`'${item.placeName}' 추천 이유·정보출처 화면(M-5)은 준비 중이에요.`)
   }
-  // TODO: B-2 지역 콘텐츠 탐색 화면 연결
-  const handleNearby = () => setNotice('주변 지역 콘텐츠(B-2) 화면은 준비 중이에요.')
+  // B-2 주변 지역 콘텐츠로 이동. 권역과 journeyId를 넘겨요.
+  const handleNearby = () => {
+    navigate('/journey/nearby', {
+      state: { journeyId: journey?.journeyId ?? null, region: journey?.region },
+    })
+  }
   // TODO: JRN-04 PATCH /api/v1/journeys/{journeyId}/status { status: 'IN_PROGRESS' } 후 M-1로 이동
   const handleStart = () => setNotice('여행 시작(M-1)은 준비 중이에요.')
   // TODO: Journey 저장 API·내 여행(R-3) 연결 방식 확인 필요
@@ -123,7 +132,8 @@ function JourneyPage() {
               showReturnDate={route.dayCount > 1}
             />
 
-            <JourneyMapPlaceholder
+            <JourneyMapArea
+              status={MAP_STATUS_NOW}
               stops={dayStops}
               legs={dayLegs}
               dayNo={dayNo}

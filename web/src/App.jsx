@@ -6,6 +6,7 @@ import ThemeDetailPage from './pages/ThemeDetailPage.jsx'
 import DiscoverPage from './pages/DiscoverPage.jsx'
 import RefinePage from './pages/RefinePage.jsx'
 import JourneyPage from './pages/JourneyPage.jsx'
+import LocalContentPage from './pages/LocalContentPage.jsx'
 
 function App() {
   return (
@@ -17,6 +18,7 @@ function App() {
       <Route path="/discover" element={<DiscoverPage />} />
       <Route path="/discover/refine" element={<RefinePage />} />
       <Route path="/journey" element={<JourneyPage />} />
+      <Route path="/journey/nearby" element={<LocalContentPage />} />
     </Routes>
   )
 }
