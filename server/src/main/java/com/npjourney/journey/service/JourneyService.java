@@ -98,6 +98,10 @@ public class JourneyService {
             log.warn("journey.reason.skipped journeyId={} operation=updateReasons reason=JOURNEY_NOT_FOUND", journeyId);
             return;
         }
+        if (journeyRepository.hasEditLog(journeyId)) {
+            log.warn("journey.reason.skipped journeyId={} operation=updateReasons reason=EDITED", journeyId);
+            return;
+        }
         Journey journey = found.get();
         for (JourneyItem item : journey.getItems()) {
             String reason = reasonBySeqNo.get(item.getSeqNo());
@@ -116,7 +120,50 @@ public class JourneyService {
             log.warn("journey.reason.skipped journeyId={} operation=failReasons reason=JOURNEY_NOT_FOUND", journeyId);
             return;
         }
-        found.get().markReasonStatus(ReasonStatus.FAILED);
+        if (!journeyRepository.hasEditLog(journeyId)) {
+            found.get().markReasonStatus(ReasonStatus.FAILED);
+        }
+        eventLogRepository.save(ReasonGenerationEvents.failed(userId, sessionId, journeyId, cause));
+    }
+
+    /**
+     * 편집 후 Step E 성공: itemId 로 찾은 항목의 추천 이유만 반영하고 reasonStatus 를 DONE 으로 바꾼다.
+     * 맵에만 있는 itemId 는 무시한다(시스템 호출, 사용자 컨텍스트를 읽지 않는다).
+     */
+    @Transactional
+    public void applyEditedReasons(UUID journeyId, Map<Long, String> reasonByItemId) {
+        Optional<Journey> found = journeyRepository.findWithItemsByJourneyId(journeyId);
+        if (found.isEmpty()) {
+            log.warn("journey.reason.skipped journeyId={} operation=applyEditedReasons reason=JOURNEY_NOT_FOUND",
+                    journeyId);
+            return;
+        }
+        Journey journey = found.get();
+        for (JourneyItem item : journey.getItems()) {
+            String reason = reasonByItemId.get(item.getItemId());
+            if (reason != null) {
+                item.updateReason(reason);
+            }
+        }
+        journey.markReasonStatus(ReasonStatus.DONE);
+    }
+
+    /**
+     * 편집 후 Step E 실패: reasonStatus 가 PENDING 일 때만 FAILED 로 바꾸고 event_log 1행을 남긴다
+     * (시스템 호출, 새 트랜잭션).
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void failEditedReasons(UUID journeyId, String userId, String sessionId, ReasonFailureCause cause) {
+        Optional<Journey> found = journeyRepository.findById(journeyId);
+        if (found.isEmpty()) {
+            log.warn("journey.reason.skipped journeyId={} operation=failEditedReasons reason=JOURNEY_NOT_FOUND",
+                    journeyId);
+            return;
+        }
+        Journey journey = found.get();
+        if (journey.getReasonStatus() == ReasonStatus.PENDING) {
+            journey.markReasonStatus(ReasonStatus.FAILED);
+        }
         eventLogRepository.save(ReasonGenerationEvents.failed(userId, sessionId, journeyId, cause));
     }
 

@@ -8,6 +8,7 @@ import com.npjourney.journey.dto.JourneyItemResponseDto;
 import com.npjourney.journey.dto.JourneyResponseDto;
 import com.npjourney.journey.dto.JourneyTimingDto;
 import com.npjourney.journey.service.JourneyCreatedEvent;
+import com.npjourney.journey.service.JourneyEditedEvent;
 import com.npjourney.journey.service.JourneyService;
 import com.npjourney.journey.service.ReasonFailureCause;
 import com.npjourney.pipeline.dto.ReasonResultDto;
@@ -22,7 +23,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -52,6 +56,8 @@ public class ReasonGenerationRunner {
     private final JourneyService journeyService;
     private final Duration timeout;
     private final ExecutorService portCallExecutor = Executors.newVirtualThreadPerTaskExecutor();
+    /** Journey 별 최신 편집 리비전. 같은 Journey 의 이전 편집 실행을 폐기하는 비교 값이다(단일 인스턴스 가정). */
+    private final ConcurrentMap<UUID, Long> latestEditRevisions = new ConcurrentHashMap<>();
 
     public ReasonGenerationRunner(ReasonGeneration reasonGeneration, JourneyService journeyService,
             @Value("${app.journey.reason-timeout:PT30S}") Duration timeout) {
@@ -75,6 +81,49 @@ public class ReasonGenerationRunner {
         catch (RuntimeException unexpected) {
             recordFailure(event, ReasonFailureCause.PORT_ERROR, unexpected, elapsedMillis(startedNanos));
         }
+    }
+
+    /**
+     * 같은 Journey 의 최신 편집 리비전을 기록한다(더 큰 값만 반영). 리스너가 runEdited 제출 직전에 부르며 비동기가 아니다.
+     */
+    public void noteEditRevision(UUID journeyId, long revision) {
+        latestEditRevisions.merge(journeyId, revision, Math::max);
+    }
+
+    /**
+     * 편집 후 Step E. 전체 타임라인으로 포트를 1회 호출하고 재생성 대상 itemId 의 이유만 저장한다.
+     * 최신 리비전이 아니면 결과를 폐기한다. 예외를 밖으로 던지지 않는다.
+     */
+    @Async(AsyncConfig.STEP_E_EXECUTOR)
+    public void runEdited(JourneyEditedEvent event) {
+        long startedNanos = System.nanoTime();
+        try {
+            if (isSuperseded(event)) {
+                return;
+            }
+            Map<Long, String> reasons = generateEditedReasons(event);
+            if (isSuperseded(event)) {
+                return;
+            }
+            saveEditedReasons(event, reasons);
+            log.info("journey.reason.done journeyId={} status=DONE elapsedMs={} applied={} total={} edit=true "
+                    + "revision={}", event.journeyId(), elapsedMillis(startedNanos), reasons.size(),
+                    event.snapshot().items().size(), event.revision());
+        }
+        catch (StepFailure failure) {
+            recordEditedFailure(event, failure.failureCause(), failure.error(), elapsedMillis(startedNanos));
+        }
+        catch (RuntimeException unexpected) {
+            recordEditedFailure(event, ReasonFailureCause.PORT_ERROR, unexpected, elapsedMillis(startedNanos));
+        }
+        finally {
+            latestEditRevisions.remove(event.journeyId(), event.revision());
+        }
+    }
+
+    /** 테스트 훅: 최신 편집 리비전 레지스트리의 크기. 완료·폐기된 실행은 자기 항목을 비운다. */
+    int trackedEditRevisionCount() {
+        return latestEditRevisions.size();
     }
 
     /** 스냅샷을 Step E 입력으로 바꾼다. 사용자·세션·출발지 정보는 넣지 않는다. */
@@ -172,6 +221,66 @@ public class ReasonGenerationRunner {
             return ReasonFailureCause.LLM_CALL_FAILED;
         }
         return ReasonFailureCause.PORT_ERROR;
+    }
+
+    /** 이 실행의 리비전이 최신이 아니면(기록이 없는 경우 포함) 결과를 폐기한다. 폐기는 INFO 한 줄만 남긴다. */
+    private boolean isSuperseded(JourneyEditedEvent event) {
+        Long latest = latestEditRevisions.get(event.journeyId());
+        if (latest != null && latest == event.revision()) {
+            return false;
+        }
+        log.info("journey.reason.superseded journeyId={} revision={} latest={}", event.journeyId(), event.revision(),
+                latest);
+        return true;
+    }
+
+    /** 전체 슬롯 타임라인으로 포트를 1회 호출하고 재생성 대상 itemId 의 이유만 itemId 키로 돌려준다. */
+    private Map<Long, String> generateEditedReasons(JourneyEditedEvent event) {
+        JourneyResponseDto snapshot = event.snapshot();
+        TimelineDto timeline = timelineOf(snapshot);
+        List<ReasonResultDto> results = callPort(timeline);
+        Map<Integer, Long> targetItemIdBySeqNo = new LinkedHashMap<>();
+        for (JourneyItemResponseDto item : snapshot.items()) {
+            if (event.targetItemIds().contains(item.itemId())) {
+                targetItemIdBySeqNo.put(item.seqNo(), item.itemId());
+            }
+        }
+        Map<Integer, String> bySeqNo = toReasonMap(results, targetItemIdBySeqNo.keySet());
+        if (bySeqNo.isEmpty()) {
+            throw new StepFailure(ReasonFailureCause.EMPTY_RESULT, null);
+        }
+        Map<Long, String> byItemId = new LinkedHashMap<>();
+        bySeqNo.forEach((seqNo, reason) -> byItemId.put(targetItemIdBySeqNo.get(seqNo), reason));
+        return byItemId;
+    }
+
+    private void saveEditedReasons(JourneyEditedEvent event, Map<Long, String> reasons) {
+        try {
+            journeyService.applyEditedReasons(event.journeyId(), reasons);
+        }
+        catch (RuntimeException saveFailure) {
+            throw new StepFailure(ReasonFailureCause.SAVE_FAILED, saveFailure);
+        }
+    }
+
+    /** 편집 후 실패를 FAILED 로 기록한다. 이미 더 최신 편집이 있으면 기록하지 않는다. 예외 메시지는 남기지 않는다. */
+    private void recordEditedFailure(JourneyEditedEvent event, ReasonFailureCause cause, Throwable error,
+            long elapsedMillis) {
+        if (isSuperseded(event)) {
+            return;
+        }
+        String errorType = errorTypeOf(error);
+        try {
+            journeyService.failEditedReasons(event.journeyId(), event.userId(), event.sessionId(), cause);
+        }
+        catch (RuntimeException recordFailure) {
+            log.warn("journey.reason.record_failed journeyId={} cause={} errorType={} edit=true", event.journeyId(),
+                    cause, errorTypeOf(recordFailure));
+            log.debug("journey.reason.trace journeyId={} stage=record edit=true", event.journeyId(), recordFailure);
+        }
+        log.warn("journey.reason.failed journeyId={} cause={} elapsedMs={} errorType={} edit=true revision={}",
+                event.journeyId(), cause, elapsedMillis, errorType, event.revision());
+        log.debug("journey.reason.trace journeyId={} stage=run cause={} edit=true", event.journeyId(), cause, error);
     }
 
     private void saveReasons(JourneyCreatedEvent event, Map<Integer, String> reasons) {

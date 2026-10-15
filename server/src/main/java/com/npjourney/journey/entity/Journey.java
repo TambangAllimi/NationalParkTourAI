@@ -31,6 +31,7 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -178,5 +179,25 @@ public class Journey extends BaseTimeEntity {
 
     public void markReasonStatus(ReasonStatus reasonStatus) {
         this.reasonStatus = reasonStatus;
+    }
+
+    /** itemId 로 항목을 찾는다. 이 Journey 의 항목이 아니면 empty. */
+    public Optional<JourneyItem> findItem(Long itemId) {
+        if (itemId == null) {
+            return Optional.empty();
+        }
+        return items.stream().filter(item -> itemId.equals(item.getItemId())).findFirst();
+    }
+
+    /** itemId 의 항목을 목록에서 뺀다(orphanRemoval 로 삭제). 없으면 JOURNEY_ITEM_NOT_FOUND. */
+    public void removeItem(Long itemId) {
+        JourneyItem target = findItem(itemId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.JOURNEY_ITEM_NOT_FOUND));
+        this.items.removeIf(item -> item == target);
+    }
+
+    /** 추천 이유 생성을 다시 시작하는 상태(PENDING)로 되돌린다. */
+    public void restartReasonGeneration() {
+        this.reasonStatus = ReasonStatus.PENDING;
     }
 }

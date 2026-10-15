@@ -1,11 +1,16 @@
 package com.npjourney.pipeline.engine;
 
+import com.npjourney.common.dto.GeoPointDto;
+import com.npjourney.common.enums.TransportType;
+import com.npjourney.common.enums.WalkLevel;
 import com.npjourney.pipeline.dto.PlaceCandidateDto;
 import com.npjourney.pipeline.dto.PlanInputDto;
+import com.npjourney.pipeline.dto.RouteResultDto;
 import com.npjourney.pipeline.dto.TimelineDto;
 import com.npjourney.pipeline.dto.TravelTimeMatrix;
 import com.npjourney.pipeline.engine.EngineRuleProperties.StaminaLimit;
 import com.npjourney.pipeline.port.RatingWeightProvider;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Objects;
 
@@ -66,5 +71,92 @@ public final class JourneyEngine {
     /** 음수·NaN·무한대는 0.0 으로 정규화한다(가중치 오류로 생성이 실패하거나 정렬이 흔들리지 않게). */
     private static double sanitize(double weightedScore) {
         return Double.isFinite(weightedScore) && weightedScore > INVALID_SCORE ? weightedScore : INVALID_SCORE;
+    }
+
+    /**
+     * 방문 순서를 입력 그대로 두고 이동시간·체류시간·휴식 간격만으로 도착·출발과 귀가 도착을 배정한다.
+     * 순서 결정·교체·제거·식사 삽입·체력 상한을 적용하지 않으며 마감은 판정만 한다(수동 편집 전용 진입점).
+     */
+    public static final class FixedOrderScheduler {
+
+        private static final int NO_REST_MIN = 0;
+        /** TimeslotAssigner 가 읽지 않는 PlanInputDto 필수 값의 자리 채움(교통수단·보행 수준은 시각 배정에 쓰이지 않는다). */
+        private static final TransportType UNUSED_TRANSPORT = TransportType.PRIVATE_CAR;
+        private static final WalkLevel UNUSED_WALK_LEVEL = WalkLevel.NORMAL;
+
+        private final StayTimePolicy stayTimePolicy;
+        private final TimeslotAssigner timeslotAssigner;
+        private final ConstraintValidator constraintValidator = new ConstraintValidator();
+
+        public FixedOrderScheduler(StayTimePolicy stayTimePolicy) {
+            this.stayTimePolicy = Objects.requireNonNull(stayTimePolicy, "stayTimePolicy");
+            this.timeslotAssigner = new TimeslotAssigner(stayTimePolicy);
+        }
+
+        /** 방문이 비면 앵커에서 귀가지까지의 구간만 계산한다. 행렬에 필요한 구간이 없으면 IllegalStateException. */
+        public Result schedule(Request request, TravelTimeMatrix matrix) {
+            Objects.requireNonNull(request, "request");
+            Objects.requireNonNull(matrix, "matrix");
+            TimelineDto timeline = request.visits().isEmpty()
+                    ? directReturn(request, matrix)
+                    : assignVisits(request, matrix);
+            boolean overDeadline = !constraintValidator.meetsReturnDeadline(timeline, request.endTime());
+            return new Result(timeline, overDeadline);
+        }
+
+        /** 앵커에서 귀가지로 바로 가는 타임라인. 휴식은 귀가 구간 앞에 들어가지 않는다. */
+        private static TimelineDto directReturn(Request request, TravelTimeMatrix matrix) {
+            RouteResultDto leg = LegLookup.require(matrix, request.anchorPoint(), request.returnPoint(),
+                    LegLookup.ORIGIN_LABEL, LegLookup.RETURN_LABEL);
+            return new TimelineDto(request.anchorTime(), null, false, List.of(), leg.durationMin(), leg.estimated(),
+                    request.anchorTime().plusMinutes(leg.durationMin()));
+        }
+
+        private TimelineDto assignVisits(Request request, TravelTimeMatrix matrix) {
+            int restMin = Math.max(NO_REST_MIN, request.restMin());
+            OffsetDateTime start = request.anchorIsVisit()
+                    ? request.anchorTime().plusMinutes(restMin)
+                    : request.anchorTime();
+            List<PlaceCandidateDto> places = request.visits().stream().map(Visit::place).toList();
+            List<Integer> stays = request.visits().stream().map(this::stayMinOf).toList();
+            PlanInputDto input = new PlanInputDto(places, request.anchorPoint(), start, request.endTime(),
+                    request.returnPoint(), restMin, UNUSED_TRANSPORT, UNUSED_WALK_LEVEL, null, null, null);
+            TimelineDto assigned = timeslotAssigner.assign(input, places, stays, matrix);
+            return new TimelineDto(request.anchorTime(), assigned.originTravelMin(), assigned.originTravelEstimated(),
+                    assigned.slots(), assigned.returnTravelMin(), assigned.returnTravelEstimated(),
+                    assigned.returnArrival());
+        }
+
+        private int stayMinOf(Visit visit) {
+            Integer explicit = visit.stayMin();
+            return explicit != null && explicit >= 0 ? explicit : stayTimePolicy.stayMinOf(visit.place());
+        }
+
+        /**
+         * 재계산 시작점과 방문 목록.
+         *
+         * @param anchorPoint 시작 좌표(출발지 또는 마지막으로 보존한 방문의 좌표)
+         * @param anchorTime 시작 시각(출발지면 출발 시각, 방문이면 그 방문의 출발 시각)
+         * @param anchorIsVisit 앵커가 방문이면 첫 방문 앞에 restMin 이 들어간다
+         * @param returnPoint 귀가 좌표
+         * @param restMin 인접 방문 사이의 휴식 간격(0 미만은 0)
+         * @param endTime 귀가 도착 마감(판정에만 쓴다)
+         * @param visits 방문 순서(입력 순서 그대로 배정)
+         */
+        public record Request(GeoPointDto anchorPoint, OffsetDateTime anchorTime, boolean anchorIsVisit,
+                GeoPointDto returnPoint, int restMin, OffsetDateTime endTime, List<Visit> visits) {
+
+            public Request {
+                visits = List.copyOf(visits);
+            }
+        }
+
+        /** 방문 1곳. stayMin 이 null 이거나 음수면 StayTimePolicy 의 체류 시간을 쓴다. */
+        public record Visit(PlaceCandidateDto place, Integer stayMin) {
+        }
+
+        /** 배정 결과. overDeadline 은 귀가 도착이 마감보다 늦을 때만 true 다(같으면 false). */
+        public record Result(TimelineDto timeline, boolean overDeadline) {
+        }
     }
 }

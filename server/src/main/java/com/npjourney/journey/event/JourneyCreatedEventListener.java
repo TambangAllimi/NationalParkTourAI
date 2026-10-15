@@ -1,6 +1,7 @@
 package com.npjourney.journey.event;
 
 import com.npjourney.journey.service.JourneyCreatedEvent;
+import com.npjourney.journey.service.JourneyEditedEvent;
 import com.npjourney.journey.service.JourneyService;
 import com.npjourney.journey.service.ReasonFailureCause;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,38 @@ public class JourneyCreatedEventListener {
                     ReasonFailureCause.EXECUTOR_REJECTED);
             log.debug("journey.reason.trace journeyId={} stage=submit", event.journeyId(), submissionFailure);
             recordRejection(event);
+        }
+    }
+
+    /**
+     * 편집 적용 커밋 직후 편집 후 Step E 를 실행기에 제출만 한다. 예외를 던지지 않으며 제출이 거절되면
+     * failEditedReasons(EXECUTOR_REJECTED) 를 best-effort 로 기록한다.
+     */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onJourneyEdited(JourneyEditedEvent event) {
+        try {
+            runner.noteEditRevision(event.journeyId(), event.revision());
+            runner.runEdited(event);
+        }
+        catch (RuntimeException submissionFailure) {
+            log.warn("journey.reason.rejected journeyId={} cause={} edit=true revision={}", event.journeyId(),
+                    ReasonFailureCause.EXECUTOR_REJECTED, event.revision());
+            log.debug("journey.reason.trace journeyId={} stage=submit edit=true", event.journeyId(),
+                    submissionFailure);
+            recordEditedRejection(event);
+        }
+    }
+
+    /** 편집 후 Step E 거절을 기록한다(best-effort). 기록마저 실패하면 WARN 만 남기고 상태는 그대로 둔다. */
+    private void recordEditedRejection(JourneyEditedEvent event) {
+        try {
+            journeyService.failEditedReasons(event.journeyId(), event.userId(), event.sessionId(),
+                    ReasonFailureCause.EXECUTOR_REJECTED);
+        }
+        catch (RuntimeException recordFailure) {
+            log.warn("journey.reason.record_failed journeyId={} cause={} errorType={} edit=true", event.journeyId(),
+                    ReasonFailureCause.EXECUTOR_REJECTED, recordFailure.getClass().getSimpleName());
+            log.debug("journey.reason.trace journeyId={} stage=record edit=true", event.journeyId(), recordFailure);
         }
     }
 

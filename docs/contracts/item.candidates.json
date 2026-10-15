@@ -1,0 +1,114 @@
+{
+  "id": "EDT-03",
+  "description": "'바꾸기' 대체 후보. 대상 항목과 같은 category 이면서 현재 일정에 없는 장소를 점수 내림차순·placeType·placeRefId 순으로 최대 4곳 돌려준다(결정적 순서). 후보가 없으면(Fake 데이터는 권역당 FOOD 가 1곳뿐) 빈 배열이고 200 이다. 읽기 전용이며 DB 쓰기·LLM 호출이 없다. 종료된 Journey 도 조회할 수 있다. 응답은 REPLACE 연산의 replace{placeType, placeRefId} 로 그대로 쓸 수 있다. 남의 Journey 는 403, 없는 Journey·항목은 404 이다. 값은 예시이며 키 집합이 계약이다.",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/journeys/{journeyId}/items/{itemId}/candidates",
+    "headers": {
+      "Authorization": "Bearer <accessToken (Journey 소유자)>"
+    },
+    "validation": {
+      "journeyId": "필수. UUID 형식. 존재하고 본인 소유인 Journey",
+      "itemId": "필수. 양수 정수. 이 Journey 의 항목"
+    }
+  },
+  "responses": {
+    "200": {
+      "success": true,
+      "data": [
+        {
+          "placeType": "LOCAL_POI",
+          "placeRefId": 900011,
+          "placeName": "백양사 입구 전망대(샘플)",
+          "category": "SIGHTSEEING",
+          "lat": 35.4401,
+          "lng": 126.8774,
+          "source": "PLAN_B_PUBLIC",
+          "sourceUrl": null
+        },
+        {
+          "placeType": "LOCAL_POI",
+          "placeRefId": 900012,
+          "placeName": "정읍사 공원(샘플)",
+          "category": "SIGHTSEEING",
+          "lat": 35.5702,
+          "lng": 126.8561,
+          "source": "PLAN_B_TEAM",
+          "sourceUrl": null
+        },
+        {
+          "placeType": "LOCAL_POI",
+          "placeRefId": 900013,
+          "placeName": "내장저수지 둘레길 전망대(샘플)",
+          "category": "SIGHTSEEING",
+          "lat": 35.4825,
+          "lng": 126.8932,
+          "source": "PLAN_B_PUBLIC",
+          "sourceUrl": null
+        },
+        {
+          "placeType": "LOCAL_POI",
+          "placeRefId": 900014,
+          "placeName": "단풍 생태공원(샘플)",
+          "category": "SIGHTSEEING",
+          "lat": 35.4953,
+          "lng": 126.9011,
+          "source": "PLAN_B_TEAM",
+          "sourceUrl": null
+        }
+      ],
+      "error": null
+    },
+    "400": {
+      "invalidId": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "요청 값이 올바르지 않습니다."
+        }
+      }
+    },
+    "401": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "UNAUTHORIZED",
+        "message": "인증이 필요합니다."
+      }
+    },
+    "403": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "접근 권한이 없습니다."
+      }
+    },
+    "404": {
+      "journey": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "JOURNEY_NOT_FOUND",
+          "message": "Journey 를 찾을 수 없습니다."
+        }
+      },
+      "item": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "JOURNEY_ITEM_NOT_FOUND",
+          "message": "일정 항목을 찾을 수 없습니다."
+        }
+      }
+    }
+  },
+  "variants": {
+    "empty": {
+      "success": true,
+      "data": [],
+      "error": null
+    }
+  }
+}

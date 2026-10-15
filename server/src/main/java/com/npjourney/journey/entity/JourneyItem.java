@@ -114,6 +114,11 @@ public class JourneyItem extends BaseTimeEntity {
         this.travelEstimated = travelEstimated;
     }
 
+    /** 순번만 바꾼다. 시각·이동 값은 {@link #schedule} 로 따로 기록한다. */
+    public void moveTo(int seqNo) {
+        this.seqNo = seqNo;
+    }
+
     public void markCompleted() {
         this.completed = true;
     }
