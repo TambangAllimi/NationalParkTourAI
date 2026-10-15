@@ -348,29 +348,6 @@
 
 
 /* =========================
-   임시 확인용 (TODO: Journey API 연결 후 삭제)
-========================= */
-
-.d4-preview {
-  padding: 12px;
-
-  background-color: var(--color-surface);
-  border: 1px dashed var(--color-border-soft);
-  border-radius: var(--button-radius);
-
-  font-size: 11px;
-}
-
-.d4-preview pre {
-  margin: 8px 0 0;
-
-  overflow-x: auto;
-  white-space: pre-wrap;
-  word-break: break-all;
-}
-
-
-/* =========================
    하단 버튼 (화면 아래 고정)
 ========================= */
 

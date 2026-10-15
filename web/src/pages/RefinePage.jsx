@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 
 import Header from '../components/common/Header.jsx'
@@ -60,9 +59,6 @@ function RefinePage() {
     toggleNoExtraRequest,
   } = useRefineInput()
 
-  // TODO: 임시 확인용. Journey API 연결 후 지워요.
-  const [previewRequest, setPreviewRequest] = useState(null)
-
   // D-3를 거치지 않고 주소로 바로 들어오면 조건이 없어서 D-3로 돌려보내요.
   if (!conditions) {
     return <Navigate to="/discover" replace />
@@ -85,10 +81,17 @@ function RefinePage() {
     // TODO: 실제 흐름
     //   1) SES-01 POST /api/v1/sessions          → sessionId 받기 (D-3 다음 단계에서 할 수도 있음)
     //   2) SES-02 POST /api/v1/sessions/extract  → 빠른 답변·자유 텍스트 반영 (추가 요청 없음이면 생략 가능)
-    //   3) JRN-01 POST /api/v1/journeys { sessionId } → 응답 journeyId로 B-1 이동
-    // B-1(/journey)은 아직 자리표시 화면이라 지금은 이동하지 않고 보낼 값만 확인해요.
+    //   3) JRN-01 POST /api/v1/journeys { sessionId } → 응답의 journeyId를 아래 state에 넣어요
+    // 지금은 API 없이 보낼 값만 콘솔에 찍고, B-1은 임시 Journey로 보여줘요.
     console.info('[D-4] Journey 만들기 요청 예정 값', request)
-    setPreviewRequest(request)
+
+    navigate('/journey', {
+      state: {
+        journeyId: null, // TODO: JRN-01 응답 journeyId
+        conditions,
+        quickAnswers: request.extract.quickAnswers,
+      },
+    })
   }
 
   const summaryLabels = getSummaryLabels(conditions)
@@ -174,12 +177,6 @@ function RefinePage() {
           </button>
         </div>
 
-        {previewRequest && (
-          <div className="d4-preview">
-            <strong>임시 확인용 · 보낼 값</strong>
-            <pre>{JSON.stringify(previewRequest, null, 2)}</pre>
-          </div>
-        )}
       </main>
 
       {/* 화면 아래에 붙어 있어서 내용이 길어도 버튼이 가려지지 않아요. */}
