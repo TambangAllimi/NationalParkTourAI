@@ -5,6 +5,7 @@ import Badge from '../components/common/Badge.jsx'
 import Header from '../components/common/Header.jsx'
 import { getJourney } from '../api/journeyApi.js'
 import { getJourneyWeather } from '../api/journeyLiveApi.js'
+import { peekJourneyRecord } from '../api/journeyRecordApi.js'
 import JourneyMapArea from './journey/JourneyMapArea.jsx'
 import JourneySummary from './journey/JourneySummary.jsx'
 import TempNotice from './journey/TempNotice.jsx'
@@ -12,6 +13,7 @@ import { MAP_STATUS } from './journey/journeyMapFallback.js'
 import { buildDayRows, buildJourneyRoute } from './journey/journeyRoute.js'
 import CurrentNextSchedule from './manage/CurrentNextSchedule.jsx'
 import EndJourneyConfirm from './manage/EndJourneyConfirm.jsx'
+import { getJourneyRuntime, saveJourneyRuntime } from './manage/journeyRuntimeStore.js'
 import MemorySection from './manage/MemorySection.jsx'
 import ProgressChecklist from './manage/ProgressChecklist.jsx'
 import ReplanEntry from './manage/ReplanEntry.jsx'
@@ -38,7 +40,7 @@ import './JourneyProgressPage.css'
     - journeyId로 B-1과 같은 Journey 데이터(getJourney)를 다시 불러와요. 데이터를 따로 만들지 않아요.
     - durationType은 임시 데이터 고르기용이에요. (journeyId가 없을 때만 씀)
   주소로 바로 들어오면 당일 임시 Journey를 보여줘요.
-  뒤로가기는 임시로 B-1 복귀예요. TODO(R-3): R-3 구현 후 M-1 뒤로가기 → R-3으로 교체.
+  뒤로가기는 R-3 내 여행 목록의 '진행 중' 탭으로 가요. (진행 상태는 보관함에 남아 있어요)
 
   상태
     journeyStatus  'IN_PROGRESS' | 'COMPLETED'  (여행 종료 확인 후 COMPLETED)
@@ -73,9 +75,15 @@ function JourneyProgressPage() {
   const replanScenario = searchParams.get('replan')
   const replanApplyScenario = searchParams.get('replanApply')
 
-  const [result, setResult] = useState({ key: null, journey: null, error: null })
-  const [completedKeys, setCompletedKeys] = useState([])
-  const [journeyStatus, setJourneyStatus] = useState('IN_PROGRESS')
+  // R-1 등 다른 화면에 갔다 돌아왔으면 맡겨 둔 진행 상태로 바로 시작해요(처음 mock Journey로 돌아가지 않게).
+  const [savedRuntime] = useState(() => getJourneyRuntime(journeyId))
+  const [result, setResult] = useState(() =>
+    savedRuntime
+      ? { key: requestKey, journey: savedRuntime.journey, error: null }
+      : { key: null, journey: null, error: null },
+  )
+  const [completedKeys, setCompletedKeys] = useState(() => savedRuntime?.completedKeys ?? [])
+  const [journeyStatus, setJourneyStatus] = useState(() => savedRuntime?.journeyStatus ?? 'IN_PROGRESS')
   const [weather, setWeather] = useState({ state: 'loading', data: null, attemptedAt: null })
   const [weatherRequest, setWeatherRequest] = useState(0)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -103,6 +111,14 @@ function JourneyProgressPage() {
     getJourney(journeyId, { durationType })
       .then((journey) => {
         if (ignore) return
+        // 진행 상태 보관함에 이 Journey가 있으면(완료 체크·재계획 적용·종료 상태) 그 값을 그대로 써요.
+        const saved = getJourneyRuntime(journey.journeyId)
+        if (saved) {
+          setResult({ key: requestKey, journey: saved.journey, error: null })
+          setCompletedKeys(saved.completedKeys)
+          setJourneyStatus(saved.journeyStatus)
+          return
+        }
         setResult({ key: requestKey, journey, error: null })
         setCompletedKeys(getInitialCompletedKeys(buildProgressEntries(buildJourneyRoute(journey))))
       })
@@ -116,6 +132,14 @@ function JourneyProgressPage() {
       ignore = true
     }
   }, [journeyId, durationType, requestKey])
+
+  // 진행 상태가 바뀔 때마다 보관함에 맡겨 둬요(M-1 → R-1 → M-1 왕복 후에도 그대로).
+  // TODO(API 연동): 서버 진행 상태(JRN-06/JRN-02)를 쓰게 되면 지워요.
+  useEffect(() => {
+    const journey = result.journey
+    if (!journey || result.key !== requestKey) return
+    saveJourneyRuntime(journey.journeyId, { journey, completedKeys, journeyStatus })
+  }, [result, requestKey, completedKeys, journeyStatus])
 
   useEffect(() => {
     let ignore = false
@@ -200,8 +224,17 @@ function JourneyProgressPage() {
     setWeatherRequest((count) => count + 1)
   }
 
-  // TODO: R-1 여행 중 기록 모드가 생기면 그 화면으로 이동해요(PHO-01 사진 업로드).
-  const handleAddPhoto = () => setNotice('사진 추가(R-1 여행 중 기록)는 준비 중이에요.')
+  // R-1 오늘의 여행기록으로 이동. mode로 여행 중 / 종료 후를 알려줘요.
+  // 진행 상태는 이동 전에 보관함에 맡겨 둬요(돌아왔을 때 그대로 보이게).
+  const openRecord = (mode, status = journeyStatus) => {
+    if (!journey) return
+    saveJourneyRuntime(journey.journeyId, { journey, completedKeys, journeyStatus: status })
+    // 주소 뒤 확인용 값(?story=ERROR 등)은 R-1 → R-2까지 그대로 넘겨요
+    navigate(`/journey/${journey.journeyId}/record${location.search}`, { state: { mode, from: 'M1' } })
+  }
+  // '사진 추가' → R-1 여행 중 모드. 사진 추가만으로 여행이 끝나지 않아요.
+  const handleAddPhoto = () => openRecord('IN_PROGRESS')
+  const recordPhotos = journey ? peekJourneyRecord(journey.journeyId)?.photos ?? [] : []
   // M-3 재계획 요청 바텀시트 열기 (새 주소 없음). 진행 상태(completedKeys)는 그대로 둬요.
   const handleReplan = () => replan.open()
   // M-3 '변경안 확인' → 성공하면 M-4 비교 시트로 (mock 계산에 지금 Journey·고정 지점을 넘겨요)
@@ -217,18 +250,18 @@ function JourneyProgressPage() {
   }
 
   const handleConfirmEnd = () => {
-    // TODO: JRN-04 PATCH /api/v1/journeys/{journeyId}/status { status: 'COMPLETED' } 후 R-1 기록 화면으로 이동.
-    //       R-1이 아직 없어서 지금은 이 화면에서 '여행 종료' 상태로만 바꿔요.
+    // TODO: JRN-04 PATCH /api/v1/journeys/{journeyId}/status { status: 'COMPLETED' } 성공 후 이동해요.
     setJourneyStatus('COMPLETED')
     setConfirmOpen(false)
+    // 여행 종료 확정 → R-1 종료 후 모드 (완료 목록은 그대로 넘어가요)
+    openRecord('COMPLETED', 'COMPLETED')
   }
 
   return (
     <div className="b1-page m1-page">
-      {/* 뒤로가기: 지금은 임시로 이전 화면(B-1)으로 돌아가요.
-          TODO(R-3): R-3 내 여행 목록이 구현되면 M-1 뒤로가기 → R-3으로 교체해요.
-          (여행 시작 후 M-1은 진행 중 Journey라서 최종 IA에서는 B-1이 아니라 R-3으로 돌아가요.) */}
-      <Header title="여행 진행" onBack={() => navigate(-1)} />
+      {/* 뒤로가기: R-3 내 여행 목록의 '진행 중' 탭으로 가요.
+          진행 상태(Journey·completedKeys)는 진행 상태 보관함에 이미 맡겨져 있어서 다시 들어와도 그대로예요. */}
+      <Header title="여행 진행" onBack={() => navigate('/journeys', { state: { tab: 'IN_PROGRESS' } })} />
 
       <main className="b1-content m1-content">
         {isLoading && <p className="b1-status">여행 정보를 불러오는 중이에요.</p>}
@@ -278,14 +311,15 @@ function JourneyProgressPage() {
               onUndo={isEnded ? null : handleUndo}
             />
 
-            <MemorySection onAddPhoto={handleAddPhoto} />
+            <MemorySection photos={recordPhotos} onAddPhoto={isEnded ? null : handleAddPhoto} />
 
             {isEnded ? (
               <section className="m1-ended" role="status">
                 <strong className="m1-ended-title">여행이 종료됐어요</strong>
-                <p className="m1-ended-text">
-                  여행 기록(R-1) 화면은 준비 중이에요. 기록 화면이 생기면 여기서 바로 이어져요.
-                </p>
+                <p className="m1-ended-text">사진과 방문한 곳을 정리하고 AI 여행기를 만들 수 있어요.</p>
+                <button type="button" className="b1-plain-button" onClick={() => openRecord('COMPLETED')}>
+                  여행 기록 보기
+                </button>
               </section>
             ) : (
               <>

@@ -1,0 +1,297 @@
+/*
+  R-3 내 여행 전용 스타일 (Figma 34:747 / 35:893)
+  바탕은 B-1(.b1-page)을 같이 쓰고, 하단 탭바는 D-1처럼 화면 아래에 붙여요(sticky).
+  탭바가 흐름 안에 있어서 마지막 카드가 탭바에 가려지지 않아요.
+*/
+.r3-page {
+  display: flex;
+  flex-direction: column;
+}
+
+/* =========================
+   상단 탭
+========================= */
+.r3-tabs {
+  display: flex;
+
+  background-color: var(--color-background);
+  border-bottom: 1px solid var(--color-divider-header);
+}
+
+.r3-tab {
+  flex: 1;
+  min-width: 0;
+
+  height: 48px;
+  padding: 0 4px;
+
+  background: none;
+  color: var(--b1-muted);
+  border: none;
+  border-bottom: 2px solid transparent;
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-regular);
+  white-space: nowrap;
+
+  cursor: pointer;
+}
+
+.r3-tab.is-active {
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+  font-weight: var(--font-weight-bold);
+}
+
+.r3-tab:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+/* =========================
+   목록 영역 (탭바 위까지 스크롤)
+========================= */
+.r3-content {
+  flex: 1;
+
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  padding: 20px var(--header-padding-x) 32px;
+}
+
+.r3-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+}
+
+.r3-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  padding: 16px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--b1-line);
+  border-radius: 16px;
+}
+
+/* 카드 위쪽 정보 전체를 누를 수 있게 (버튼 모양은 지워요) */
+.r3-card-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+
+  padding: 0;
+
+  background: none;
+  color: inherit;
+  border: none;
+
+  font-family: var(--font-family-base);
+  text-align: left;
+
+  cursor: pointer;
+}
+
+.r3-status {
+  margin-bottom: 4px;
+  padding: 2px 8px;
+
+  border-radius: 6px;
+
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+}
+
+.r3-status.is-planning {
+  background-color: var(--color-selected-bg);
+  color: var(--color-primary);
+  border: 1px solid var(--color-border-soft);
+}
+
+.r3-status.is-in-progress {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.r3-status.is-completed {
+  background-color: #ECECEC;
+  color: #5E5E5E;
+}
+
+.r3-card-title {
+  color: var(--color-text-primary);
+  font-size: 17px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.r3-card-meta {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+.r3-card-summary {
+  margin-top: 2px;
+
+  color: var(--b1-muted);
+  font-size: 12px;
+}
+
+/* Figma '이어보기': 흰 바탕 + 초록 테두리 */
+.r3-card-action {
+  width: 100%;
+  height: 44px;
+
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: 8px;
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-button);
+  font-weight: var(--font-weight-bold);
+
+  cursor: pointer;
+}
+
+/* =========================
+   빈 상태 (카드 안 꼬미 + 문구)
+========================= */
+.r3-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+
+  padding: 24px 16px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--b1-line);
+  border-radius: 16px;
+
+  text-align: center;
+}
+
+.r3-empty-figure {
+  width: 96px;
+  height: 96px;
+  margin-bottom: 8px;
+}
+
+.r3-empty-figure img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* 꼬미 이미지가 없을 때 자리 표시 (TODO: 실제 이미지로 교체) */
+.r3-empty-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  height: 100%;
+
+  background-color: var(--b1-avatar-bg);
+  color: var(--b1-muted);
+  border: 2px dashed var(--b1-chip-line);
+  border-radius: 50%;
+
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+}
+
+.r3-empty-title {
+  color: var(--color-text-primary);
+  font-size: 16px;
+  font-weight: var(--font-weight-bold);
+}
+
+.r3-empty-text {
+  margin: 0;
+
+  color: var(--color-text-support);
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+
+.r3-empty-action {
+  margin-top: 10px;
+  height: 44px;
+  padding: 0 22px;
+
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border: none;
+  border-radius: 8px;
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-button);
+  font-weight: var(--font-weight-bold);
+
+  cursor: pointer;
+}
+
+/* =========================
+   오류
+========================= */
+.r3-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+
+  margin: 40px 0;
+
+  color: var(--color-text-primary);
+  font-size: var(--font-size-body);
+}
+
+.r3-error p {
+  margin: 0;
+}
+
+.r3-retry {
+  height: 40px;
+  padding: 0 18px;
+
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--button-radius);
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+
+  cursor: pointer;
+}
+
+/* =========================
+   하단 탭바 (D-1과 같은 방식)
+========================= */
+.r3-tabbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+}
+
+/* 탭바 위에 안내가 뜨게 */
+.r3-page .b1-notice {
+  bottom: calc(var(--tabbar-height) + 16px + env(safe-area-inset-bottom));
+}

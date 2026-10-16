@@ -25,6 +25,12 @@
   font-family: var(--font-family-base);
   font-size: var(--font-size-badge);
   font-weight: var(--font-weight-regular);
+
+  /* button 기본 모양 지우기 (탭 이동 버튼) */
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
 }
 
 .tab-item.active {

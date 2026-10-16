@@ -1,3 +1,4 @@
+import { PAST_MOCK_JOURNEYS } from '../mocks/data/journeyList.js'
 import { MOCK_JOURNEYS } from '../mocks/data/journeys.js'
 
 /*
@@ -26,7 +27,10 @@ export async function getJourney(journeyId, { durationType } = {}) {
 }
 
 async function fetchJourneyMock(journeyId, durationType) {
-  const byId = Object.values(MOCK_JOURNEYS).find((journey) => journey.journeyId === journeyId)
+  // R-3 지난 여행 예시(mock-past-*)도 id로 찾아요
+  const byId = [...Object.values(MOCK_JOURNEYS), ...Object.values(PAST_MOCK_JOURNEYS)].find(
+    (journey) => journey.journeyId === journeyId,
+  )
   const journey = byId ?? MOCK_JOURNEYS[durationType] ?? MOCK_JOURNEYS.DAY_TRIP
 
   return { success: true, data: journey, error: null }

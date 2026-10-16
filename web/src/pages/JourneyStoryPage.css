@@ -1,0 +1,597 @@
+/*
+  R-2 AI 여행기 및 평가 전용 스타일 (Figma 34:687)
+  바탕·여백은 B-1(.b1-page / .b1-content), 공유 시트 틀은 M-3/M-4 시트(.m3-*)를 같이 써요.
+  본문이 주인공이라 꼬미는 작게(44px) 둬요.
+*/
+
+.r2-page {
+  /* TODO(디자인 자산): 꼬미 전용 글꼴(KNPS Kkomi)을 불러오면 이 값만 바꿔요. 말풍선에만 쓰여요. */
+  --r2-kkomi-font: var(--font-family-base);
+}
+
+.r2-content {
+  gap: 16px;
+}
+
+/* =========================
+   제목
+========================= */
+.r2-title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.r2-eyebrow {
+  margin: 0;
+
+  color: var(--color-text-support);
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+}
+
+.r2-title {
+  margin: 0;
+
+  color: var(--color-text-primary);
+  font-size: 20px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.r2-date {
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* =========================
+   꼬미 안내 (작게)
+========================= */
+.r2-kkomi {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.r2-kkomi-avatar {
+  flex-shrink: 0;
+
+  width: 44px;
+  height: 44px;
+}
+
+.r2-kkomi-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* 꼬미 이미지가 없을 때 자리 표시 (TODO: 실제 이미지로 교체) */
+.r2-kkomi-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  height: 100%;
+
+  background-color: var(--b1-avatar-bg);
+  color: var(--b1-muted);
+  border: 2px dashed var(--b1-chip-line);
+  border-radius: 50%;
+
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+}
+
+.r2-kkomi-bubble {
+  flex: 1;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  margin: 0;
+  padding: 8px 12px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 12px;
+}
+
+.r2-kkomi-name {
+  color: var(--b1-label);
+  font-size: 11px;
+}
+
+.r2-kkomi-text {
+  color: var(--color-text-primary);
+  font-family: var(--r2-kkomi-font);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* =========================
+   공통
+========================= */
+.r2-card {
+  padding: 16px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--b1-line);
+  border-radius: 14px;
+}
+
+.r2-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.r2-section-title {
+  margin: 0;
+
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-weight: var(--font-weight-bold);
+}
+
+.r2-empty {
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+
+.r2-error {
+  margin: 0;
+
+  color: #A0522D;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.5;
+}
+
+.r2-sr-only {
+  position: absolute;
+
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* =========================
+   실제 방문 사진 (가로로 넘겨 보기, 화면 밖으로 넘치지 않게 이 줄 안에서만 스크롤)
+========================= */
+.r2-photo-strip {
+  display: flex;
+  gap: 8px;
+
+  margin: 0;
+  padding: 0 0 4px;
+  overflow-x: auto;
+
+  list-style: none;
+  scroll-snap-type: x mandatory;
+}
+
+.r2-photo {
+  flex: 0 0 104px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+
+  scroll-snap-align: start;
+}
+
+.r2-photo-thumb {
+  display: block;
+
+  width: 104px;
+  height: 104px;
+  overflow: hidden;
+
+  background-color: #E6EBDD;
+  border: 1px solid var(--b1-chip-line);
+  border-radius: 10px;
+}
+
+.r2-photo-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.r2-photo-sample {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  height: 100%;
+
+  color: var(--b1-muted);
+  font-size: 12px;
+}
+
+.r2-photo-place {
+  overflow: hidden;
+
+  color: var(--b1-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* =========================
+   여행기 본문
+========================= */
+.r2-story {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.r2-story-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.r2-story-title {
+  margin: 0;
+
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-weight: var(--font-weight-bold);
+}
+
+.r2-text-button {
+  flex-shrink: 0;
+
+  padding: 4px 0;
+
+  background: none;
+  color: var(--color-primary);
+  border: none;
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+
+  cursor: pointer;
+}
+
+/* 본문은 일반 글꼴 + 넉넉한 줄·문단 간격 */
+.r2-story-text {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+
+  color: var(--color-text-secondary);
+  font-family: var(--font-family-base);
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+.r2-story-text p {
+  margin: 0;
+
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.r2-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.r2-textarea {
+  width: 100%;
+  min-height: 280px;
+  padding: 12px 14px;
+
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--input-radius);
+
+  font-family: var(--font-family-base);
+  font-size: 16px; /* 16px보다 작으면 iOS가 입력할 때 화면을 확대해요 */
+  line-height: 1.7;
+
+  resize: vertical;
+}
+
+.r2-textarea:focus {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -1px;
+}
+
+.r2-edit-hint {
+  color: var(--b1-muted);
+  font-size: 12px;
+}
+
+/* 본문 아래 [저장][공유] / 수정 중 [취소][저장] */
+.r2-story-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.r2-action-row {
+  display: flex;
+  gap: 8px;
+}
+
+.r2-action {
+  flex: 1;
+
+  height: 44px;
+  padding: 0 12px;
+
+  background-color: #F2EFE7;
+  color: var(--color-text-primary);
+  border: 1px solid #DCD6C8;
+  border-radius: 8px;
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-button);
+  font-weight: var(--font-weight-bold);
+
+  cursor: pointer;
+}
+
+.r2-action.is-primary {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
+}
+
+.r2-action:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.r2-save-done,
+.r2-rating-done {
+  margin: 0;
+
+  color: var(--color-primary);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+}
+
+/* =========================
+   공유 시트
+========================= */
+.r2-sheet-group {
+  padding-top: 24px;
+}
+
+.r2-share-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.r2-share-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  min-height: 52px;
+  padding: 10px 14px;
+
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  border: 1px solid var(--b1-line);
+  border-radius: 10px;
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-body);
+  text-align: left;
+
+  cursor: pointer;
+}
+
+.r2-share-option:disabled {
+  color: var(--b1-faint);
+  cursor: default;
+}
+
+.r2-share-label {
+  flex: 1;
+  font-weight: var(--font-weight-semibold);
+}
+
+.r2-share-sub {
+  color: var(--b1-muted);
+  font-size: 12px;
+}
+
+.r2-share-cancel {
+  flex: 1;
+}
+
+/* =========================
+   평가
+========================= */
+.r2-rating {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+
+  text-align: center;
+}
+
+.r2-rating-title {
+  margin: 0;
+
+  color: var(--color-text-primary);
+  font-size: 16px;
+  font-weight: var(--font-weight-bold);
+}
+
+.r2-rating-sub {
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: 12px;
+}
+
+.r2-stars {
+  display: flex;
+  gap: 4px;
+
+  margin-top: 6px;
+}
+
+.r2-star {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+
+  background: none;
+  color: #B9A77E;
+  border: none;
+  border-radius: 8px;
+
+  font-size: 32px;
+  line-height: 1;
+
+  cursor: pointer;
+}
+
+.r2-star.is-filled {
+  color: #D99A1E;
+}
+
+.r2-star:focus-visible {
+  outline: 2px solid var(--color-primary);
+}
+
+.r2-star:disabled {
+  cursor: default;
+}
+
+.r2-star-text {
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: 12px;
+}
+
+.r2-reuse-title {
+  margin: 10px 0 4px;
+
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-weight: var(--font-weight-bold);
+}
+
+.r2-reuse {
+  display: flex;
+  gap: 8px;
+
+  width: 100%;
+}
+
+.r2-reuse-option {
+  flex: 1;
+
+  height: 44px;
+
+  background-color: #F2EFE7;
+  color: var(--color-text-secondary);
+  border: 1px solid #DCD6C8;
+  border-radius: 8px;
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-button);
+  font-weight: var(--font-weight-semibold);
+
+  cursor: pointer;
+}
+
+.r2-reuse-option.is-selected {
+  background-color: var(--color-selected-bg);
+  color: var(--color-primary);
+  border: 2px solid var(--color-primary);
+  font-weight: var(--font-weight-bold);
+}
+
+.r2-reuse-option:disabled {
+  cursor: default;
+}
+
+.r2-confirm-area {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.r2-confirm {
+  width: 100%;
+  height: var(--button-height);
+
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border: none;
+  border-radius: var(--button-radius);
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-button);
+  font-weight: var(--font-weight-bold);
+
+  cursor: pointer;
+}
+
+.r2-confirm:disabled {
+  background-color: #C9D3C4;
+  color: #F5F7F3;
+  cursor: not-allowed;
+}
+
+.r2-confirm-hint {
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* =========================
+   여행기 없음
+========================= */
+.r2-missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+
+  margin: 40px 0;
+
+  color: var(--color-text-primary);
+  text-align: center;
+}
+
+.r2-missing p {
+  margin: 0;
+}
