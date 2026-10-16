@@ -293,3 +293,139 @@ cd server
 | K6 의 항목 시각 NULL 변형 | 헤더 NULL(출발 시각·출발지 좌표)만 다뤘다. 항목 시각 NULL 은 1차 단위 테스트(`WSE#missingTimingIsRejectedBeforeAnyPort`) |
 | Q1 실제 포트 실측 | 9주차(Handoff 6.12) |
 | S5 러너 단위(`noteEditRevision` 레지스트리) | 기존 `EditedRunnerTest`·`EditedListenerTest` 가 이미 고정. 통합에서는 `trackedEditRevisionCount == 0` 으로 확인 |
+
+---
+
+# S7 VERIFY (QA, VERIFY 모드)
+
+- **작성:** QA (VERIFY 모드) / **대상:** 브랜치 `feature/server-replan`, HEAD `31e3f31` / **BASE:** `63841b7`
+- **프로덕션 코드(`src/main`)·기존 테스트 수정 0건, 커밋 없음.** 새 테스트 파일 2개만 추가했다(S7-8).
+- **Verdict: PASS**
+
+## S7-1. 실행 명령과 결과
+
+```
+cd server
+./gradlew clean check --console=plain        # 1회차: HEAD 31e3f31 그대로
+./gradlew check --console=plain              # 2회차: QA 추가 테스트 2개 파일(6건) 포함
+```
+
+| 항목 | 1회차 (HEAD 그대로) | 2회차 (QA 추가분 포함) |
+|---|---|---|
+| BUILD | SUCCESSFUL (3m 17s) | SUCCESSFUL (2m 57s) |
+| 전체 테스트 | **3468** (기존 3050 + 신규 418) | **3474** (신규 424) |
+| 실패 / 오류 / 스킵 | 0 / 0 / 0 | 0 / 0 / 0 |
+| `jacocoTestCoverageVerification` (LINE·BRANCH ≥ 0.80) | 통과 | 통과 |
+| 전체 커버리지(측정 대상 전체) | LINE 99.13% (2397/2418) / BRANCH 95.36% (883/926) | LINE 99.13% / BRANCH 95.90% (888/926) |
+
+- 베이스라인 3050건 → 3468건: 신규 418건은 S3 RED 1차 304 + 2차 114 와 일치한다. 기존 3050건은 전부 통과(회귀 0).
+- RED 단계에서 실패하던 신규 262건(1차 157 + 2차 105)과 기존 회귀 1건(AC-M5)이 모두 GREEN 이다. 스킵 0건.
+
+## S7-2. 인수 조건 추적 매트릭스
+
+Handoff 6장의 AC 113개(V1~V9, I1~I8, U1·U1c·U2~U7, L1~L10, F1~F12, P1~P9, A1~A11, S1~S7, K1~K8, W1~W8, T1~T3, Q1, D1~D8, C1~C4, Y1~Y3, X1~X4)를 테스트 소스에서 AC 번호로 추적했다. **필수 AC 중 대응 테스트가 없는 것은 0건**이다(X1~X4 는 전체 `check` 실행 자체가 증거). 위 3·10절의 상세 매핑에서 인용한 `#이름` 223개 중 219개가 실제 메서드로 존재함을 확인했다(나머지는 아래 정오표 3건과 "#AC" 문자열 오탐 1건).
+
+| 그룹 | 대응 테스트(대표) | 상태 |
+|---|---|---|
+| V1~V9 | `ReplanRequestValidatorTest`(21), `JourneyEditControllerReplanWebMvcTest`(80), `JourneyEditControllerReplanFlowWebMvcTest`(14), `ReplanProposeIntegrationTest#invalidRequestsAreRejectedBeforeAnyCall`·`#validationPrecedesLookup`·`#codesAreNormalized` | GREEN |
+| I1~I8 | `ReplanIntentResolverTest`(19), `ReplanReasonTextTest`(7) | GREEN |
+| U1~U7 | `ReplanEffectIntegrationTest`(16: U1 교체·제거, U1c, U2~U7), `ReplanPlannerTest#reduceWalk*`·`addRest*`·`preferTransit*`·`weather*`·`combinedReasonsApplyAllAdjustments`, U7 은 `ReplanDependencyRulesTest#replanDoesNotUseServerClockOrWeather` | GREEN |
+| L1~L10 | `EngineLockedItemsTest`(20) + 기존 `EngineDependencyRulesTest`·`JourneyEngineCompatibilityTest`·`JourneyEngineContractTest#lockedItemsAreIgnored`·`MealPlannerTest` | GREEN |
+| F1~F12 | `ReplanPlannerTest`(24 + WithScriptedEngine 22), `ReplanOrchestratorTest`(31), `ReplanProposeIntegrationTest`, `ReplanConfirmIntegrationTest`(F2·F4~F6), `ReplanEffectIntegrationTest`(F3·F9·F11), **`ReplanAllCategoriesFrozenRealEngineTest`(추가, F11 실제 엔진)** | GREEN |
+| P1~P9 | `ReplanProposeIntegrationTest`(42), `ReplanConfirmIntegrationTest#confirmEqualsProposal`·`#confirmationPortsRunOutsideTransactions`, `ReplanOrchestratorTest` | GREEN |
+| A1~A11 | `ReplanConfirmIntegrationTest`(26), `ReplanCommitBoundaryIntegrationTest`(4: A7), `JourneyEditServiceReplanTest`(19), `ReplanSecurityIntegrationTest#ownerlessJourneyIsForbidden`(A10) | GREEN |
+| S1~S7 | `ReplanStepEIntegrationTest`(8), `ReplanStepETimeoutIntegrationTest`(1), `ReplanStepESaturationIntegrationTest`(1), `ReplanCommitBoundaryIntegrationTest`(S2) | GREEN |
+| K1~K8 | `ReplanProposeIntegrationTest`(K1~K8), `ReplanPlannerTest`, `ReplanOrchestratorTest#failuresBeforeWriteNeverCommit`, **`ReplanPlannerMissingInfoTest`(추가, K6·K7 변형)** | GREEN |
+| W1~W8 | `ReplanSecurityIntegrationTest`(11), `JourneyEditControllerReplanWebMvcTest`, `ReplanOrchestratorTest#logsDoNotContainSensitiveValues` | GREEN |
+| T1~T3 | `ReplanProposeIntegrationTest#timestampsAreSeoulOffsetWhateverTheRequestOffset`·`#utcStoredJourneyIsServedInSeoulOffset`, `ReplanConfirmIntegrationTest#utcStoredJourneyIsServedInSeoulOffsetAfterConfirm`, `ReplanPlannerTest#timesAreWholeMinuteArithmetic` | GREEN |
+| Q1 | `ReplanProposeIntegrationTest`(2)·`ReplanConfirmIntegrationTest`(2) `@Timeout(10)` | GREEN (Fake 포트, 실측은 9주차) |
+| D1~D8 | `ReplanDependencyRulesTest`(20), `ReplanSecurityIntegrationTest#contextHasSingleBeans`, 기존 `EditDependencyRulesTest`·`JourneyReadDependencyRulesTest`·`OrchestrationDependencyRulesTest` | GREEN |
+| C1~C4 | `JourneyReplanContractFilesTest`(22), `ReplanContractIntegrationTest`(5) | GREEN |
+| Y1~Y3 | `EditCommitCompatibilityTest`(5), `JourneyEditServiceReplanTest#reasonCodesOf*`·`#replanCommitWritesReasonTextAndCodes` 등 | GREEN |
+| X1·X2 | 기존 3050건 전부 통과(수정 1건은 S7-5) | GREEN |
+| X3 | 기존 계약 JSON 키 집합 테스트 통과, `docs/contracts` 변경은 `replan.*.json` 새 파일 2개뿐 | GREEN |
+| X4 | `check` 의 JaCoCo LINE·BRANCH ≥ 80% 통과 | GREEN |
+
+정오표(테스트 동작에는 영향 없음): 3절의 `WSE#skippedItemIsLockedAndExcluded` 는 실제 메서드명이 아니다. 건너뜀 항목(F12)은 `ReplanPlannerTest#skippedItemIsNotRecommendedAgain`·`ReplanProposeIntegrationTest#completedAndSkippedPlacesNeverReappear` 가 검증한다. `remainingSegmentIsReplaced…` 의 실제 이름은 `ReplanConfirmIntegrationTest#remainingSegmentIsReplacedWithNewRows`, `proposeWith…` 는 `ReplanOrchestratorTest#proposeWith*` 와 `JourneyEditControllerReplanFlowWebMvcTest#proposeWithCodes`·`#proposeWithTextOnlyInterpretsOnce` 다.
+
+## S7-3. 커버리지 (JaCoCo XML, 2회차)
+
+**측정 대상 여부(`server/build.gradle` jacoco 블록):** 제외 패턴은 `**/*Application.class`, `**/common/config/**`, `**/dto/**`, `**/pipeline/fake/**` 뿐이다. 아래 패키지는 제외 패턴에 걸리지 않아 **측정 대상**이다. `journey/dto`(`ReplanRequestDto`·`ReplanConfirmRequestDto`·`ReplanProposalResponseDto`·`EditCommit`)는 `**/dto/**` 로 **제외**되어 JaCoCo 리포트에 나타나지 않는다(별도 표기: AC-RP-D2·C2·T1·Y1 의 구조·계약·단위 테스트가 대신 보호한다).
+
+| 패키지 | LINE | BRANCH | 비고 |
+|---|---|---|---|
+| `journey/replan` | 100% (226/226) | 98.2% (110/112) | 측정 대상 |
+| `pipeline/engine` | 98.9% (437/442) | 99.1% (218/220) | 측정 대상 (`JourneyEngine` 100/100, `MealPlanner` 100/98.3) |
+| `journey/service` | 99.2% (257/259) | 91.1% (82/90) | `JourneyEditService` 98.3/87.0, `JourneyEditRecords` 100/83.3 |
+| `journey/edit` | 99.0% (394/398) | 93.8% (257/274) | `JourneyEditOrchestrator` 98.6/96.2 |
+| `journey/controller` | 100% (19/19) | 100% (2/2) | `JourneyEditController` 100% |
+| `journey/dto` | 측정 제외 | 측정 제외 | `**/dto/**` 제외 패턴 |
+
+replan 클래스별: `ReplanPlanner` 100/98.1, `ReplanOrchestrator` 100/96.2, `ReplanRequestValidator` 100/100, `ReplanIntentResolver` 100/100, `ReplanReasonText`·`ReplanContext`·`ReplanPlan`·`ReplanInput` 100%.
+
+1회차(추가 테스트 전)의 `ReplanPlanner` BRANCH 는 88.9%(미커버 6)였다. 미커버는 `requireReplannable` 의 부분 NULL 변형(출발지만·귀가 도착만·항목 시각만 NULL)이어서 `ReplanPlannerMissingInfoTest` 로 메웠다. 남은 미커버 분기는 `ReplanPlanner` 의 `stayMin != null ? … : NO_STAY_MIN`(완료 항목의 `durationMin` NULL) 1개다. 기준(80%)을 크게 웃돌아 FAIL 사유가 아니다.
+
+## S7-4. 금지 항목 점검 (신규 파일)
+
+| 점검 | 결과 |
+|---|---|
+| `@Disabled`·`@Ignore`·`@EnabledIf`·`@DisabledIf`·`assumeTrue`·`Assumptions` (src/test 전체 Grep) | **신규 파일 0건.** 전체에서 1건: `JourneyCreateTransactionIntegrationTest:94` 의 `assumeTrue`(DataSource 가 Hikari 가 아니면 측정 불가 표시) — BASE 부터 있던 기존 파일이며 이 슬라이스 diff 에 없다 |
+| 빈 테스트 본문 | 0건 (신규 `@Test` 309개 메서드 스캔, 신규 파일 27개) |
+| assertion 없는 테스트 | 0건. 스크립트 스캔에서 3건이 의심으로 잡혔으나 모두 `ApiJson.error*`/`ApiJson.successData` 헬퍼가 상태·본문을 단언한다(`editConflictMapsTo409`, `utcOffsetsAreAccepted`, `unauthorizedBeatsValidation`) |
+| 테스트 스킵 | 0 (XML `skipped=0`) |
+
+## S7-5. 기존 테스트 변경
+
+`git diff --name-status 63841b7...HEAD -- server/src/test` 결과: **A 27개(지원 클래스 7개 포함), M 1개.** M 은 `session/ConditionStructureRulesTest.java` 하나뿐이다. diff 는 정확히 두 줄이다.
+
+- `@DisplayName`: `…SessionRefineService 하나뿐이다` → `…SessionRefineService 와 ReplanOrchestrator 둘뿐이다`
+- 기대값: `containsExactly("SessionRefineService.java")` → `containsExactly("ReplanOrchestrator.java", "SessionRefineService.java")`
+
+Handoff 7.2 ④·AC-RP-X1 의 사용자 승인(2026-10-16) 변경과 일치한다. 정규식·같은 파일의 다른 테스트·`@Test` 수는 불변이며 약화·삭제·`@Disabled` 는 없다.
+
+## S7-6. 약한 테스트 점검 (핵심 AC 샘플 5건)
+
+| # | 테스트 | 잡아낼 수 있는 결함 | 평가 |
+|---|---|---|---|
+| 1 | P1 `ReplanProposeIntegrationTest#proposalNeverWrites` (제안 저장 없음) | 제안 경로가 `commit`·일부 UPDATE·`updated_at` 갱신·`journey_edit_log`/`event_log` INSERT·`reason_status` 변경을 하는 결함 | **강함.** `stateOf` 가 `select *`(journey 헤더·항목 전 컬럼, `updated_at` 포함)·`journey_edit_log` 전 행·`event_log` id 를 문자열로 비교하고, 사유 5종 × 동결 유무 × 3회 반복이다. 한계: 사진 등 다른 테이블 쓰기는 보지 않는다(현재 구현에 해당 쓰기가 없어 결함 시나리오 없음) |
+| 2 | F2 `ReplanConfirmIntegrationTest#frozenRowsAreUntouched` (동결 구간 불변) | 동결 항목을 delete+insert 하거나 `arrival`/`departure`/`recommend_reason`/`completed` 를 건드리는 결함, 연결 항목 외 `updated_at` 변경 | **강함.** 1번 행은 전 컬럼 map 비교(`updated_at` 포함), 연결 항목은 허용 3컬럼 외 전부 비교하며 이동값이 `min(leg, gap)` 임을 Fake 구간식으로 다시 계산한다 |
+| 3 | L7 `EngineLockedItemsTest#deterministicAndIndependentOfLockedOrder` (정렬 의존) | 엔진이 `lockedItems` 를 `seqNo` 순으로 정렬하지 않아 "마지막 고정 슬롯 이동 제외" 규칙이 입력 순서에 좌우되는 결함 | **강함.** 역순 입력에서 "마지막"이 바뀌면 총 탐방 상한이 달라지도록(고정 사이 이동 20 vs 25) 픽스처를 짰고 `hasSize(1)` 로 고정이 실제 반영됨을 먼저 단언해 공회전을 막는다 |
+| 4 | P3 `confirmEqualsProposal`(5종×2)·`assertConfirmEqualsProposal` (제안=확정) + P5 `confirmationPortsRunOutsideTransactions` (트랜잭션 경계·호출 횟수) | 확정이 제안과 다른 입력을 조립하거나 시각·이동값·`reasonCodes` 가 달라지는 결함, 오케스트레이터에 `@Transactional` 이 붙는 결함, 포트를 2회 이상 부르는 결함 | **대체로 강함.** 비교는 14개 키 + 시각(instant) + 동결 항목 itemId·recommendReason + `afterTiming` 6값이다. 스텁이 호출 시점의 `isActualTransactionActive()` 와 호출 횟수를 기록하고 `lockByJourneyId` 는 트랜잭션 안 1회임을 확인한다. 한계: 포트가 결정적 Fake 라 "제안·확정이 우연히 같은 값"을 내는 이중 구현은 통합 비교만으로는 구분하지 못한다(현재는 `ReplanPlanner.plan` 하나를 공유하고 `ReplanOrchestratorTest#confirmCommitsTheSameCalculation` 이 `plan.commit()` 을 그대로 `commit` 에 넘김을 확인하므로 해당 없음) |
+| 5 | A5 `concurrentCompletionToggleIsConflict`·`concurrentItemChangeIsConflict` (동시 변경) | `commit` 이 지문 재검증을 하지 않거나, 플래너가 후보 검색 후 DB 를 다시 읽어 지문을 갱신해 충돌을 놓치는 결함 | **강함.** `CandidateSearch.search` 시점(읽기 후·쓰기 전)에 JDBC 로 변경을 주입하고 409 `EDIT_CONFLICT`·DB 불변·edit_log 0 을 단언한다. A8 은 `CyclicBarrier` 로 둘 다 읽은 뒤 쓰기를 강제해 200+409·edit_log 1행을 본다 |
+
+**약점(FAIL 사유 아님, 현 구현에서 구체적 결함 시나리오를 만들 수 없음):**
+
+1. **Q1 응답시간**은 Fake 포트에서 `@Timeout(10)` 이므로 실제 포트·LLM 지연을 대표하지 않는다(Handoff 6.12 가 9주차 실측으로 이월).
+2. **A8 "재계획 vs EDT-02 편집 동시 실행"**은 스레드 타이밍 의존이라 재계획 2건 동시 확정과 JDBC 변경 주입(A5)으로 대체되어 있다. 지문·잠금 경로는 같아 결함을 잡을 수 있으나 편집 API 와의 실병렬은 아니다.
+3. **F10 보조 지점 순서**는 통합이 아닌 단위(`WSE#matrixIsBuiltOnceWithAuxiliaryPoints`)에서만 순서까지 본다(통합은 후보 수).
+4. **K6 부분 NULL·K7 연결 구간 누락**은 S3 에서 단위·통합 어디에도 없었다(`requireReplannable` 분기 6개, `connectedBoundary` 의 `orElseThrow` 미실행). `ReplanPlannerMissingInfoTest` 로 보강했다.
+
+## S7-7. 알려진 설계 쟁점 확인 (F11, 규칙 (2) 유지 — 사용자 확정 2026-10-16)
+
+- **기존 상태:** 실제 엔진으로 "카테고리 틀이 모두 고정 슬롯으로 채워진 일정 → 400 `MSG_NO_FIT`"을 고정하는 테스트가 **없었다.** `ReplanPlannerTest#allCompletedAppendsNewSegment` 는 목 엔진(COMMERCIAL 후보 1개)이고, `ReplanEffectIntegrationTest#allItemsCompleted` 는 `spots(1,2)` 만 완료한 부분 동결이며, `ReplanPlannerTest#allCompletedWithoutNewCandidatesIsRejected` 는 후보 0건(NO_CANDIDATE)이다. S3 문서 12절 2번에서 "2차 테스트는 이 경우를 단언하지 않음"으로 남겨 두었다.
+- **추가한 테스트(새 파일, 실제 `JourneyEngine`, Spring 없음):** `server/src/test/java/com/npjourney/journey/replan/ReplanAllCategoriesFrozenRealEngineTest.java`
+  - `allCategoriesFrozenWithCandidatesLeftIsNoFit`: 5곳 전부 완료 + 후보 풀이 TRAIL·FOOD·SIGHTSEEING·EXPERIENCE 의 미방문 장소뿐 → `BusinessException(INVALID_REQUEST, MSG_NO_FIT)`, 후보 검색 1회·이동시간 1회(후보 0건이 아니라 엔진의 빈 타임라인임을 증명). 현 구현이 그대로 만족한다.
+  - `emptyFrameCategoryWithCandidateAppendsNewSegment`: 같은 일정·같은 풀에 COMMERCIAL 후보 1개를 더하면 `firstChangedIndex=5`, 새 항목이 6번(`itemId=null`)으로 이어진다(대조).
+- **권고(미적용):** 사용자 확정 동작이므로 계약 JSON `description`·API 설계서 EDT-05·06 에 "모든 카테고리 틀이 완료 항목으로 채워진 일정에서는 후보가 있어도 MSG_NO_FIT" 을 명시하면 프론트가 안내 문구를 분기할 수 있다. HTTP 수준 통합 테스트는 부분 동결 `allItemsCompleted` 와 같은 구조로 1건 더할 수 있으나 계산 경로가 위 단위 테스트와 같아 필수는 아니다.
+
+## S7-8. 추가한 테스트 (새 파일 2개, 6건, 모두 GREEN, 현재 untracked)
+
+| 파일 | 건수 | 내용 |
+|---|---|---|
+| `server/src/test/java/com/npjourney/journey/replan/ReplanAllCategoriesFrozenRealEngineTest.java` | 2 | S7-7 |
+| `server/src/test/java/com/npjourney/journey/replan/ReplanPlannerMissingInfoTest.java` | 4 | K6 부분 NULL 변형 3(출발지·귀가 도착·항목 도착/출발), K7 연결 구간 누락 1 |
+
+기존 테스트·`src/main` 은 수정하지 않았다. 오케스트레이터가 커밋에 포함해야 한다.
+
+## S7-9. 결론
+
+```
+[QA Verdict] PASS
+- 테스트: 3474/3474 (실패 0, 오류 0, 스킵 0, 비활성화 0) — HEAD 그대로 3468/3468
+- 커버리지: 전체 LINE 99.1% / BRANCH 95.9% (≥ 80%, jacocoTestCoverageVerification 통과)
+  journey/replan 100/98.2, pipeline/engine 98.9/99.1, journey/service 99.2/91.1, journey/edit 99.0/93.8 (journey/dto 는 제외 패턴)
+- AC: 113개 중 대응 테스트 없는 필수 AC 0건
+- 기존 테스트 수정: M 1건(ConditionStructureRulesTest AC-M5, 승인된 의도적 변경)
+- 실패 항목: 없음
+- 증거 보고서: docs/design/handoff/replan.tdd.md
+```
