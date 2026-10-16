@@ -63,10 +63,15 @@ final class ExtractionPrompts {
             case COMPANION -> String.join(VALUE_SEPARATOR, COMPANION_VOCABULARY);
             case DURATION_TYPE -> dbValues(DurationType.class);
             case TRANSPORT -> dbValues(TransportType.class);
-            case MAX_WALK_LEVEL -> dbValues(WalkLevel.class) + " 중 하나. 조금만 걷고 싶다는 언급이면 "
-                    + WalkLevel.EASY.dbValue() + ", 많이 걸어도 괜찮다는 언급이면 " + WalkLevel.HARD.dbValue();
-            case FOOD_PREF -> "먹고 싶은 음식 종류를 짧은 명사로(예: 한식, 해산물). 여러 개면 쉼표로 구분";
-            case TRAVEL_STYLE -> "여행 성향을 짧은 표현으로(예: 사진 위주, 경치는 한적). 여러 개면 쉼표로 구분";
+            // "걷기 어려워요"가 난이도 값 "어려움"으로 뒤집혀 추출되던 문제(EXAONE 실측) 때문에 의미를 명시한다.
+            case MAX_WALK_LEVEL -> dbValues(WalkLevel.class) + " 중 하나. 여행자가 감당할 수 있는 탐방 코스 난이도의 상한입니다. "
+                    + "걷기 힘들다·어렵다·무리다·오래 못 걷는다처럼 걷는 능력이 낮다는 언급이면 " + WalkLevel.EASY.dbValue()
+                    + ", 적당히 걷는 정도면 " + WalkLevel.NORMAL.dbValue()
+                    + ", 많이 걸어도 괜찮다·힘든 코스도 좋다는 언급이면 " + WalkLevel.HARD.dbValue()
+                    + ". 걷기나 체력에 대한 언급이 없으면 null";
+            // 예시값을 두면 언급 없는 입력에도 그대로 복사되어(실측) 예시 없이 원문 표현만 옮기게 한다.
+            case FOOD_PREF -> "글에 나온 먹고 싶은 음식 종류를 짧은 명사 그대로. 여러 개면 쉼표로 구분";
+            case TRAVEL_STYLE -> "글에 나온 여행 성향 표현을 짧게 그대로. 여러 개면 쉼표로 구분";
             case REST_LEVEL -> dbValues(RestLevel.class) + " 중 하나. 자주 쉬고 싶다는 언급이 있을 때만 "
                     + RestLevel.OFTEN.dbValue();
         };

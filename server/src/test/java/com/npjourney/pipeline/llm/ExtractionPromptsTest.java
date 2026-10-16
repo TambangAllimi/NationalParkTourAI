@@ -59,6 +59,19 @@ class ExtractionPromptsTest {
 	}
 
 	@Test
+	@DisplayName("AC-EX-A10 보행량 줄은 '걷기 어렵다'를 쉬움으로 안내하고, 언급이 없으면 null 이며, 예시값이 섞이지 않는다")
+	void walkLevelLineGuidesLowAbilityToEasy() {
+		List<String> fieldLines = ExtractionPrompts.conditionSystemPrompt(EnumSet.allOf(ConditionField.class))
+				.lines().filter(line -> line.startsWith("- ")).toList();
+		String walkLine = fieldLines.get(4);
+
+		assertThat(walkLine).startsWith("- max_walk_level: ")
+				.contains("걷기 힘들다·어렵다·무리다·오래 못 걷는다처럼 걷는 능력이 낮다는 언급이면 " + WalkLevel.EASY.dbValue())
+				.endsWith("걷기나 체력에 대한 언급이 없으면 null");
+		assertThat(String.join("\n", fieldLines)).doesNotContain("사진 위주", "경치는 한적", "예:");
+	}
+
+	@Test
 	@DisplayName("AC-EX-B5 요청 필드가 하나면 필드 줄도 그 하나뿐이다(문구 생성 규칙)")
 	void conditionPromptListsOnlyRequestedFields() {
 		String prompt = ExtractionPrompts.conditionSystemPrompt(EnumSet.of(ConditionField.REST_LEVEL));

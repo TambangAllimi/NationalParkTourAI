@@ -98,9 +98,9 @@ log INFO (2.11) → return result
 - companion: 혼자, 친구연인, 부모님, 단체, 유아가족
 - duration_type: 당일, 1박2일
 - transport: 자차, 대중교통
-- max_walk_level: 쉬움, 보통, 어려움 중 하나. 조금만 걷고 싶다는 언급이면 쉬움, 많이 걸어도 괜찮다는 언급이면 어려움
-- food_pref: 먹고 싶은 음식 종류를 짧은 명사로(예: 한식, 해산물). 여러 개면 쉼표로 구분
-- travel_style: 여행 성향을 짧은 표현으로(예: 사진 위주, 경치는 한적). 여러 개면 쉼표로 구분
+- max_walk_level: 쉬움, 보통, 어려움 중 하나. 여행자가 감당할 수 있는 탐방 코스 난이도의 상한입니다. 걷기 힘들다·어렵다·무리다·오래 못 걷는다처럼 걷는 능력이 낮다는 언급이면 쉬움, 적당히 걷는 정도면 보통, 많이 걸어도 괜찮다·힘든 코스도 좋다는 언급이면 어려움. 걷기나 체력에 대한 언급이 없으면 null
+- food_pref: 글에 나온 먹고 싶은 음식 종류를 짧은 명사 그대로. 여러 개면 쉼표로 구분
+- travel_style: 글에 나온 여행 성향 표현을 짧게 그대로. 여러 개면 쉼표로 구분
 - rest_level: 보통, 자주 중 하나. 자주 쉬고 싶다는 언급이 있을 때만 자주
 ```
 
@@ -110,9 +110,9 @@ log INFO (2.11) → return result
 | `companion` | `"- companion: " + COMPANION_VOCABULARY` |
 | `duration_type` | `"- duration_type: " + DurationType dbValue 들` |
 | `transport` | `"- transport: " + TransportType dbValue 들` |
-| `max_walk_level` | `"- max_walk_level: " + WalkLevel dbValue 들 + " 중 하나. 조금만 걷고 싶다는 언급이면 " + EASY.dbValue() + ", 많이 걸어도 괜찮다는 언급이면 " + HARD.dbValue()` |
+| `max_walk_level` | `"- max_walk_level: " + WalkLevel dbValue 들 + " 중 하나. 여행자가 감당할 수 있는 탐방 코스 난이도의 상한입니다. 걷기 힘들다·어렵다·무리다·오래 못 걷는다처럼 걷는 능력이 낮다는 언급이면 " + EASY.dbValue() + ", 적당히 걷는 정도면 " + NORMAL.dbValue() + ", 많이 걸어도 괜찮다·힘든 코스도 좋다는 언급이면 " + HARD.dbValue() + ". 걷기나 체력에 대한 언급이 없으면 null"` (2026-10-16 보행량 반전 수정, AC-EX-A10) |
 | `food_pref` | 고정 문구(위) |
-| `travel_style` | 고정 문구(위). 예시 `사진 위주`, `경치는 한적` 은 `QuickAnswer` 칩 태그와 같은 표기(condition 7.6) — 칩과 LLM 이 같은 어휘를 쓰게 한다 |
+| `travel_style` | 고정 문구(위). (2026-10-16 변경) 처음에는 `QuickAnswer` 칩 태그와 같은 예시(`사진 위주`, `경치는 한적`)를 두어 어휘를 맞추려 했으나, EXAONE 실측에서 언급 없는 입력에도 예시값이 그대로 복사되어 예시를 뺐다. 칩 어휘와의 정렬은 허용 어휘 확정(7.4) 때 다시 다룬다 |
 | `rest_level` | `"- rest_level: " + RestLevel dbValue 들 + " 중 하나. 자주 쉬고 싶다는 언급이 있을 때만 " + OFTEN.dbValue()` |
 
 **Step A′ system 프롬프트** (`REPLAN_SYSTEM_PROMPT`, 코드 줄은 `ReplanReason.values()` 순서로 생성, 설명은 `EnumMap` 상수 — **모든 `ReplanReason` 에 설명이 있어야 한다**):
