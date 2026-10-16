@@ -85,7 +85,10 @@ public class JourneyEditService {
         JourneyResponseDto before = current.journey();
         boolean reasonsPending = journey.getReasonStatus() != ReasonStatus.DONE;
         List<JourneyItem> created = rewriteItems(journey, commit);
-        journey.recordDeparture(journey.getOriginName(), journey.getOrigin(), journey.getDepartureTime(),
+        OffsetDateTime departureTime = commit.departureTime() != null
+                ? commit.departureTime()
+                : journey.getDepartureTime();
+        journey.recordDeparture(journey.getOriginName(), journey.getOrigin(), departureTime,
                 commit.originTravelMin(), commit.originTravelEstimated(), commit.returnTravelMin(),
                 commit.returnTravelEstimated());
         journeyRepository.flush();
@@ -95,7 +98,8 @@ public class JourneyEditService {
             journey.restartReasonGeneration();
         }
         JourneyResponseDto after = JourneyResponseDto.from(journey);
-        JourneyEditLog saved = journeyEditLogRepository.save(JourneyEditLog.of(journey, commit.editType(), null, null,
+        JourneyEditLog saved = journeyEditLogRepository.save(JourneyEditLog.of(journey, commit.editType(),
+                commit.reasonText(), JourneyEditRecords.reasonCodesOf(commit.reasonCodes()),
                 JourneyEditRecords.snapshotOf(before, commit.firstChangedIndex()),
                 JourneyEditRecords.snapshotOf(after, commit.firstChangedIndex())));
 

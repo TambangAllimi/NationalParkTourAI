@@ -30,9 +30,9 @@ public class PlanInputAssembler {
 
     static final ZoneId ZONE = ZoneId.of("Asia/Seoul");
     static final LocalTime DEFAULT_START = LocalTime.of(9, 0);
-    static final LocalTime DEFAULT_END = LocalTime.of(18, 0);
-    static final int BASIC_REST_MIN = 15;
-    static final int OFTEN_REST_MIN = 30;
+    public static final LocalTime DEFAULT_END = LocalTime.of(18, 0);
+    public static final int BASIC_REST_MIN = 15;
+    public static final int OFTEN_REST_MIN = 30;
 
     private static final TransportType DEFAULT_TRANSPORT = TransportType.PRIVATE_CAR;
     private static final WalkLevel DEFAULT_WALK_LEVEL = WalkLevel.NORMAL;

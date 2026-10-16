@@ -39,9 +39,18 @@ final class MealPlanner {
         this.rules = Objects.requireNonNull(rules, "rules");
     }
 
-    /** 창을 시간순으로 한 번씩 처리한다. 방문이 비었거나 FOOD 순위가 없으면 변화 없음. */
+    /** 고정 슬롯 없이 식사를 삽입한다. 6인자 오버로드에 빈 목록을 넘기는 것과 같다. */
     FittedPlan insertMeals(PlanInputDto input, List<CategoryRanking> rankings, FittedPlan plan,
             TravelTimeMatrix matrix, StaminaLimit limit) {
+        return insertMeals(input, rankings, plan, matrix, limit, List.of());
+    }
+
+    /**
+     * 창을 시간순으로 한 번씩 처리한다. 방문이 비었거나 FOOD 순위가 없으면 변화 없음.
+     * fixedSlots 는 재계획의 동결 구간이다(고정 FOOD 가 창을 덮으면 그 창은 걸린 것으로 본다).
+     */
+    FittedPlan insertMeals(PlanInputDto input, List<CategoryRanking> rankings, FittedPlan plan,
+            TravelTimeMatrix matrix, StaminaLimit limit, List<TimelineSlotDto> fixedSlots) {
         List<PlaceCandidateDto> foodRanked = foodRankedOf(rankings);
         if (plan.visits().isEmpty() || foodRanked.isEmpty()) {
             return plan;
@@ -50,7 +59,8 @@ final class MealPlanner {
         FittedPlan current = plan;
         for (MealWindow window : rules.mealWindows()) {
             if (isApplicable(window, input.startTime(), input.endTime(), minimumFoodStayMin)) {
-                current = insertFor(input, concretize(input.startTime(), window), foodRanked, current, matrix, limit);
+                current = insertFor(input, concretize(input.startTime(), window), foodRanked, current, matrix, limit,
+                        fixedSlots);
             }
         }
         return current;
@@ -83,8 +93,9 @@ final class MealPlanner {
     }
 
     private FittedPlan insertFor(PlanInputDto input, Window window, List<PlaceCandidateDto> foodRanked,
-            FittedPlan plan, TravelTimeMatrix matrix, StaminaLimit limit) {
-        if (validator.coversMeal(plan.timeline(), window.start(), window.end())) {
+            FittedPlan plan, TravelTimeMatrix matrix, StaminaLimit limit, List<TimelineSlotDto> fixedSlots) {
+        if (validator.coversMeal(plan.timeline(), window.start(), window.end())
+                || fixedFoodCovers(fixedSlots, window)) {
             return plan;
         }
         List<PlaceCandidateDto> unused = foodRanked.stream()
@@ -101,6 +112,12 @@ final class MealPlanner {
             }
         }
         return best == null ? plan : best.plan();
+    }
+
+    private static boolean fixedFoodCovers(List<TimelineSlotDto> fixedSlots, Window window) {
+        return fixedSlots.stream()
+                .filter(slot -> slot.category() == PlaceCategory.FOOD)
+                .anyMatch(slot -> ConstraintValidator.overlapsWindow(slot, window.start(), window.end()));
     }
 
     /** position 번째 방문 앞에 후보 1곳을 넣어 보고, 수용 조건을 만족하면 창 중점과의 거리와 함께 돌려준다. */
