@@ -119,7 +119,7 @@ class ConditionStructureRulesTest {
 	// ---- AC-M5
 
 	@Test
-	@DisplayName("AC-M5 ConditionExtraction 을 필드·생성자 인자로 받는 main 클래스는 SessionRefineService 하나뿐이다")
+	@DisplayName("AC-M5 ConditionExtraction 을 필드·생성자 인자로 받는 main 클래스는 SessionRefineService 와 ReplanOrchestrator 둘뿐이다")
 	void onlyRefineServiceInjectsConditionExtraction() throws IOException {
 		List<String> holders;
 		try (Stream<Path> files = Files.walk(MAIN_SOURCE)) {
@@ -134,7 +134,7 @@ class ConditionStructureRulesTest {
 					}).map(path -> path.getFileName().toString()).sorted().toList();
 		}
 
-		assertThat(holders).containsExactly("SessionRefineService.java");
+		assertThat(holders).containsExactly("ReplanOrchestrator.java", "SessionRefineService.java");
 	}
 
 	@Test

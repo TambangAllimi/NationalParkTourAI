@@ -4,7 +4,7 @@
 - **정지 필요: 없음.** 포트(`pipeline/port`)·DTO(`pipeline/dto`) 변경, 새 `ErrorCode`, Flyway, 핫스팟 파일 수정이 필요 없다. 아래 "확인 요청"은 진행을 막지 않으며 각각 기본안이 있다.
 - **REDUCE_WALK 실효성: 성립(정지 아님).** 엔진은 `walkLevel` 을 읽지 않지만(`JourneyEngine.plan` 에 사용처 0, 기존 AC-L2 가 이를 고정) 후보 목록을 `WalkLevel.allowedDifficulties()` 로 거르면 카테고리별 선택 풀이 달라져 결과가 실제로 바뀐다. 단, 세션 보행 수준이 이미 `EASY` 이면 결과가 바뀌지 않는 것이 정상이다. 근거와 증명 시나리오는 2.9.
 - **확인 요청(오케스트레이터, 기본안으로 진행 가능):**
-  1. **패키지 위치(7.4 #1).** 재계획 클래스를 새 패키지 `journey/replan` 에 둔다(`ReplanIntentResolver` 포함). 지시서의 "journey/edit"로 두면 `EditDependencyRulesTest` AC-ED-D4(허용 pipeline import 목록)에 `ConditionExtraction`·`PlanInputAssembler` 두 줄을 더해야 하고 기존 테스트 수정이 필요하다. 기본안은 **기존 테스트 수정 0건**.
+  1. **패키지 위치(7.4 #1).** 재계획 클래스를 새 패키지 `journey/replan` 에 둔다(`ReplanIntentResolver` 포함). 지시서의 "journey/edit"로 두면 `EditDependencyRulesTest` AC-ED-D4(허용 pipeline import 목록)에 `ConditionExtraction`·`PlanInputAssembler` 두 줄을 더해야 하고 기존 테스트 수정이 필요하다. 기본안은 **기존 테스트 수정 0건**(S3 에서 AC-M5 1건이 추가로 확인되어 승인 하에 수정됨, 7.2 ④).
   2. **`EditCommit` 구성요소 3개 추가(7.4 #2).** 지시서의 `reasonCodes`·`reasonText` 외에 전체 재계획 시 출발 시각 갱신용 `departureTime`(null 허용)을 더한다. 9인자 생성자를 유지해 기존 호출부는 그대로다.
   3. **연결 항목 이동값 클램프(7.3 B3).** `travelTimeToNextMin = min(마지막 동결→새 첫 항목 이동, 새 첫 도착 − 마지막 동결 출발)`. 지시서 기본안(이동값 그대로)은 대기 간격이 음수가 될 수 있다.
   4. **엔진 "유효 고정 슬롯" 규칙(7.3 B6).** `departure ≤ startTime` 인 `lockedItems` 만 고정으로 인정한다. 이 규칙이 기존 `JourneyEngineContractTest.lockedItemsAreIgnored`(AC-L1)를 수정 없이 통과시킨다.
@@ -542,7 +542,7 @@ QA 는 아래 AC 번호로 테스트를 작성한다(RED). 번호는 **`AC-RP-{�
 - **AC-RP-F8 (에러) 다른 날짜:** `currentTime` 의 Seoul 날짜 ≠ 일정 날짜 → 400 `MSG_OTHER_DATE`(포트 호출 0). `Z` 오프셋으로 보낸 같은 순간은 날짜가 Seoul 기준으로 판정된다. 단위·통합.
 - **AC-RP-F9 (필수) 휴식 관계식(새 구간 안):** 조정 후 `restMin=30` 인 새 구간의 모든 인접 쌍 `arrival(n+1) − departure(n) − travelTimeToNextMin(n) == 30`, `arrival(새 첫) = currentTime + originTravelMin`(휴식 없음), `returnArrival = departure(마지막) + returnTravelMin`(휴식 없음). 동결 구간이 있는 경우도 같다. 단위·통합.
 - **AC-RP-F10 (필수) 귀가지는 기존 출발지:** 현재 위치 ≠ `journey.origin` 일 때 마지막 새 항목 → `journey.origin` 이동값이 `return_travel_min` 이고 엔진이 `IllegalStateException` 을 내지 않는다. `buildMatrix` 호출은 요청당 **정확히 1회**이고 인자 `origin` == 현재 위치, 후보 목록 끝에 보조 지점(귀가지, 동결 구간이 있으면 마지막 동결 항목)이 있다. 현재 위치 == 출발지이면 귀가지 보조 지점이 없다. 단위·통합.
-- **AC-RP-F11 (엣지) 모든 항목 완료:** 전부 완료 후 재계획 → 동결 = 전체, 새 후보가 있으면 새 구간이 뒤에 이어진다(`firstChangedIndex = n`), 없으면 400 후보 0건. 단위.
+- **AC-RP-F11 (엣지) 모든 항목 완료:** 전부 완료 후 재계획 → 동결 = 전체. 엔진 규칙 (2)(고정 슬롯이 채운 카테고리는 건너뜀) 때문에 **카테고리 틀(트레일·식사·관광·체험)이 모두 고정 슬롯으로 채워진 일정은 새 슬롯이 0개이며 400 `MSG_NO_FIT` 이다**(후보가 남아 있어도 같다. 2026-10-16 사용자 확정: 규칙 (2) 유지). 틀에 빈 카테고리가 남아 있고 새 후보가 있으면 새 구간이 뒤에 이어진다(`firstChangedIndex = n`), 후보가 없으면 400 후보 0건. 단위(목 엔진은 후자, 실제 엔진 통합은 전자를 확인).
 - **AC-RP-F12 (엣지) 건너뜀 항목:** 1·3번 완료, 2번 미완료 → 1~3번 동결, 2번 장소도 새 구간에서 제외된다. 단위.
 
 ### 6.6 P. 제안 — 여행자로서, 나는 제안을 몇 번 보아도 일정이 바뀌지 않고, 확정하면 제안과 같은 결과가 적용되길 원한다. (EDT-05)
@@ -639,7 +639,7 @@ QA 는 아래 AC 번호로 테스트를 작성한다(RED). 번호는 **`AC-RP-{�
 
 ### 6.16 X. 회귀 — 개발자로서, 나는 기존 3050건이 수정 없이 통과하길 원한다.
 
-- **AC-RP-X1 (필수):** 기존 테스트 전체(3050건)가 **수정 없이** 통과한다. 이 슬라이스의 기본안이 바꾸는 기대값은 없다(7.2 "의도된 변경 가능성"은 대안 선택 시에만 해당).
+- **AC-RP-X1 (필수):** 기존 테스트 전체(3050건)가 통과한다. **수정한 기존 테스트는 1건뿐이다:** `ConditionStructureRulesTest.onlyRefineServiceInjectsConditionExtraction`(AC-M5)의 기대값·DisplayName(7.2 ④, 사용자 승인 2026-10-16). 그 외 기존 테스트 파일은 수정하지 않는다. 7.2 (A)의 ①~③ 은 대안 선택 시에만 해당한다.
 - **AC-RP-X2 (필수):** 기존 edit AC(AC-ED-*)·journey-read AC·orchestration AC·engine AC 가 같은 단언으로 통과한다. 특히 `JourneyEditOrchestratorTest`(7인자 생성자), `JourneyEngineContractTest` AC-L1·L2, `EngineDependencyRulesTest`, `EditDependencyRulesTest`.
 - **AC-RP-X3 (필수):** 기존 계약 JSON(`edit.*`·`item.*`·`journey.*`)의 키 집합 불변.
 - **AC-RP-X4 (필수):** `./gradlew check`(전체 테스트 + JaCoCo LINE·BRANCH ≥ 80%)가 통과한다. `journey/replan`·`pipeline/engine`·`journey/service` 가 측정 대상이다(`**/dto/**` 는 제외되므로 AC-RP-D2·C2·T1 이 보호한다).
@@ -705,6 +705,7 @@ QA 는 아래 AC 번호로 테스트를 작성한다(RED). 번호는 **`AC-RP-{�
 | ① | `EditDependencyRulesTest` AC-ED-D4 `ALLOWED_EDIT_PIPELINE_IMPORTS_EXACT` | 대안 A(재계획 클래스를 `journey/edit` 에 둔다) 또는 `EditPlanner` 상수 정리를 선택할 때 | 허용 목록에 `import com.npjourney.pipeline.port.ConditionExtraction;`(대안 A) 와 `import com.npjourney.pipeline.orchestration.PlanInputAssembler;`(상수 정리) 추가. 둘 다 허용 목록 확장일 뿐 규칙 의도(영속 계층·트랜잭션 금지)는 불변 |
 | ② | `JourneyEngineContractTest.lockedItemsAreIgnored`(AC-L1) | "유효 고정 슬롯(`departure ≤ startTime`)" 규칙을 채택하지 않고 `lockedItems` 를 무조건 처리할 때 | 이 규칙 하에서는 **수정 불필요**(슬롯의 `departure` 가 `startTime` 보다 늦어 무시됨). 규칙을 빼면 고정 FOOD 가 카테고리를 건너뛰어 슬롯이 2개가 되므로 기대값을 "고정 FOOD 카테고리 건너뜀"으로 바꿔야 한다 |
 | ③ | `EditPlannerTest`(상수 동작) | 상수 정리 시 | 값 불변이라 수정 불필요 |
+| ④ **(S3 에서 확인, 의도된 변경 — 사용자 승인 2026-10-16)** | `ConditionStructureRulesTest.onlyRefineServiceInjectsConditionExtraction`(AC-M5, 정규식 `\bConditionExtraction\s+\w+\s*[;,)]`) | 이 목록에서 빠져 있었다. `ReplanOrchestrator` 가 `private final ConditionExtraction conditionExtraction`(2.4)을 가지므로 "주입받는 main 클래스는 `SessionRefineService` 하나뿐" 이 깨진다. `session/**` 은 읽기 전용이라 `SessionRefineService` 에 재계획 해석을 넣을 수 없고, 우회(ObjectProvider 등)는 가드 의도를 피하는 것이라 채택하지 않았다 | 기대값 `["SessionRefineService.java"]` → `["ReplanOrchestrator.java", "SessionRefineService.java"]` 와 DisplayName 만 변경. 같은 파일의 `refineServiceDependencies`·`controllersDependOnServicesOnly` 는 불변. LLM 호출 지점이 둘이 된 것을 의미하며 포트 주석이 이미 호출자로 `JourneyEditService(EDT-05)` 를 명시했다 |
 
 *(B) 회귀 위험 — 구현이 잘못되면 깨지는 기존 테스트(수정 금지, 구현이 맞춘다).*
 
@@ -775,10 +776,12 @@ QA 는 아래 AC 번호로 테스트를 작성한다(RED). 번호는 **`AC-RP-{�
    - 제안의 `after` 는 동결 구간(완료·건너뜀 항목, `itemId` 유지)과 새 구간(`itemId=null`) 전체다. `before` 와 나란히 비교 카드를 만든다.
    - **휴식 표기:** 새 구간 안의 인접 쌍은 `arrival(n+1) − departure(n) − travelTimeToNextMin(n)` 이 휴식이다. **동결 구간 마지막 항목 → 새 첫 항목 사이의 같은 값은 휴식이 아니라 "현재 시각까지의 대기·지연"** 이다(항상 0 이상). 화면은 이 간격을 휴식으로 표기하지 않는다.
    - 확정 후 `reasonStatus=PENDING` 이어도 **동결 항목의 이유는 표시**하고 `recommendReason==null` 인 항목만 "생성 중" 으로 둔다. 2~3초 간격 JRN-02 폴링으로 DONE/FAILED.
+   - **남은 항목이 없으면 재계획 버튼을 숨긴다(권장).** 남은 일정이 없거나 카테고리 틀(트레일·식사·관광·체험)이 모두 채워졌으면 새 슬롯이 0개라 서버가 400(`MSG_NO_FIT`)으로 응답한다. 엔진 규칙 (2)를 유지하기로 했다(2026-10-16).
+   - **연결 지점 이동시간 표시:** 마지막 동결 항목의 `travelTimeToNextMin` 은 `min(이동값, 새 첫 도착 − 동결 마지막 출발)` 이라 **화면 표시 이동시간이 실제 이동시간보다 짧을 수 있다**(현재 위치가 새 첫 장소에 가깝거나 대기가 짧은 경우).
    - 세션 보행 수준이 "쉬움"이면 `REDUCE_WALK` 칩은 결과를 바꾸지 못한다(칩 비활성·안내 권장). `UNAVAILABLE` 칩은 아직 400 이다. 단체버스 칩은 서버에서 제거됐다.
    - 오류: 400 은 메시지로 구분(2.2 표: 사유 선택 필요 / 지원하지 않는 사유 / 현재 시각 / 후보 없음 / 시간 부족), 409 `EDIT_CONFLICT` 는 일정을 다시 불러온다, 502 는 재시도.
 2. **③ Step A'·Step E:** `ConditionExtraction.interpretReplan(reasonText)` 는 코드가 없고 텍스트만 있을 때 **요청당 최대 1회**, 트랜잭션 밖에서 호출된다. 빈 목록(해석 불가)이면 서버가 400 으로 응답하고 `LLM_CALL_FAILED` 는 502 로 전파한다. 반환에 `UNAVAILABLE` 이 섞여도 서버가 제거한다. Step E 는 확정 후에도 같은 `generate(전체 슬롯 TimelineDto, 빈 후보)` 를 **전체 슬롯(동결 포함)** 으로 1회 호출하고 결과 중 새 항목 seqNo 만 저장하므로 성공한 슬롯만 반환해도 된다. 입력의 첫 슬롯들은 이미 다녀온 장소(완료 구간)일 수 있다.
-3. **④ 이동시간·장소:** `TravelTimeService.buildMatrix` 의 후보 목록 끝에 **보조 지점**이 붙어 올 수 있다 — 귀가지(좌표만 의미, `placeType=LOCAL_POI`, `placeRefId=0`, 이름 `귀가지`)와 마지막 동결 항목(실제 저장된 장소). 두 지점의 구간(`후보→귀가지`, `마지막 동결→후보`)을 누락 없이 담아야 한다(포트 계약의 "구간 빠짐없이"). `origin` 은 사용자의 현재 위치이며 저장되지 않는다. `returnPoint` 인자(ports 7.4 #1)는 이번에도 만들지 않았다. WEATHER 의 실내 판정 기준(임시: `TRAIL`·`SIGHTSEEING` 제외)을 `PlaceCandidateDto` 로 표현할 수 있는지 합의가 필요하다.
+3. **④ 이동시간·장소:** `TravelTimeService.buildMatrix` 의 후보 목록 끝에 **보조 지점**이 붙어 올 수 있다 — 귀가지(좌표만 의미, `placeType=LOCAL_POI`, `placeRefId=0`, 이름 `귀가지`)와 마지막 동결 항목(실제 저장된 장소). 두 지점의 구간(`후보→귀가지`, `마지막 동결→후보`)을 누락 없이 담아야 한다(포트 계약의 "구간 빠짐없이"). `origin` 은 사용자의 현재 위치이며 저장되지 않는다. `returnPoint` 인자(ports 7.4 #1)는 이번에도 만들지 않았다. **`FakeTravelTimeService` 로는 이 모양의 호출을 실제 구현이 처리하는지 확인할 수 없으므로 9주차 실측 항목에 넣는다**(귀가지 sentinel `LOCAL_POI:0` + 마지막 동결 항목을 같은 호출에 붙인 행렬, 구간 누락 여부·`placeRefId=0` 처리). WEATHER 의 실내 판정 기준(임시: `TRAIL`·`SIGHTSEEING` 제외)을 `PlaceCandidateDto` 로 표현할 수 있는지 합의가 필요하다.
 4. **통합 담당:** 7.8.
 5. **7주차:** 진행 중 Journey 1개 제한, 프로필 갱신 규칙, PENDING 고착 정리, 7.4 #3(앵커 시각).
 
@@ -1006,7 +1009,8 @@ TODO-01 6주차는 "REDUCE_WALK: walkLevel 한 단계 하향"을 정했으나 `J
 2. **ADR:** 7.6 의 네 초안을 `docs/adr/0070-…` ~ `0073-…` 으로 작성하고 `docs/adr/README.md` 색인에 추가(번호대 `0070~0079`).
 3. **새 ErrorCode:** 필요 없음(`INVALID_REQUEST`·`INVALID_STATUS_TRANSITION`·`EDIT_CONFLICT`·`SESSION_NOT_FOUND`·`LLM_CALL_FAILED`·`ROUTE_CALL_FAILED` 로 충분). 후보 0건 전용 코드는 신설하지 않는다(2026-10-10 결정).
 4. **`application.yml`·`build.gradle`·`SecurityConfig`·Flyway:** 변경 불필요(새 의존성 없음, V30~V39 미사용).
-5. **`EditDependencyRulesTest` 허용 목록(선택, 기본안은 변경 없음):** `EditPlanner` 의 복제 상수(18:00·15·30)를 공개 상수 참조로 정리하려면 AC-ED-D4 허용 목록에 `import com.npjourney.pipeline.orchestration.PlanInputAssembler;` 한 줄을 더하는 의도된 변경이 필요하다. 재계획 클래스를 `journey/edit` 에 두려면 `import com.npjourney.pipeline.port.ConditionExtraction;` 도 더한다(7.2 ①).
+5. **`EditDependencyRulesTest` 허용 목록(선택, 기본안은 변경 없음):** `EditPlanner` 의 복제 상수(18:00·15·30)는 이 슬라이스에서 **그대로 남겼다**. 통합 담당이 AC-ED-D4 허용 목록(`import com.npjourney.pipeline.orchestration.PlanInputAssembler;` 한 줄 추가)과 함께 정리 여부를 결정한다. 재계획 클래스를 `journey/edit` 에 두려면 `import com.npjourney.pipeline.port.ConditionExtraction;` 도 더한다(7.2 ①). `PlanInputAssembler` 의 상수 3개는 이 슬라이스에서 public 으로 바꿨다.
+5-1. **AC-M5 기대값 변경(이 슬라이스에서 수행, 사용자 승인 2026-10-16):** `ConditionStructureRulesTest.onlyRefineServiceInjectsConditionExtraction` 의 기대값과 DisplayName 만 `[ReplanOrchestrator.java, SessionRefineService.java]` 로 바꿨다(7.2 ④). session 소유자는 "LLM 해석 호출 지점이 둘"임을 알고 있어야 하며, 합치려면 `SessionRefineService` 에 재계획 해석 메서드를 두는 후속 변경이 필요하다.
 6. **`docs/architecture/JourneyEngine규칙.md` 갱신:** 3장 규칙 표에 `ENG-LK-01`~`ENG-LK-08`(2.5 표)과 대응 테스트(AC-RP-L1~L10) 추가, 4장 "알려진 한계"의 `lockedItems`·`returnPoint ≠ origin` 줄을 "재계획에서 처리(보조 지점)"로 바꾸고 "연속 이동 상한은 연결 구간에 적용하지 않는다·총 탐방 상한에서 연결 이동은 빼지 않는다·`departure ≤ startTime` 인 고정 슬롯만 인정한다·REDUCE_WALK 는 후보 필터로 효과를 낸다" 추가, 5장 `JourneySequencer.select` "다시 볼 시점" 칸에 "6주차 재사용 불필요, 계속 보류" 기록.
 7. **문서 갱신 PR(서버 PR 과 분리):**
    - API 설계서: EDT-05·06 의 코드값 8개 → 6개(`KEEP_GROUP_BUS`·`SWITCH_INDIVIDUAL` 삭제)·단체버스 칩 문구 삭제·`group_meta` 읽기 삭제, 반환 DTO 에 `reasonCodes` 추가, 컨트롤러 → 서비스 표기를 `JourneyEditController → JourneyEditOrchestrator → ReplanOrchestrator`, 주요 에러코드에 `UNAUTHORIZED`·`FORBIDDEN`·`SESSION_NOT_FOUND`·`INVALID_STATUS_TRANSITION`·`EDIT_CONFLICT`·`LLM_CALL_FAILED`·`ROUTE_CALL_FAILED` 추가, 벨리데이션(코드·텍스트 둘 중 하나·위도·경도 범위·UNAVAILABLE 400·`reasonText` 500자), 03 DTO 시트의 `ReplanRequestDto`·`ReplanProposalResponseDto`(+`reasonCodes`)·04 코드값 시트의 `ReplanReason`, EDT-06 "Journey.replaceItemsFrom" → `commit` 재사용, 05 시트의 `LLM_CALL_FAILED` 발생 API 에 EDT-05 확정.
