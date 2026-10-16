@@ -1,5 +1,6 @@
 package com.npjourney.journey.service;
 
+import com.npjourney.common.enums.ReplanReason;
 import com.npjourney.journey.dto.JourneyItemResponseDto;
 import com.npjourney.journey.dto.JourneyResponseDto;
 import com.npjourney.journey.dto.JourneyTimingDto;
@@ -11,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -20,6 +22,8 @@ import tools.jackson.databind.json.JsonMapper;
 final class JourneyEditRecords {
 
     static final String ITEM_REMOVED_EVENT_TYPE = "journey_item_removed";
+
+    private static final String REASON_CODE_SEPARATOR = ",";
 
     private static final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
     private static final DateTimeFormatter ISO_OFFSET = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
@@ -47,6 +51,14 @@ final class JourneyEditRecords {
         snapshot.put("returnArrivalTime", textOf(timing.returnArrivalTime()));
         snapshot.put("items", affected);
         return JSON_MAPPER.writeValueAsString(snapshot);
+    }
+
+    /** 사유 코드의 상수 이름을 받은 순서대로 콤마(공백 없음)로 잇는다. 비어 있으면 null 이다(편집은 코드가 없다). */
+    static String reasonCodesOf(List<ReplanReason> codes) {
+        if (codes.isEmpty()) {
+            return null;
+        }
+        return codes.stream().map(ReplanReason::name).collect(Collectors.joining(REASON_CODE_SEPARATOR));
     }
 
     /** REMOVE 연산 1건의 event_log 행. payload 는 {journeyId, itemId, placeName} 3키다. */

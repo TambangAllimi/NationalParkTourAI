@@ -1,16 +1,19 @@
 package com.npjourney.pipeline.engine;
 
 import com.npjourney.common.dto.GeoPointDto;
+import com.npjourney.common.enums.PlaceCategory;
 import com.npjourney.common.enums.TransportType;
 import com.npjourney.common.enums.WalkLevel;
 import com.npjourney.pipeline.dto.PlaceCandidateDto;
 import com.npjourney.pipeline.dto.PlanInputDto;
 import com.npjourney.pipeline.dto.RouteResultDto;
 import com.npjourney.pipeline.dto.TimelineDto;
+import com.npjourney.pipeline.dto.TimelineSlotDto;
 import com.npjourney.pipeline.dto.TravelTimeMatrix;
 import com.npjourney.pipeline.engine.EngineRuleProperties.StaminaLimit;
 import com.npjourney.pipeline.port.RatingWeightProvider;
 import java.time.OffsetDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -20,6 +23,7 @@ import java.util.Objects;
 public final class JourneyEngine {
 
     private static final double INVALID_SCORE = 0.0;
+    private static final int NO_REMAINING_TOUR_MIN = 0;
 
     private final RatingWeightProvider ratingWeightProvider;
     private final JourneySequencer sequencer;
@@ -48,16 +52,69 @@ public final class JourneyEngine {
     /**
      * 점수·순위 → 선택(연속 이동 상한) → 보정(체력·마감) → 식사 삽입 순으로 한 번씩 수행한다.
      * 이후 단계는 1단계에서 만든 rankings 만 읽으므로 weightOf 는 후보당 정확히 1회 호출된다.
+     * 시작 시각 이전에 끝난 lockedItems(재계획의 동결 구간)가 있으면 그 구간을 고정한 채 남은 구간만 계획한다.
      */
     public TimelineDto plan(PlanInputDto input, TravelTimeMatrix matrix) {
         Objects.requireNonNull(input, "input");
         Objects.requireNonNull(matrix, "matrix");
         StaminaLimit limit = staminaPolicy.limitOf(input.staminaLevel());
+        List<TimelineSlotDto> fixed = fixedSlotsOf(input);
+        if (!fixed.isEmpty()) {
+            return planAroundFixed(input, matrix, limit, fixed);
+        }
         List<CategoryRanking> rankings = sequencer.rank(score(input.candidates()));
         List<RankedVisit> selected =
                 sequencer.selectRanked(input.origin(), rankings, matrix, limit.maxLegTravelMin());
         FittedPlan fitted = constraintFitter.fit(input, selected, matrix, limit);
         return mealPlanner.insertMeals(input, rankings, fitted, matrix, limit).timeline();
+    }
+
+    /** 출발이 startTime 이하인 lockedItems 만 고정으로 인정하고 seqNo 순으로 돌려준다(입력 목록 순서와 무관). */
+    private static List<TimelineSlotDto> fixedSlotsOf(PlanInputDto input) {
+        return input.lockedItems().stream()
+                .filter(slot -> !slot.departure().isAfter(input.startTime()))
+                .sorted(Comparator.comparingInt(TimelineSlotDto::seqNo))
+                .toList();
+    }
+
+    /**
+     * 고정 슬롯과 같은 장소는 점수화 전에 제외하고, 고정 슬롯이 채운 카테고리는 틀에서 건너뛴다.
+     * 총 탐방 상한에서는 고정 슬롯의 체류와 고정 슬롯 사이 이동을 뺀다. 결과에는 새 슬롯만 담긴다.
+     */
+    private TimelineDto planAroundFixed(
+            PlanInputDto input, TravelTimeMatrix matrix, StaminaLimit limit, List<TimelineSlotDto> fixed) {
+        List<PlaceCandidateDto> pool = input.candidates().stream()
+                .filter(candidate -> fixed.stream().noneMatch(slot -> isSamePlace(candidate, slot)))
+                .toList();
+        List<CategoryRanking> rankings = sequencer.rank(score(pool));
+        List<PlaceCategory> coveredCategories = fixed.stream().map(TimelineSlotDto::category).toList();
+        List<CategoryRanking> frame = rankings.stream()
+                .filter(ranking -> !coveredCategories.contains(ranking.category()))
+                .toList();
+        StaminaLimit remaining = new StaminaLimit(limit.maxLegTravelMin(),
+                Math.max(NO_REMAINING_TOUR_MIN, limit.maxTourMin() - fixedTourMinOf(fixed)));
+        List<RankedVisit> selected =
+                sequencer.selectRanked(input.origin(), frame, matrix, remaining.maxLegTravelMin());
+        FittedPlan fitted = constraintFitter.fit(input, selected, matrix, remaining);
+        return mealPlanner.insertMeals(input, rankings, fitted, matrix, remaining, fixed).timeline();
+    }
+
+    private static boolean isSamePlace(PlaceCandidateDto candidate, TimelineSlotDto slot) {
+        return candidate.placeType() == slot.placeType() && candidate.placeRefId().equals(slot.placeRefId());
+    }
+
+    /** 고정 슬롯 체류 합 + 고정 슬롯 사이 이동 합. 마지막 고정 슬롯의 이동은 새 구간과의 연결이라 제외한다. */
+    private static int fixedTourMinOf(List<TimelineSlotDto> fixed) {
+        int total = 0;
+        for (int index = 0; index < fixed.size(); index++) {
+            TimelineSlotDto slot = fixed.get(index);
+            total += slot.stayMin();
+            boolean isLast = index == fixed.size() - 1;
+            if (!isLast && slot.travelToNextMin() != null) {
+                total += slot.travelToNextMin();
+            }
+        }
+        return total;
     }
 
     /** 입력 순서대로 후보당 weightOf 를 정확히 1회 호출하고, 가중치는 한 번만 곱한다. */
