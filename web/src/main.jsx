@@ -7,8 +7,12 @@ import './index.css'
 
 import App from './App.jsx'
 
+// VITE_USE_MSW=true 일 때만 MSW를 켜요. false(또는 값 없음)면 MSW를 전혀 시작하지 않아요.
+// 값은 web/.env.development 에서 바꿔요. (api/apiClient.js USE_MOCK_API와 같은 값)
+const useMsw = import.meta.env.DEV && import.meta.env.VITE_USE_MSW === 'true'
+
 async function enableMocking() {
-  if (!import.meta.env.DEV) {
+  if (!useMsw) {
     return
   }
 

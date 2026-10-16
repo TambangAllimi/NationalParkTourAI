@@ -30,11 +30,12 @@ import './JourneyPage.css'
   지도 영역(JourneyMapArea)은 MAP_STATUS로 정상 지도(지금은 안내 자리) / B-5 fallback을 골라요.
 
   D-4에서 넘어온 값: location.state = { journeyId, conditions, quickAnswers }
-    - journeyId: TODO JRN-01 응답 id. 지금은 null이라 임시 Journey를 보여줘요.
-    - conditions: D-3 입력값 → 조건 요약 칩, 당일/1박 2일 임시 데이터 고르기
-  주소로 바로 들어오면 당일 임시 Journey와 임시 조건을 보여줘요.
+    - journeyId: JRN-01 응답 id → getJourney(journeyId)로 JRN-02 상세를 읽어요.
+    - conditions: D-3 입력값 → 조건 요약 칩, (mock) 당일/1박 2일 임시 데이터 고르기
+  mock 모드에서 주소로 바로 들어오면 당일 임시 Journey와 임시 조건을 보여줘요.
+  실제 모드에서 journeyId 없이 들어오면 '일정을 불러오지 못했어요'가 보여요.
 
-  데이터: api/journeyApi.js getJourney() ← 지금은 mocks/data/journeys.js
+  데이터: api/journeyApi.js getJourney() (mock/실제 전환은 그 파일 안, VITE_USE_MSW)
   일정 순서·이동 정보: journey/journeyRoute.js (B-5 지도와 같이 써요)
 */
 // 지금은 지도 SDK도 실제 좌표도 없어서 B-5 fallback을 보여줘요.

@@ -1,16 +1,20 @@
+import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 
 import Header from '../components/common/Header.jsx'
 import Chip from '../components/common/Chip.jsx'
 import Button from '../components/common/Button.jsx'
 
-import { toSessionRequest } from './discover/useTripConditions.js'
+import { refineSession } from '../api/sessionApi.js'
+import { hasExtraRequest, toExtractRequest } from '../api/sessionAdapters.js'
+import { createJourney } from '../api/journeyApi.js'
 import { TRANSPORT_OPTIONS } from './discover/discoverOptions.js'
-import { useRefineInput, toExtractRequest } from './refine/useRefineInput.js'
+import { useRefineInput } from './refine/useRefineInput.js'
 import {
   QUICK_ANSWER_OPTIONS,
   WALK_LEVEL_SUMMARY,
   FREE_TEXT_PLACEHOLDER,
+  quickAnswerLabels,
 } from './refine/refineOptions.js'
 
 import './RefinePage.css'
@@ -18,8 +22,15 @@ import './RefinePage.css'
 /*
   D-4 반달이 대화형 보완 입력 (Figma node 3:745)
 
-  D-3에서 넘어온 값: location.state = { conditions } (useTripConditions의 conditions 그대로)
+  D-3에서 넘어온 값: location.state = { conditions, sessionId }
+    - conditions: useTripConditions의 conditions 그대로 (조건 요약 칩용)
+    - sessionId: SES-01 응답 id
   D-4 입력값(빠른 답변·자유 텍스트·추가 요청 없음)은 useRefineInput 훅에서 관리해요.
+
+  'Journey 만들기' (mock/실제 전환은 api 파일 안에서)
+    추가 요청 있음: SES-02 POST /api/v1/sessions/extract → JRN-01 POST /api/v1/journeys
+    추가 요청 없음: JRN-01만
+    → B-1로 JRN-01 응답의 journeyId를 넘겨요.
 
   이미지(나중에 public/images/d4/ 에 넣으면 바로 보여요)
   - 자연 배경: /images/d4/header-nature.jpg  → 없으면 초록 그라데이션
@@ -49,6 +60,7 @@ function RefinePage() {
   const navigate = useNavigate()
   const location = useLocation()
   const conditions = location.state?.conditions ?? null
+  const sessionId = location.state?.sessionId ?? null
 
   const {
     quickAnswers,
@@ -59,39 +71,40 @@ function RefinePage() {
     toggleNoExtraRequest,
   } = useRefineInput()
 
-  // D-3를 거치지 않고 주소로 바로 들어오면 조건이 없어서 D-3로 돌려보내요.
-  if (!conditions) {
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+
+  // D-3를 거치지 않고 주소로 바로 들어오면 조건·sessionId가 없어서 D-3로 돌려보내요.
+  if (!conditions || !sessionId) {
     return <Navigate to="/discover" replace />
   }
 
-  const handleCreateJourney = () => {
-    const request = {
-      // D-3 값 (SES-01로 보낼 예정)
-      session: toSessionRequest(conditions),
-      // D-4 값 (SES-02로 보낼 예정)
-      extract: toExtractRequest({
-        sessionId: null,
-        themeId: conditions.themeId,
-        quickAnswers,
-        userText,
-        noExtraRequest,
-      }),
+  const handleCreateJourney = async () => {
+    if (isSubmitting) return
+
+    const extract = toExtractRequest({ sessionId, quickAnswers, userText, noExtraRequest })
+
+    setIsSubmitting(true)
+    setSubmitError('')
+    try {
+      // 추가 요청이 없으면 SES-02를 건너뛰어요 (SKIP_TODAY를 보내지 않아요)
+      if (hasExtraRequest(extract)) {
+        await refineSession(extract)
+      }
+      const journey = await createJourney(sessionId, { durationType: conditions.durationType })
+
+      navigate('/journey', {
+        state: {
+          journeyId: journey.journeyId,
+          conditions,
+          // B-1·M-2 조건 요약 칩은 지금처럼 화면 글자를 받아요 (서버 코드값 아님)
+          quickAnswers: quickAnswerLabels(extract.quickAnswers),
+        },
+      })
+    } catch {
+      setSubmitError('Journey를 만들지 못했어요. 잠시 후 다시 시도해 주세요.')
+      setIsSubmitting(false)
     }
-
-    // TODO: 실제 흐름
-    //   1) SES-01 POST /api/v1/sessions          → sessionId 받기 (D-3 다음 단계에서 할 수도 있음)
-    //   2) SES-02 POST /api/v1/sessions/extract  → 빠른 답변·자유 텍스트 반영 (추가 요청 없음이면 생략 가능)
-    //   3) JRN-01 POST /api/v1/journeys { sessionId } → 응답의 journeyId를 아래 state에 넣어요
-    // 지금은 API 없이 보낼 값만 콘솔에 찍고, B-1은 임시 Journey로 보여줘요.
-    console.info('[D-4] Journey 만들기 요청 예정 값', request)
-
-    navigate('/journey', {
-      state: {
-        journeyId: null, // TODO: JRN-01 응답 journeyId
-        conditions,
-        quickAnswers: request.extract.quickAnswers,
-      },
-    })
   }
 
   const summaryLabels = getSummaryLabels(conditions)
@@ -181,8 +194,15 @@ function RefinePage() {
 
       {/* 화면 아래에 붙어 있어서 내용이 길어도 버튼이 가려지지 않아요. */}
       <footer className="d4-action">
+        {submitError && (
+          <p className="d4-submit-error" role="alert">
+            {submitError}
+          </p>
+        )}
         <p className="d4-action-hint">추가 입력은 선택사항입니다.</p>
-        <Button onClick={handleCreateJourney}>Journey 만들기</Button>
+        <Button onClick={handleCreateJourney} disabled={isSubmitting}>
+          {isSubmitting ? 'Journey를 만드는 중이에요' : 'Journey 만들기'}
+        </Button>
       </footer>
     </div>
   )

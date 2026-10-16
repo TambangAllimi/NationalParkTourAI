@@ -1,16 +1,14 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
 import Header from '../components/common/Header.jsx'
 import Card from '../components/common/Card.jsx'
 import Button from '../components/common/Button.jsx'
 import { getThemeDetail } from '../api/themeApi.js'
+import { createSession } from '../api/sessionApi.js'
+import { toSessionRequest } from '../api/sessionAdapters.js'
 
-import {
-  useTripConditions,
-  toSessionRequest,
-  getAvailableTimeError,
-} from './discover/useTripConditions.js'
+import { useTripConditions, getAvailableTimeError } from './discover/useTripConditions.js'
 import { PARK_LABELS } from './discover/discoverOptions.js'
 import PurposeField from './discover/sections/PurposeField.jsx'
 import { DateField, AvailableTimeField } from './discover/sections/ScheduleFields.jsx'
@@ -31,6 +29,9 @@ import './DiscoverPage.css'
   - 선택지 목록은 discover/discoverOptions.js에 있어요.
 
   D-1 / D-1a에서 넘어온 값: location.state = { themeId } 또는 { parkId }
+
+  '다음 단계': SES-01 POST /api/v1/sessions (api/sessionApi.js, mock/실제는 api 안에서 전환)
+    → D-4로 { conditions, sessionId } 를 넘겨요. 실패하면 D-3에 머물고 오류 문구를 보여줘요.
 */
 function DiscoverPage() {
   const navigate = useNavigate()
@@ -71,13 +72,27 @@ function DiscoverPage() {
   // 가용시간 검증 (당일: 귀가 > 출발 / 1박 2일: 귀가는 다음 날)
   const availableTimeError = getAvailableTimeError(conditions)
 
-  // TODO: SES-01(POST /api/v1/sessions)로 보내고, 응답의 sessionId도 같이 D-4로 넘겨요.
-  // 지금은 API 없이 입력값(conditions)만 들고 D-4로 이동해요.
-  const handleNext = () => {
-    if (availableTimeError) return
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
 
-    console.info('[D-3] SES-01 요청 예정 값', toSessionRequest(conditions))
-    navigate('/discover/refine', { state: { conditions } })
+  // 1) 게스트 토큰 확인(실제 모드만) 2) SES-01 저장 3) sessionId와 함께 D-4로
+  const handleNext = async () => {
+    if (availableTimeError || isSubmitting) return
+
+    setIsSubmitting(true)
+    setSubmitError('')
+    try {
+      const session = await createSession(toSessionRequest(conditions))
+      navigate('/discover/refine', { state: { conditions, sessionId: session.sessionId } })
+    } catch (error) {
+      // 단체버스처럼 화면에서 막은 경우는 그 문구, 그 밖은 공통 문구
+      setSubmitError(
+        error?.code === 'UNSUPPORTED_TRANSPORT'
+          ? error.message
+          : '여행 조건을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
+      )
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -158,7 +173,14 @@ function DiscoverPage() {
           onTypeChange={(value) => setField('accommodationType', value)}
         />
 
-        <Button onClick={handleNext}>다음 단계</Button>
+        {submitError && (
+          <p className="d3-submit-error" role="alert">
+            {submitError}
+          </p>
+        )}
+        <Button onClick={handleNext} disabled={isSubmitting}>
+          {isSubmitting ? '조건을 저장하는 중이에요' : '다음 단계'}
+        </Button>
       </main>
     </div>
   )

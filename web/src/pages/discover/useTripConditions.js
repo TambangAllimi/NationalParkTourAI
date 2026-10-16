@@ -85,37 +85,11 @@ export function useTripConditions(initial) {
 }
 
 /*
-  화면 값 → SES-01 요청(SessionConditionRequestDto) 모양으로 바꾸는 함수.
-  TODO: 실제 API 연결 시 POST /api/v1/sessions 의 body로 써요.
+  화면 값 → SES-01 서버 body 변환은 api/sessionAdapters.js toSessionRequest()로 옮겼어요.
+  예산(budget)·숙박(accommodationNeeded/Type)·단체버스 하위 입력은 화면 state에만 있고,
+  지금 서버 DTO에 없어서 보내지 않아요.
+  TODO(백엔드 DTO 추가 후): 예산 구간 칩(budget.range)을 정수 하나로 어떻게 보낼지, 숙박 값 전송 다시 정하기.
 */
-export function toSessionRequest(conditions) {
-  const isOneNight = conditions.durationType === 'ONE_NIGHT'
-  const { budget } = conditions
-
-  return {
-    userId: null, // TODO: USR-01 게스트 세션 / 로그인 결정 후 채우기
-    themeId: conditions.themeId, // TODO: 설계서는 숫자(Long), 지금은 D-1 임시 id 문자열
-    region: conditions.region,
-    purpose: conditions.purpose,
-    companion: conditions.companion,
-    date: conditions.date || null,
-    durationType: conditions.durationType,
-    departurePoint: conditions.departurePoint,
-    departureLat: null, // TODO: 출발지 좌표 (지도 API 또는 서버 지오코딩)
-    departureLng: null,
-    availableTimeStart: conditions.availableTimeStart || null,
-    availableTimeEnd: conditions.availableTimeEnd || null,
-    transport: conditions.transport,
-    maxWalkLevel: conditions.walkLevel, // TODO: 4단계 → EASY/NORMAL/HARD 매핑 미결정
-    // TODO: 구간 칩(budget.range)을 정수 하나로 어떻게 보낼지 미결정. 지금은 직접 입력값만 보내요.
-    budget: budget.amount ? Number(budget.amount) : null,
-    // 당일이면 숙박 영역이 없으니 항상 false
-    accommodationNeeded: isOneNight ? conditions.accommodationNeeded === true : false,
-    accommodationType:
-      isOneNight && conditions.accommodationNeeded ? conditions.accommodationType : null,
-    groupMeta: null, // D-3c 단체버스 하위 입력은 보류
-  }
-}
 
 /*
   5. 가용시간 검증

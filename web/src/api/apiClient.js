@@ -1,0 +1,140 @@
+/*
+  공통 API 호출 도우미 (Spring Boot 백엔드 연동용)
+
+  mock / 실제 API 전환
+  - web/.env.development 의 VITE_USE_MSW 값으로 정해요.
+      VITE_USE_MSW=true  → MSW를 켜고, api 파일들은 지금까지처럼 mock 데이터를 돌려줘요 (백엔드 없이 개발)
+      VITE_USE_MSW=false → MSW를 켜지 않고, api 파일들이 실제 /api/v1/... 로 요청해요 (Spring Boot 연동)
+  - 화면 코드는 mock인지 실제인지 몰라요. 전환은 api 파일 안의 if (USE_MOCK_API) 에서만 해요.
+  - 주소는 항상 상대경로(/api/v1/...)로 써요. 개발 중에는 vite.config.js proxy가 localhost:8080으로 넘겨요.
+
+  응답 규약 (API 설계서 01_공통규약)
+    성공: { success: true,  data: T,    error: null }
+    실패: { success: false, data: null, error: { code, message } }
+  apiRequest()가 이 껍데기를 벗겨서 data만 돌려주고, 실패면 ApiError를 던져요.
+  → 화면에서 result.success를 매번 검사하지 않아도 돼요.
+
+  로그인 정보 (지금은 프로토타입이라 localStorage에 저장)
+    npjourney.accessToken : Bearer 토큰
+    npjourney.userId      : 게스트 userId
+  TODO(보안·인증 정책 확정 후): 저장 위치(쿠키 등)·만료 처리 다시 정하기 (AT-14)
+*/
+export const USE_MOCK_API = import.meta.env.VITE_USE_MSW === 'true'
+
+export const AUTH_TOKEN_KEY = 'npjourney.accessToken'
+export const USER_ID_KEY = 'npjourney.userId'
+
+// 서버 오류 · 네트워크 오류 · 화면 검증 오류를 모두 이 모양으로 던져요
+export class ApiError extends Error {
+  constructor(message, { code = 'UNKNOWN_ERROR', status = null, details = null } = {}) {
+    super(message)
+    this.name = 'ApiError'
+    this.code = code
+    this.status = status
+    this.details = details
+  }
+}
+
+// localStorage가 막힌 브라우저(사생활 보호 모드 등)에서도 화면이 멈추지 않게 감싸요
+function readStorage(key) {
+  try {
+    return window.localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    if (value == null) window.localStorage.removeItem(key)
+    else window.localStorage.setItem(key, value)
+  } catch {
+    // 저장 못 해도 이번 화면 흐름은 계속 가요
+  }
+}
+
+export function getAccessToken() {
+  return readStorage(AUTH_TOKEN_KEY)
+}
+
+export function getStoredUserId() {
+  return readStorage(USER_ID_KEY)
+}
+
+export function saveAuth({ userId, accessToken }) {
+  writeStorage(USER_ID_KEY, userId ?? null)
+  writeStorage(AUTH_TOKEN_KEY, accessToken ?? null)
+}
+
+export function clearAuth() {
+  writeStorage(USER_ID_KEY, null)
+  writeStorage(AUTH_TOKEN_KEY, null)
+}
+
+async function readBody(response) {
+  const text = await response.text()
+  if (!text) return null
+  try {
+    return JSON.parse(text)
+  } catch {
+    return text
+  }
+}
+
+function isApiResult(payload) {
+  return payload !== null && typeof payload === 'object' && 'success' in payload
+}
+
+/*
+  apiRequest(path, options)
+  - path: '/api/v1/...' 상대경로
+  - method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' (기본 GET)
+  - body: 객체를 넘기면 JSON으로 보내요 (없으면 body 없이)
+  - auth: true(기본)면 저장된 accessToken을 Authorization: Bearer ... 로 붙여요.
+          공개 API(예: POST /api/v1/users/guest)는 auth: false
+  반환: ApiResultDto의 data
+*/
+export async function apiRequest(path, { method = 'GET', body, auth = true, signal } = {}) {
+  const headers = { Accept: 'application/json' }
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (auth) {
+    const token = getAccessToken()
+    if (token) headers.Authorization = `Bearer ${token}`
+  }
+
+  let response
+  try {
+    response = await fetch(path, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal,
+    })
+  } catch (error) {
+    if (error?.name === 'AbortError') throw error
+    throw new ApiError('서버에 연결하지 못했어요.', { code: 'NETWORK_ERROR', details: error })
+  }
+
+  const payload = await readBody(response)
+
+  if (isApiResult(payload) && payload.success === false) {
+    throw new ApiError(payload.error?.message ?? '요청을 처리하지 못했어요.', {
+      code: payload.error?.code ?? `HTTP_${response.status}`,
+      status: response.status,
+      details: payload.error,
+    })
+  }
+
+  if (!response.ok) {
+    throw new ApiError(`요청을 처리하지 못했어요. (HTTP ${response.status})`, {
+      code: `HTTP_${response.status}`,
+      status: response.status,
+      details: payload,
+    })
+  }
+
+  return isApiResult(payload) ? payload.data : payload
+}
+
+// mock 응답이 바로 오면 로딩 화면을 확인하기 어려워서 조금 기다려요 (mock 전용)
+export const mockDelay = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms))

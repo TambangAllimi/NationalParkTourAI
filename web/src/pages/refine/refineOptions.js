@@ -6,14 +6,23 @@
 
 // 빠른 답변 칩
 // 기능 정의서: 칩은 LLM 없이 서버 코드로 매핑돼요. (SES-02 quickAnswers: List<String>)
+// value = 실제 서버가 받는 코드값, label = 화면 글자 (화면은 그대로예요)
+// 서버 지원 코드: PHOTO_FOCUS, QUIET_SCENERY, REST_OFTEN, LUNCH_KOREAN, SKIP_TODAY
+//   SKIP_TODAY(추가 요청 없음)는 칩이 아니라 토글이라, 지금은 SES-02를 아예 부르지 않는 방식으로 처리해요.
 // target은 서버가 채울 칸을 메모해 둔 것이고, 화면에서는 쓰지 않아요.
-// TODO: 서버에 보낼 값(value)을 한글 그대로 보낼지, 코드값으로 보낼지 백엔드와 확인 필요
 export const QUICK_ANSWER_OPTIONS = [
-  { value: '사진 위주', label: '사진 위주', target: 'travelStyle' },
-  { value: '경치는 한적', label: '경치는 한적', target: 'travelStyle' },
-  { value: '휴식은 자주', label: '휴식은 자주', target: 'restLevel' },
-  { value: '점심 한식', label: '점심 한식', target: 'foodPref' },
+  { value: 'PHOTO_FOCUS', label: '사진 위주', target: 'travelStyle' },
+  { value: 'QUIET_SCENERY', label: '경치는 한적', target: 'travelStyle' },
+  { value: 'REST_OFTEN', label: '휴식은 자주', target: 'restLevel' },
+  { value: 'LUNCH_KOREAN', label: '점심 한식', target: 'foodPref' },
 ]
+
+// 코드값 목록 → 화면 글자 목록 (B-1·M-2 조건 요약 칩은 지금처럼 글자를 받아요)
+export function quickAnswerLabels(codes) {
+  return codes
+    .map((code) => QUICK_ANSWER_OPTIONS.find((option) => option.value === code)?.label)
+    .filter(Boolean)
+}
 
 // 조건 요약 칩에 보여줄 보행량 문구 (D-3 값 → 요약 문구)
 export const WALK_LEVEL_SUMMARY = {

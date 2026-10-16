@@ -23,3 +23,8 @@
 
   font-weight: var(--font-weight-semibold);
 }
+
+.common-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
