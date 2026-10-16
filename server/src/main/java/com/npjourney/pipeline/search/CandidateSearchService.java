@@ -10,6 +10,7 @@ import static com.npjourney.common.enums.RelaxationStage.WITHOUT_COMPANION;
 import static com.npjourney.common.enums.RelaxationStage.WITHOUT_WALK_LEVEL;
 
 import com.npjourney.common.dto.GeoPointDto;
+import com.npjourney.common.embeddable.GeoPoint;
 import com.npjourney.common.enums.Difficulty;
 import com.npjourney.common.enums.ParkName;
 import com.npjourney.common.enums.PlaceCategory;
@@ -109,13 +110,19 @@ public class CandidateSearchService implements CandidateSearch {
         return List.of(Difficulty.values());
     }
 
+    /** 시작점 좌표가 없는 코스(V6 부터 NULL 허용)는 이동시간·순서를 계산할 수 없어 후보에서 뺀다. */
     private List<PlaceCandidateDto> searchCourses(ParkName park, Collection<Difficulty> difficulties) {
         return courseRepository.findCandidates(park, difficulties).stream()
+                .filter(course -> hasCoordinates(course.getPoint()))
                 .map(course -> PlaceCandidateMapper.fromCourse(course,
                         CandidateScorer.courseScore(course.getSourceInfo().getSource())))
                 .sorted(COURSE_ORDER)
                 .limit(COURSE_LIMIT)
                 .toList();
+    }
+
+    private static boolean hasCoordinates(GeoPoint point) {
+        return point != null && point.getLat() != null && point.getLng() != null;
     }
 
     /** companion 이 null·공백이면 동반자 필터가 없다(WITHOUT_COMPANION 단계는 null 을 넘긴다). */

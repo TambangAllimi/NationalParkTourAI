@@ -26,11 +26,13 @@ import com.npjourney.common.embeddable.SourceInfo;
 import com.npjourney.common.enums.DataSource;
 import com.npjourney.common.enums.Difficulty;
 import com.npjourney.common.enums.ParkName;
+import com.npjourney.common.enums.PlaceCategory;
 import com.npjourney.common.enums.PoiCategory;
 import com.npjourney.common.enums.RegionName;
 import com.npjourney.common.enums.RelaxationStage;
 import com.npjourney.common.enums.WalkLevel;
 import com.npjourney.pipeline.dto.CandidateSetDto;
+import com.npjourney.pipeline.dto.PlaceCandidateDto;
 import com.npjourney.pipeline.orchestration.LogCapture;
 import com.npjourney.place.entity.LocalPoi;
 import com.npjourney.place.entity.NationalParkCourse;
@@ -342,6 +344,66 @@ class CandidateSearchServiceTest {
 						.doesNotContain(SENSITIVE)
 						.doesNotContain("4242", "5353"));
 			}
+		}
+	}
+
+	@Nested
+	@DisplayName("M. 좌표 없는 코스 (V6 이후 national_park_course.lat·lng NULL 허용)")
+	class MissingCoordinates {
+
+		private NationalParkCourse courseAt(long id, GeoPoint point) {
+			NationalParkCourse course = course(id, Difficulty.EASY);
+			given(course.getPoint()).willReturn(point);
+			return course;
+		}
+
+		@Test
+		@DisplayName("AC-M1 좌표가 없거나 하나만 있는 코스는 후보에서 빠지고 좌표 있는 코스만 남는다")
+		void excludesCoursesWithoutCoordinates() {
+			NationalParkCourse noPoint = courseAt(1L, null);
+			NationalParkCourse noLat = courseAt(2L, new GeoPoint(null, NAEJANG_ANCHOR.lng()));
+			NationalParkCourse noLng = courseAt(4L, new GeoPoint(NAEJANG_ANCHOR.lat(), null));
+			NationalParkCourse valid = course(3L, Difficulty.EASY);
+			given(courseRepository.findCandidates(any(), any())).willReturn(List.of(noPoint, noLat, noLng, valid));
+
+			CandidateSetDto set = search(session(ParkName.NAEJANGSAN));
+
+			assertThat(set.candidates())
+					.filteredOn(candidate -> candidate.category() == PlaceCategory.TRAIL)
+					.extracting(PlaceCandidateDto::placeRefId)
+					.containsExactly(3L);
+		}
+
+		@Test
+		@DisplayName("AC-M2 좌표 없는 코스만 있으면 권역 대표 좌표를 기준으로 POI 를 찾고 탐방 후보는 없다")
+		void usesRegionAnchorWhenNoCourseHasCoordinates() {
+			NationalParkCourse noPoint = courseAt(1L, null);
+			given(courseRepository.findCandidates(any(), any())).willReturn(List.of(noPoint));
+			LocalPoi food = poi(10L, null);
+			given(poiRepository.findInBoundingBox(any(), any(), anyDouble(), anyDouble(), anyDouble(), anyDouble()))
+					.willReturn(List.of(food));
+			BoundingBox expected = BoundingBox.around(NAEJANG_ANCHOR);
+
+			CandidateSetDto set = search(session(ParkName.NAEJANGSAN));
+
+			assertThat(set.stage()).isEqualTo(RelaxationStage.ALL_CONDITIONS);
+			assertThat(set.candidates()).extracting(PlaceCandidateDto::category).doesNotContain(PlaceCategory.TRAIL);
+			assertThat(set.candidates()).extracting(PlaceCandidateDto::placeRefId).containsExactly(10L);
+			verify(poiRepository).findInBoundingBox(eq(RegionName.JEONGEUP), anyCollection(), eq(expected.minLat()),
+					eq(expected.maxLat()), eq(expected.minLng()), eq(expected.maxLng()));
+		}
+
+		@Test
+		@DisplayName("AC-M3 좌표 없는 코스뿐이고 POI 도 없으면 0건으로 보고 완화를 거쳐 테마 폴백한다")
+		void treatsCoordinatelessCoursesAsNoCandidates() {
+			NationalParkCourse noPoint = courseAt(1L, null);
+			given(courseRepository.findCandidates(any(), any())).willReturn(List.of(noPoint));
+
+			CandidateSetDto set = search(session(ParkName.NAEJANGSAN));
+
+			assertThat(set.stage()).isEqualTo(RelaxationStage.THEME_FALLBACK);
+			assertThat(set.candidates()).isEmpty();
+			verify(courseRepository, times(3)).findCandidates(any(), any());
 		}
 	}
 }
