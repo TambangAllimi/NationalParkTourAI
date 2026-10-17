@@ -1,6 +1,6 @@
 {
   "id": "JRN-04",
-  "description": "Journey 상태 변경. 계획중(PLANNING) → 진행중(IN_PROGRESS) → 종료(COMPLETED) 순서만 허용한다. B-1 '여행 시작'은 IN_PROGRESS, M-1/R-1 '여행 종료'는 COMPLETED 로 호출한다. 건너뛰기·역행·같은 상태로의 변경은 409 INVALID_STATUS_TRANSITION 이며 이때 화면은 현재 상태를 다시 조회해 버튼 노출을 갱신한다. 응답은 목록 카드와 같은 요약 6필드이다. 남의 Journey 는 403, 없는 Journey 는 404 이다. 값은 예시이며 키 집합이 계약이다.",
+  "description": "Journey 상태 변경. 계획중(PLANNING) → 진행중(IN_PROGRESS) → 종료(COMPLETED) 순서만 허용한다. B-1 '여행 시작'은 IN_PROGRESS, M-1/R-1 '여행 종료'는 COMPLETED 로 호출한다. 건너뛰기·역행·같은 상태로의 변경은 409 INVALID_STATUS_TRANSITION 이며 이때 화면은 현재 상태를 다시 조회해 버튼 노출을 갱신한다. 응답은 목록 카드와 같은 요약 6필드이다. 진행 중(IN_PROGRESS)인 Journey 는 사용자당 1개만 둘 수 있어, 이미 진행 중인 다른 Journey 가 있으면 계획중 → 진행중 시작이 409 INVALID_STATUS_TRANSITION(메시지 \"이미 진행 중인 여행이 있습니다.\")이며 종료(COMPLETED)하면 다시 시작할 수 있다. 종료할 때 서버가 journey_completed 이벤트를 기록한다. 남의 Journey 는 403, 없는 Journey 는 404 이다. 값은 예시이며 키 집합이 계약이다.",
   "request": {
     "method": "PATCH",
     "path": "/api/v1/journeys/{journeyId}/status",

@@ -396,3 +396,116 @@ P 항목은 모두 결정론이다(동시성 없음). 순수 함수의 "입력 �
 | **합계** | **523** | **165** | **358** | **0** |
 
 기존 테스트는 R1 승인 수정 2건 외 변경 없음, 전체 실행에서 신규 클래스 밖의 실패 0건.
+
+
+---
+
+# TDD Evidence: manage — S7 VERIFY (GREEN · 커버리지 · 뮤테이션 · AC 커버리지 · QA Verdict)
+
+- **작성:** QA (VERIFY 모드) / **대상:** `154a684` 이후 S2~S5 구현(미커밋 변경 포함) / 프로덕션 코드는 뮤테이션 점검 때만 임시 수정하고 전부 원복(`git diff -- server/src/main` 해시가 점검 전·후 동일), 커밋 없음.
+
+## 18. 테스트 결함 수정 (시간대 의존) — 신규 테스트 1건
+
+직전 전체 실행 3998건 중 1건 실패: `ProfilePromotionIntegrationTest#promotedProfileUpdatedAtHasTheSameFormat` (AC-MG-T3).
+
+- **원인(테스트 결함):** 기준(reference)을 USR-03 PUT 응답의 `updatedAt` 으로 잡았는데, PUT 응답은 메모리의 `@UpdateTimestamp` 값이라 **JVM 기본 시간대**(KST → `+09:00`)로 나오고, 승격 후 GET/prefill 응답은 DB 에서 읽은 값이라 `hibernate.jdbc.time_zone=UTC` 때문에 `Z` 로 나와 오프셋 표기가 달랐다. UTC JVM 에서는 둘 다 `Z` 라 통과했다. 프로덕션 변경(KST 변환 추가)은 Handoff 5.7 T3 "이번 변경이 시각 변환을 추가하지 않는다"에 어긋나므로 하지 않았다.
+- **수정:** 기준을 'PUT 후 GET(DB 에서 읽은 값)' 으로 바꿔 비교 양쪽이 같은 읽기 경로(DB)가 되게 했다. 의도(승격 후 프로필 `updatedAt` 의 모양·오프셋 표기가 USR-03 으로 만든 프로필과 같다)와 단언 3개는 그대로다.
+
+```diff
+-		String reference = ApiJson.successData(putProfile(viaPut.token(), viaPut.userId(), "{\"foodPref\":\"한식\"}"), 200)
++		ApiJson.successData(putProfile(viaPut.token(), viaPut.userId(), "{\"foodPref\":\"한식\"}"), 200);
++		// PUT 응답은 메모리의 @UpdateTimestamp 값(JVM 시간대 오프셋)이라 기준으로 쓰지 않고, 승격 쪽과 같은 DB 읽기 경로(GET)로 잡는다.
++		String reference = ApiJson.successData(getProfile(viaPut.token(), viaPut.userId()), 200)
+ 				.get("updatedAt").stringValue();
+```
+
+| 실행 | JVM 시간대 | 결과 |
+|---|---|---|
+| `ProfilePromotionIntegrationTest` (13건) | 기본(KST, 로그 `+09:00`) | 13/13 통과 |
+| 같은 클래스, `JAVA_TOOL_OPTIONS=-Duser.timezone=UTC` (`--rerun-tasks`) | UTC (로그 `Z`) | 13/13 통과 |
+| 추가: 신규 테스트가 모인 패키지 전체(`journey.integration.*`, `common.security.*`, `journey.edit.EditPlannerAnchorTest`, `journey.recovery.*`, `journey.event.*`, `journey.service.*`, `user.*`), UTC | UTC | BUILD SUCCESSFUL, 실패 0 |
+
+같은 유형(시간대 의존) 점검: 신규 테스트의 `updatedAt`/`createdAt`/`OffsetDateTime`/`ZoneOffset`/`+09:00`/`"Z"` 사용처를 grep 했다. T1·T2 의 `+09:00` 단언은 `ResponseTimes` 가 KST 로 변환한 Journey 응답이라 JVM 시간대와 무관하고, `StalePendingSweep*`·`StalePendingReasonSweeperTest`·`EditPlannerAnchorTest` 는 `Clock.fixed(…, UTC)`/명시 오프셋을 쓰므로 영향이 없다(위 UTC 추가 실행으로 확인). 같은 결함은 이 1건뿐이다. 이 문서 12절의 T3 행("USR-03 PUT 으로 만든 프로필의 `updatedAt`")은 **PUT 후 GET 으로 읽은 `updatedAt`** 으로 읽는다. 기존 테스트 기대값은 수정하지 않았다.
+
+## 19. 전체 `./gradlew check` (테스트 + jacoco 검증)
+
+```
+cd server
+./gradlew check --console=plain        # JVM 기본 시간대(KST), BUILD SUCCESSFUL in 4m 15s
+```
+
+| 항목 | 값 |
+|---|---|
+| 총 테스트 | **3998** (기존 3475 + 신규 523) / 219개 결과 파일 |
+| 실패 · 오류 · 건너뜀 | **0 · 0 · 0** |
+| `@Disabled` / `@Ignore` | **없음** (`src/test` grep 결과 0건). `assumeTrue` 는 기존 `JourneyCreateTransactionIntegrationTest` 1곳(이번 슬라이스 변경 아님, 건너뜀 0 이라 실제로 실행됨) |
+| `jacocoTestCoverageVerification` (라인 ≥ 80%, 분기 ≥ 80%, BUNDLE 규칙) | **통과** (`check` 에 포함, 위반 없음) |
+
+**측정 대상 판정:** `build.gradle` jacoco 블록은 제외 목록 4개(`**/*Application.class`, `**/common/config/**`, `**/dto/**`, `**/pipeline/fake/**`)만 뺀 나머지 전체를 측정한다(include 필터 없음, 규칙은 번들 전체에 라인·분기 각 0.80). 따라서 이 슬라이스의 `journey.service`·`journey.event`·`journey.edit`·`journey.recovery`·`user.policy`·`user.entity` 는 **측정 대상**이다. 예외는 `journey/dto/**`(`StalePendingJourneyDto`)뿐이며 record 라 제외 기준에 맞다(`JourneyCompletedEvent`·`ProfilePromotion`·`SessionSignal` 은 dto 패키지가 아니므로 측정된다). 임계는 번들 전체에만 걸리고 클래스별 규칙은 없으며, 아래 클래스별 값은 참고 수치다.
+
+| 대상 | 라인 (cov/total) | 분기 (cov/total) |
+|---|---|---|
+| **전체 번들** | **99.11%** (2569/2592) | **95.89%** (980/1022) |
+| JourneyService | 100% (92/92) | 100% (40/40) |
+| JourneyLifecycleRecords | 100% (7/7) | 분기 없음 |
+| ProfilePromotionService | 100% (14/14) | 100% (6/6) |
+| ProfilePromotionPolicy | 100% (39/39) | 100% (30/30) |
+| UserProfile | 100% (35/35) | 95.8% (23/24) |
+| StalePendingReasonSweeper | 92.6% (25/27) | 100% (4/4) |
+| JourneyCreatedEventListener | 100% (48/48) | 100% (4/4) |
+| EditPlanner | 100% (130/130) | 89.4% (84/94) |
+| 패키지 `journey.service` / `journey.event` / `journey.edit` / `journey.recovery` | 99.3 / 97.6 / 99.0 / 92.6% | 92.5 / 95.7 / 93.4 / 100% |
+| 패키지 `user.policy` / `user.entity` | 100 / 100% | 97.2 / 95.8% |
+
+놓친 부분(전부 80% 위, 조치 불필요): `StalePendingReasonSweeper` 31~32행(`onApplicationReady` 의 `catch (RuntimeException)` — `sweep()` 자체가 예외를 던지지 않는 설계라 도달 불가한 방어 코드), `EditPlanner` 분기 10개(109~112·167·220·232·237·258행 근처의 일부 null·경계 조합), `UserProfile` 92행 분기 1개(`.filter(Objects::nonNull)` 의 null 원소 분기).
+
+## 20. 뮤테이션 점검 (프로덕션 임시 수정 → 관련 테스트만 실행 → 원복)
+
+각 뮤테이션 뒤 원본 파일과 바이트 비교(`cmp`)로 원복을 확인했고, 마지막에 `git diff -- server/src/main` 해시가 점검 전과 같음을 확인했다(작업 트리가 미커밋이라 "diff 가 비어 있음" 대신 해시 동일로 판정). 원복 후 관련 클래스(285건, 이 표의 모든 대상 클래스)를 다시 돌려 **전부 GREEN**.
+
+| # | 뮤테이션 | 실행한 클래스 | 결과 | 실패한 테스트(요약) |
+|---|---|---|---|---|
+| a | `JourneyService.changeStatus` 의 `appUserRepository.lockByUserId(tokenUserId);` 제거 | JourneyStartConcurrencyIntegrationTest, JourneyStatusLifecycleServiceTest (26건) | **검출 — 11건 실패** | 통합 7: L4 동시 시작 20라운드, L5 잠금 대기 2건, L6 락 결정론·20라운드, E10 락 결정론·20라운드 / 단위 4: L10 호출 순서, L10 403, L10 404, L10 `Optional.empty()` 진행 |
+| b | 시작 전이의 `requireNoOtherInProgress(ownerId, journeyId)` 호출 제거(`existsBy…` 검사 제거) | JourneyStartLimitIntegrationTest, JourneyStatusLifecycleServiceTest (38건) | **검출 — 9건 실패** | 통합 6: L1, L2×2, L3×2, L7 / 단위 3: L1(409 신규 메시지), L10 호출 순서, L1·E9 시작 시 이벤트 0회 |
+| c | 종료 이벤트 `eventLogRepository.save(JourneyLifecycleRecords.journeyCompleted(…))` 제거 | JourneyCompletedEventIntegrationTest, JourneyCompletedRollbackIntegrationTest, JourneyStatusLifecycleServiceTest (31건) | **검출 — 11건 실패** | 통합 7: E1, E2×3, E4 재종료, E6, E7 / 단위 4: E9×4 (save→publish 순서, 컬럼·카운트, 0/3, 0/0·세션 null) |
+| d1 | `EditPlanner` F1 제거(`anchorTimeOf` → `anchorItem.departureTime()`) | EditPlannerAnchorTest, EditAnchorAfterReplanIntegrationTest, EditPlannerTest (51건) | **검출 — 7건 실패** | 단위 5: A1×3(REPLACE 11:10·REMOVE 11:04·ADD), A2×2 / 통합 2: A1×2 (REPLACE·REMOVE). 기존 `EditPlannerTest` 는 계속 통과 |
+| d2 | `EditPlanner` F2 제거(`restMinOf(stored, frozenCount, …)` → 기존 `restMinFromFirstPairOrSession`) | 같은 3개 클래스 (51건) | **검출 — 2건 실패** | 단위 2: A2 "3개 일정 ADD 휴식 15", A2 "3개 일정 REPLACE 뒤 쌍 휴식 15". 기존 `EditPlannerTest` 는 계속 통과 |
+| e | `ProfilePromotionPolicy.PROMOTION_MIN_COUNT` 3 → 2 | `user.policy.*`, ProfilePromotionIntegrationTest, ProfilePromotionServiceIntegrationTest (67건) | **검출 — 13건 실패** | 단위 8: P1, P2 상수 3, P3×2, P4 대소문자, P5, P6 최댓값 미만, 파라미터화 경계 `[2]→false` / 구조 1: P9 상수 3 / 통합 4: P13(2개 종료 뒤 행 없음), P16, P22×2(기준 미만 행 없음) |
+
+6건 모두 검출됐다. 참고: c 에서 E5 롤백 테스트는 실패하지 않는데, E5 는 "롤백 시 행이 **없다**" 를 단언하므로 save 를 없애도 참인 것이 정상이다(save 존재는 E1·E9 가 지킨다).
+
+## 21. AC 커버리지 (Handoff 5장, AC-MG-* 82개)
+
+Handoff 5장의 AC 82개 전부를 `@DisplayName` 의 `AC-MG-{ID}` 표기 기준으로 신규 테스트 소스와 대조했다(스크립트로 ID별 매칭, `L1`≠`L10` 구분). 12·5절 매핑과 일치하며 **누락 0건**, 전체 실행 3998건이 GREEN 이므로 매핑된 테스트가 모두 GREEN 이다.
+
+- 신규 테스트에 `AC-MG-*` 표기가 직접 있는 AC: 79개 (L1~L11, E1~E10, P1~P23, S1~S11, A1~A8, W1~W8, T1~T4, D2~D5 — 클래스별 건수는 5·12절).
+- 표기가 없는 3개는 **기존 테스트로 갈음하도록 Handoff 가 정한 AC** 이며 모두 존재하고 전체 실행에서 GREEN:
+  - **AC-MG-S12:** 기존 `JourneyReadServiceTest` 의 `@EnumSource(ReasonFailureCause.class)`(`STALE_PENDING` 포함) + 신규 `StalePendingSweepIntegrationTest` S1 의 payload `{journeyId, cause}` 단언.
+  - **AC-MG-W9:** 기존 `SecurityRulesIntegrationTest`, `JourneyEditSecurityIntegrationTest`, `ReplanSecurityIntegrationTest`, `SessionRefineSecurityIntegrationTest` (수정 없음).
+  - **AC-MG-D1:** 기존 규칙 테스트 6종(`JourneyReadDependencyRulesTest`, `EditDependencyRulesTest`, `ReplanDependencyRulesTest`, `ConditionStructureRulesTest`, `PipelineDependencyRulesTest`, `EngineDependencyRulesTest`) 수정 없음.
+- AC-MG-A8 "기존 edit·replan 테스트 무수정 통과": 전체 실행 + 뮤테이션 원복 후 `journey.edit.*` 재실행 모두 GREEN, 기존 파일 diff 없음(22절).
+
+## 22. 기존 계약 보호
+
+```
+git diff 154a684618e82fd2ded9f1a31d788aa8ba641e84 --name-status -- server/src/test | grep -v "^A"
+M  server/src/test/java/com/npjourney/journey/integration/JourneyListIntegrationTest.java
+M  server/src/test/java/com/npjourney/journey/integration/JourneyReadIntegrationTest.java
+```
+
+기준 커밋 대비 기존 테스트 파일 변경은 **2절의 승인된 2건뿐**이고 나머지는 전부 추가(A, 31개 파일)다. 시간대 수정은 신규 파일(`ProfilePromotionIntegrationTest`)에만 했다. edit·replan·journey-read·session·auth 기존 테스트는 수정 없이 전체 실행(3998건)에서 GREEN.
+
+## 23. QA Verdict
+
+```
+[QA Verdict] PASS
+- 테스트: 3998/3998 통과, 실패 0, 건너뜀 0, @Disabled/@Ignore 0
+- 커버리지: 라인 99.11% / 분기 95.89% (jacocoTestCoverageVerification 통과, 슬라이스 패키지 측정 대상 확인, 클래스별 최저 라인 92.6%·분기 89.4%)
+- 뮤테이션: 6/6 검출 (lockByUserId 제거, 시작 제한 검사 제거, 종료 이벤트 save 제거, EditPlanner F1 제거, F2 제거, PROMOTION_MIN_COUNT 3→2), 전부 원복·재GREEN 확인
+- 누락 AC: 0 (82개 중 79개 직접 표기, S12·W9·D1 은 기존 테스트로 갈음, 모두 GREEN)
+- 기존 테스트: 승인된 2건 외 변경 0건
+- 실패 항목: 없음
+- 증거 보고서: docs/design/handoff/manage.tdd.md (1~17절 RED, 18~23절 VERIFY)
+```
+
+**메모(결함 아님, Handoff 7번 후속 후보):** (1) PUT 응답의 `updatedAt` 은 JVM 기본 시간대 오프셋, GET 응답은 UTC `Z` 로 직렬화 형식이 다르다 — 이번 슬라이스가 만든 차이가 아니며(USR-03 기존 동작) Handoff T3 대로 변환을 추가하지 않았다. 형식 통일이 필요하면 별도 슬라이스에서 USR 응답의 시각 변환 규칙을 정해야 한다. (2) `StalePendingReasonSweeper.onApplicationReady` 의 `catch` 는 도달 불가한 방어 코드라 미커버다.
