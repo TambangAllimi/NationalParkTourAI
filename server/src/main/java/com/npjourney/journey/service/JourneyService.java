@@ -7,6 +7,7 @@ import com.npjourney.common.exception.ErrorCode;
 import com.npjourney.common.security.CurrentUserProvider;
 import com.npjourney.journey.dto.JourneyResponseDto;
 import com.npjourney.journey.dto.JourneySummaryResponseDto;
+import com.npjourney.journey.dto.StalePendingJourneyDto;
 import com.npjourney.journey.entity.Journey;
 import com.npjourney.journey.entity.JourneyItem;
 import com.npjourney.journey.repository.JourneyRepository;
@@ -15,6 +16,7 @@ import com.npjourney.session.entity.SessionCondition;
 import com.npjourney.session.repository.SessionConditionRepository;
 import com.npjourney.user.entity.AppUser;
 import com.npjourney.user.repository.AppUserRepository;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -32,6 +34,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class JourneyService {
+
+    public static final String ANOTHER_IN_PROGRESS_MESSAGE = "이미 진행 중인 여행이 있습니다.";
 
     private final JourneyRepository journeyRepository;
     private final AppUserRepository appUserRepository;
@@ -165,6 +169,11 @@ public class JourneyService {
             journey.markReasonStatus(ReasonStatus.FAILED);
         }
         eventLogRepository.save(ReasonGenerationEvents.failed(userId, sessionId, journeyId, cause));
+    }
+
+    /** 기준 시각보다 오래 PENDING 인 Journey 를 오래된 순으로 읽는다(기동 시 정리용). */
+    public List<StalePendingJourneyDto> findStalePendingReasons(OffsetDateTime cutoff) {
+        throw new UnsupportedOperationException("not implemented");
     }
 
     /** 항목과 함께 읽고 존재(404) → 소유권(403) 순서로 확인한다. 소유자가 없으면 누구에게나 403 이다. */

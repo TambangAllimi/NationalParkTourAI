@@ -1,11 +1,13 @@
 package com.npjourney.journey.event;
 
+import com.npjourney.journey.service.JourneyCompletedEvent;
 import com.npjourney.journey.service.JourneyCreatedEvent;
 import com.npjourney.journey.service.JourneyEditedEvent;
 import com.npjourney.journey.service.JourneyService;
+import com.npjourney.journey.service.ProfilePromotionService;
 import com.npjourney.journey.service.ReasonFailureCause;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -16,11 +18,23 @@ import org.springframework.transaction.event.TransactionalEventListener;
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class JourneyCreatedEventListener {
 
     private final ReasonGenerationRunner runner;
     private final JourneyService journeyService;
+    private final ProfilePromotionService profilePromotionService;
+
+    @Autowired
+    public JourneyCreatedEventListener(ReasonGenerationRunner runner, JourneyService journeyService,
+            ProfilePromotionService profilePromotionService) {
+        this.runner = runner;
+        this.journeyService = journeyService;
+        this.profilePromotionService = profilePromotionService;
+    }
+
+    public JourneyCreatedEventListener(ReasonGenerationRunner runner, JourneyService journeyService) {
+        this(runner, journeyService, null);
+    }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onJourneyCreated(JourneyCreatedEvent event) {
@@ -52,6 +66,12 @@ public class JourneyCreatedEventListener {
                     submissionFailure);
             recordEditedRejection(event);
         }
+    }
+
+    /** 종료 전이 커밋 직후 프로필 승격을 시도한다. */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onJourneyCompleted(JourneyCompletedEvent event) {
+        profilePromotionService.promote(event.userId());
     }
 
     /** 편집 후 Step E 거절을 기록한다(best-effort). 기록마저 실패하면 WARN 만 남기고 상태는 그대로 둔다. */

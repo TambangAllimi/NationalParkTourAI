@@ -11,6 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import java.util.List;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -61,5 +62,10 @@ public class UserProfile extends BaseTimeEntity {
         this.foodPref = foodPref;
         this.mobilityPref = mobilityPref;
         this.interests = interests;
+    }
+
+    /** 반복된 값을 승격한다: 태그는 기존 값 뒤에 없는 것만 덧붙이고, 이동수단은 비어 있을 때만 채운다. 바뀌었으면 true. */
+    public boolean applyPromotion(List<String> travelStyleTags, TransportType mobilityPrefOrNull) {
+        throw new UnsupportedOperationException("not implemented");
     }
 }
