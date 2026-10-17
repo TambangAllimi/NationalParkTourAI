@@ -11,7 +11,11 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -22,6 +26,8 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class UserProfile extends BaseTimeEntity {
+
+    private static final String TAG_DELIMITER = ",";
 
     @Id
     @Column(name = "user_id")
@@ -66,6 +72,44 @@ public class UserProfile extends BaseTimeEntity {
 
     /** 반복된 값을 승격한다: 태그는 기존 값 뒤에 없는 것만 덧붙이고, 이동수단은 비어 있을 때만 채운다. 바뀌었으면 true. */
     public boolean applyPromotion(List<String> travelStyleTags, TransportType mobilityPrefOrNull) {
-        throw new UnsupportedOperationException("not implemented");
+        boolean styleChanged = appendMissingTags(travelStyleTags);
+        boolean mobilityChanged = fillMobilityIfEmpty(mobilityPrefOrNull);
+        return styleChanged || mobilityChanged;
+    }
+
+    /** 기존 문자열은 그대로 두고, strip 한 정확 일치로 없는 태그만 뒤에 덧붙인다. 입력 안의 중복은 한 번만 쓴다. */
+    private boolean appendMissingTags(List<String> tags) {
+        if (tags == null) {
+            return false;
+        }
+        Set<String> known = new LinkedHashSet<>();
+        if (travelStyle != null) {
+            Arrays.stream(travelStyle.split(TAG_DELIMITER)).map(String::strip).forEach(known::add);
+        }
+        List<String> missing = tags.stream()
+                .filter(Objects::nonNull)
+                .map(String::strip)
+                .filter(tag -> !tag.isEmpty())
+                .distinct()
+                .filter(tag -> !known.contains(tag))
+                .toList();
+        if (missing.isEmpty()) {
+            return false;
+        }
+        String joined = String.join(TAG_DELIMITER, missing);
+        this.travelStyle = isBlank(travelStyle) ? joined : travelStyle + TAG_DELIMITER + joined;
+        return true;
+    }
+
+    private boolean fillMobilityIfEmpty(TransportType candidate) {
+        if (candidate == null || mobilityPref != null) {
+            return false;
+        }
+        this.mobilityPref = candidate;
+        return true;
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 }

@@ -93,8 +93,8 @@ public class EditPlanner {
         List<WorkingItem> items = working;
         JourneyTimingDto after = before;
         if (!unchanged) {
-            TimelineDto timeline = reschedule(journey, working, firstChanged, restMinOf(stored, sessionOrNull),
-                    availableEnd);
+            TimelineDto timeline = reschedule(journey, stored, working, firstChanged,
+                    restMinOf(stored, frozenCount, sessionOrNull), availableEnd);
             items = applyTimeline(working, firstChanged, timeline);
             after = timingAfter(before, firstChanged, timeline);
         }
@@ -146,13 +146,14 @@ public class EditPlanner {
         return limit;
     }
 
-    private TimelineDto reschedule(JourneyResponseDto journey, List<WorkingItem> working, int firstChanged,
-            int restMin, OffsetDateTime availableEnd) {
+    private TimelineDto reschedule(JourneyResponseDto journey, List<JourneyItemResponseDto> stored,
+            List<WorkingItem> working, int firstChanged, int restMin, OffsetDateTime availableEnd) {
         GeoPointDto origin = journey.origin().point();
         boolean anchorIsVisit = firstChanged > 0;
         WorkingItem anchorItem = anchorIsVisit ? working.get(firstChanged - 1) : null;
         GeoPointDto anchorPoint = anchorIsVisit ? anchorItem.point() : origin;
-        OffsetDateTime anchorTime = anchorIsVisit ? anchorItem.departureTime() : journey.timing().departureTime();
+        OffsetDateTime anchorTime = anchorIsVisit ? anchorTimeOf(stored, anchorItem, firstChanged, restMin)
+                : journey.timing().departureTime();
 
         List<JourneyEngine.FixedOrderScheduler.Visit> visits = working.subList(firstChanged, working.size()).stream()
                 .map(item -> new JourneyEngine.FixedOrderScheduler.Visit(item.toCandidate(),
@@ -208,15 +209,28 @@ public class EditPlanner {
                 timeline.returnTravelMin(), timeline.returnTravelEstimated(), timeline.returnArrival());
     }
 
+    /**
+     * 경계 쌍(마지막 동결 항목, 그 다음 항목)을 건너뛴 첫 쌍의 간격으로 휴식 분을 정한다. 경계 쌍의 간격은 재계획 직후
+     * "현재 시각까지의 대기"일 수 있어 휴식이 아니다. 쓸 쌍이 없으면 {@link #restMinFromFirstPairOrSession}.
+     */
+    private static int restMinOf(List<JourneyItemResponseDto> stored, int frozenCount, SessionCondition sessionOrNull) {
+        int boundaryPairIndex = frozenCount - 1;
+        for (int index = 0; index + 1 < stored.size(); index++) {
+            JourneyItemResponseDto current = stored.get(index);
+            if (index != boundaryPairIndex && current.travelTimeToNextMin() != null) {
+                return restBetween(current, stored.get(index + 1));
+            }
+        }
+        return restMinFromFirstPairOrSession(stored, sessionOrNull);
+    }
+
     /** 저장된 첫 쌍의 간격 → 항목이 1개이면 세션 휴식 수준 → 0 순서로 휴식 분을 정한다. */
-    private static int restMinOf(List<JourneyItemResponseDto> stored, SessionCondition sessionOrNull) {
+    private static int restMinFromFirstPairOrSession(List<JourneyItemResponseDto> stored,
+            SessionCondition sessionOrNull) {
         if (stored.size() >= MIN_PAIR_COUNT) {
             JourneyItemResponseDto first = stored.get(0);
-            JourneyItemResponseDto second = stored.get(1);
             if (first.travelTimeToNextMin() != null) {
-                long gap = Duration.between(first.departureTime(), second.arrivalTime()).toMinutes()
-                        - first.travelTimeToNextMin();
-                return (int) Math.max(NO_REST_MIN, gap);
+                return restBetween(first, stored.get(1));
             }
         }
         RestLevel level = sessionOrNull == null ? null : sessionOrNull.getRestLevel();
@@ -224,6 +238,30 @@ public class EditPlanner {
             return level == RestLevel.OFTEN ? OFTEN_REST_MIN : BASIC_REST_MIN;
         }
         return NO_REST_MIN;
+    }
+
+    /** 두 저장 항목 사이의 간격(도착 − 출발 − 이동)이며 0 미만이면 0이다. 앞 항목의 이동 시간은 null 이 아니어야 한다. */
+    private static int restBetween(JourneyItemResponseDto current, JourneyItemResponseDto next) {
+        long gap = Duration.between(current.departureTime(), next.arrivalTime()).toMinutes()
+                - current.travelTimeToNextMin();
+        return (int) Math.max(NO_REST_MIN, gap);
+    }
+
+    /**
+     * 앵커 항목의 출발 시각에서 시작하되, 앵커와 첫 변경 위치 저장 항목 사이에 휴식을 넘는 대기(재계획의 현재 시각 대기)가
+     * 있으면 그 초과분만큼 뒤로 민다. 동치식: max(앵커 출발, 저장 항목 도착 − 앵커 이동 − 휴식).
+     */
+    private static OffsetDateTime anchorTimeOf(List<JourneyItemResponseDto> stored, WorkingItem anchorItem,
+            int firstChanged, int restMin) {
+        OffsetDateTime departure = anchorItem.departureTime();
+        boolean hasStoredSuccessor = firstChanged < stored.size();
+        if (!hasStoredSuccessor || anchorItem.travelTimeToNextMin() == null) {
+            return departure;
+        }
+        long gapMin = Duration.between(departure, stored.get(firstChanged).arrivalTime()).toMinutes()
+                - anchorItem.travelTimeToNextMin();
+        long excessMin = Math.max(NO_REST_MIN, gapMin - restMin);
+        return departure.plusMinutes(excessMin);
     }
 
     /** 출발일(Asia/Seoul) + 세션의 가용 종료 시각(없으면 18:00). */

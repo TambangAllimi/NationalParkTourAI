@@ -68,10 +68,25 @@ public class JourneyCreatedEventListener {
         }
     }
 
-    /** 종료 전이 커밋 직후 프로필 승격을 시도한다. */
+    /**
+     * 종료 전이 커밋 직후 프로필 승격을 시도한다. 종료 응답은 이미 성공이므로 어떤 RuntimeException 도 던지지 않고
+     * WARN 한 줄(예외 클래스 단순명만)로 남긴다. 승격 서비스 없이 만든 2인자 경로는 IllegalStateException 으로 같은 처리를 받는다.
+     */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onJourneyCompleted(JourneyCompletedEvent event) {
-        profilePromotionService.promote(event.userId());
+        try {
+            if (profilePromotionService == null) {
+                throw new IllegalStateException("ProfilePromotionService is not configured");
+            }
+            if (profilePromotionService.promote(event.userId())) {
+                log.info("journey.profile_promotion.applied journeyId={}", event.journeyId());
+            }
+        }
+        catch (RuntimeException failure) {
+            log.warn("journey.profile_promotion.failed journeyId={} errorType={}", event.journeyId(),
+                    failure.getClass().getSimpleName());
+            log.debug("journey.profile_promotion.trace journeyId={}", event.journeyId(), failure);
+        }
     }
 
     /** 편집 후 Step E 거절을 기록한다(best-effort). 기록마저 실패하면 WARN 만 남기고 상태는 그대로 둔다. */

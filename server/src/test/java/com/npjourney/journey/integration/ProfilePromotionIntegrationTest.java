@@ -249,7 +249,9 @@ class ProfilePromotionIntegrationTest extends ProfilePromotionIntegrationSupport
 		Caller viaPut = newGuest();
 		insertCompleted(promoted.userId(), 2, PHOTO, DB_PRIVATE_CAR);
 		runAndComplete(promoted, PHOTO, DB_PRIVATE_CAR);
-		String reference = ApiJson.successData(putProfile(viaPut.token(), viaPut.userId(), "{\"foodPref\":\"한식\"}"), 200)
+		ApiJson.successData(putProfile(viaPut.token(), viaPut.userId(), "{\"foodPref\":\"한식\"}"), 200);
+		// PUT 응답은 메모리의 @UpdateTimestamp 값(JVM 시간대 오프셋)이라 기준으로 쓰지 않고, 승격 쪽과 같은 DB 읽기 경로(GET)로 잡는다.
+		String reference = ApiJson.successData(getProfile(viaPut.token(), viaPut.userId()), 200)
 				.get("updatedAt").stringValue();
 
 		JsonNode profile = ApiJson.successData(getProfile(promoted.token(), promoted.userId()), 200);

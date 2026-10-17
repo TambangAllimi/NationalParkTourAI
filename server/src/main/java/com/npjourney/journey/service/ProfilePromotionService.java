@@ -1,8 +1,16 @@
 package com.npjourney.journey.service;
 
+import com.npjourney.common.enums.JourneyStatus;
 import com.npjourney.journey.repository.JourneyRepository;
+import com.npjourney.user.entity.AppUser;
+import com.npjourney.user.entity.UserProfile;
+import com.npjourney.user.policy.ProfilePromotion;
+import com.npjourney.user.policy.ProfilePromotionPolicy;
+import com.npjourney.user.policy.SessionSignal;
 import com.npjourney.user.repository.AppUserRepository;
 import com.npjourney.user.repository.UserProfileRepository;
+import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -23,6 +31,22 @@ public class ProfilePromotionService {
     /** 승격을 시도하고 프로필에 반영됐으면 true. 커밋 후 호출되므로 새 트랜잭션이다. */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public boolean promote(String userId) {
-        throw new UnsupportedOperationException("not implemented");
+        Optional<AppUser> lockedUser = appUserRepository.lockByUserId(userId);
+        if (lockedUser.isEmpty()) {
+            return false;
+        }
+        List<SessionSignal> signals = journeyRepository.findSessionSignalsByUserIdAndStatus(userId,
+                JourneyStatus.COMPLETED);
+        ProfilePromotion promotion = ProfilePromotionPolicy.decide(signals);
+        if (promotion.isEmpty()) {
+            return false;
+        }
+        UserProfile profile = userProfileRepository.findById(userId)
+                .orElseGet(() -> UserProfile.create(lockedUser.get()));
+        if (!profile.applyPromotion(promotion.travelStyleTags(), promotion.mobilityPref())) {
+            return false;
+        }
+        userProfileRepository.save(profile);
+        return true;
     }
 }

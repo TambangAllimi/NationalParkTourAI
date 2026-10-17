@@ -76,11 +76,25 @@ public class JourneyService {
         return journeyRepository.findSummariesByUserIdAndStatus(tokenUserId, statusOrNull);
     }
 
-    /** JRN-04: 계획중 → 진행중 → 종료 순서로만 상태를 바꾼다(변경 감지로 반영). */
+    /**
+     * JRN-04: 계획중 → 진행중 → 종료 순서로만 상태를 바꾼다(변경 감지로 반영).
+     * 토큰 사용자 행을 먼저 잠근 뒤 Journey 를 읽어 동시 시작·중복 종료를 직렬화한다(반환값은 쓰지 않는다).
+     * 시작 전이는 같은 사용자의 다른 진행중 Journey 가 있으면 거절하고, 종료 전이는 같은 트랜잭션에 이벤트 행을 남기고
+     * 커밋 후 프로필 승격을 위한 이벤트를 발행한다.
+     */
     @Transactional
     public JourneySummaryResponseDto changeStatus(UUID journeyId, JourneyStatus next) {
+        String tokenUserId = currentUserProvider.require().userId();
+        appUserRepository.lockByUserId(tokenUserId);
         Journey journey = loadOwnedWithItems(journeyId);
+        String ownerId = journey.getUser().getUserId();
+        if (journey.getStatus() == JourneyStatus.PLANNING && next == JourneyStatus.IN_PROGRESS) {
+            requireNoOtherInProgress(ownerId, journeyId);
+        }
         journey.changeStatus(next);
+        if (next == JourneyStatus.COMPLETED) {
+            recordCompletion(journey, ownerId);
+        }
         return new JourneySummaryResponseDto(journey.getJourneyId(), journey.getTitle(), journey.getRegion(),
                 journey.getStatus(), journey.getStartDate(), journey.getItems().size());
     }
@@ -173,7 +187,24 @@ public class JourneyService {
 
     /** 기준 시각보다 오래 PENDING 인 Journey 를 오래된 순으로 읽는다(기동 시 정리용). */
     public List<StalePendingJourneyDto> findStalePendingReasons(OffsetDateTime cutoff) {
-        throw new UnsupportedOperationException("not implemented");
+        return journeyRepository.findStalePendingReasons(ReasonStatus.PENDING, cutoff);
+    }
+
+    private void requireNoOtherInProgress(String ownerId, UUID journeyId) {
+        if (journeyRepository.existsByUser_UserIdAndStatusAndJourneyIdNot(ownerId, JourneyStatus.IN_PROGRESS,
+                journeyId)) {
+            throw new BusinessException(ErrorCode.INVALID_STATUS_TRANSITION, ANOTHER_IN_PROGRESS_MESSAGE);
+        }
+    }
+
+    /** 종료 이벤트 행을 같은 트랜잭션에 저장하고, 커밋 후 프로필 승격을 위한 이벤트를 발행한다. */
+    private void recordCompletion(Journey journey, String ownerId) {
+        int completedItemCount = (int) journey.getItems().stream().filter(JourneyItem::isCompleted).count();
+        SessionCondition session = journey.getSession();
+        String sessionIdOrNull = session == null ? null : session.getSessionId();
+        eventLogRepository.save(JourneyLifecycleRecords.journeyCompleted(ownerId, sessionIdOrNull,
+                journey.getJourneyId(), completedItemCount, journey.getItems().size()));
+        eventPublisher.publishEvent(new JourneyCompletedEvent(journey.getJourneyId(), ownerId));
     }
 
     /** 항목과 함께 읽고 존재(404) → 소유권(403) 순서로 확인한다. 소유자가 없으면 누구에게나 403 이다. */
