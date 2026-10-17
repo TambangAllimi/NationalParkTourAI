@@ -485,13 +485,13 @@ class JourneyReadIntegrationTest extends JourneyIntegrationSupport {
 	void actualResponsesMatchContractShapes() throws Exception {
 		NewJourney created = createFullJourney();
 		Caller owner = created.owner();
-		fixtures.insertJourneyWithItems(JourneySpec.of(owner.userId()).withStatus(JourneyDbFixtures.STATUS_IN_PROGRESS), 5);
+		fixtures.insertJourneyWithItems(JourneySpec.of(owner.userId()).withStatus(JourneyDbFixtures.STATUS_PLANNING), 5);
 		fixtures.insertJourneyWithItems(JourneySpec.of(owner.userId()).withStatus(JourneyDbFixtures.STATUS_COMPLETED), 4);
 
 		JsonNode detail = ApiJson.successData(getJourney(owner.token(), created.journeyId()), 200);
-		JsonNode list = ApiJson.successData(listJourneys(owner.token(), null, null), 200);
 		JsonNode status = ApiJson.successData(patchStatusTo(owner.token(), created.journeyId(), "IN_PROGRESS"), 200);
 		JsonNode memo = ApiJson.successData(putMemoText(owner.token(), created.journeyId(), "계약 확인"), 200);
+		JsonNode list = ApiJson.successData(listJourneys(owner.token(), null, null), 200);
 
 		ContractAssertions.assertSameShape(detail, ApiJson.contract("journey.get.json").at("/responses/200/data"),
 				"get.data");

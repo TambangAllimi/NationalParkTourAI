@@ -191,11 +191,14 @@ class JourneyListIntegrationTest extends JourneyIntegrationSupport {
 		String target = s.oldestPlanning().toString();
 		assertThat(idsOf(ApiJson.successData(listJourneys(token, null, "PLANNING"), 200))).contains(target);
 
+		ApiJson.successData(patchStatusTo(token, s.inProgress().toString(), "COMPLETED"), 200);
 		ApiJson.successData(patchStatusTo(token, target, "IN_PROGRESS"), 200);
 
 		JsonNode planning = ApiJson.successData(listJourneys(token, null, "PLANNING"), 200);
 		JsonNode inProgress = ApiJson.successData(listJourneys(token, null, "IN_PROGRESS"), 200);
+		JsonNode completed = ApiJson.successData(listJourneys(token, null, "COMPLETED"), 200);
 		assertThat(idsOf(planning)).doesNotContain(target);
-		assertThat(idsOf(inProgress)).containsExactly(target, s.inProgress().toString());
+		assertThat(idsOf(inProgress)).containsExactly(target);
+		assertThat(idsOf(completed)).containsExactly(s.inProgress().toString());
 	}
 }
