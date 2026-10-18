@@ -1,9 +1,13 @@
 package com.npjourney.journey.repository;
 
 import com.npjourney.common.enums.JourneyStatus;
+import com.npjourney.common.enums.ReasonStatus;
 import com.npjourney.journey.dto.JourneySummaryResponseDto;
+import com.npjourney.journey.dto.StalePendingJourneyDto;
 import com.npjourney.journey.entity.Journey;
+import com.npjourney.user.policy.SessionSignal;
 import jakarta.persistence.LockModeType;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,6 +33,28 @@ public interface JourneyRepository extends JpaRepository<Journey, UUID> {
     /** 편집 이력(어떤 유형이든)이 한 건이라도 있으면 true. Step E 결과의 seqNo 경합 가드 전용. */
     @Query("select count(l) > 0 from JourneyEditLog l where l.journey.journeyId = :journeyId")
     boolean hasEditLog(@Param("journeyId") UUID journeyId);
+
+    /** 시작 전이 확인: 같은 사용자의 다른 Journey 가 해당 상태인지. */
+    boolean existsByUser_UserIdAndStatusAndJourneyIdNot(String userId, JourneyStatus status, UUID journeyId);
+
+    /** 프로필 승격 입력: 사용자의 해당 상태 Journey 들의 세션 조건. 세션이 없는 Journey 는 제외(내부 조인). */
+    @Query("""
+            select new com.npjourney.user.policy.SessionSignal(s.travelStyle, s.transport)
+            from Journey j join j.session s
+            where j.user.userId = :userId and j.status = :status
+            """)
+    List<SessionSignal> findSessionSignalsByUserIdAndStatus(@Param("userId") String userId,
+            @Param("status") JourneyStatus status);
+
+    /** 오래된 PENDING 조회: reasonStatus 와 cutoff 는 파라미터로 바인딩한다. */
+    @Query("""
+            select new com.npjourney.journey.dto.StalePendingJourneyDto(j.journeyId, u.userId, s.sessionId)
+            from Journey j left join j.user u left join j.session s
+            where j.reasonStatus = :reasonStatus and j.updatedAt < :cutoff
+            order by j.updatedAt asc, j.journeyId asc
+            """)
+    List<StalePendingJourneyDto> findStalePendingReasons(@Param("reasonStatus") ReasonStatus reasonStatus,
+            @Param("cutoff") OffsetDateTime cutoff);
 
     List<Journey> findByUser_UserIdAndStatusOrderByUpdatedAtDesc(String userId, JourneyStatus status);
 

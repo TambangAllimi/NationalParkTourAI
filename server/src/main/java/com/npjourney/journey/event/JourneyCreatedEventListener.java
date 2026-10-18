@@ -1,11 +1,13 @@
 package com.npjourney.journey.event;
 
+import com.npjourney.journey.service.JourneyCompletedEvent;
 import com.npjourney.journey.service.JourneyCreatedEvent;
 import com.npjourney.journey.service.JourneyEditedEvent;
 import com.npjourney.journey.service.JourneyService;
+import com.npjourney.journey.service.ProfilePromotionService;
 import com.npjourney.journey.service.ReasonFailureCause;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -16,11 +18,23 @@ import org.springframework.transaction.event.TransactionalEventListener;
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class JourneyCreatedEventListener {
 
     private final ReasonGenerationRunner runner;
     private final JourneyService journeyService;
+    private final ProfilePromotionService profilePromotionService;
+
+    @Autowired
+    public JourneyCreatedEventListener(ReasonGenerationRunner runner, JourneyService journeyService,
+            ProfilePromotionService profilePromotionService) {
+        this.runner = runner;
+        this.journeyService = journeyService;
+        this.profilePromotionService = profilePromotionService;
+    }
+
+    public JourneyCreatedEventListener(ReasonGenerationRunner runner, JourneyService journeyService) {
+        this(runner, journeyService, null);
+    }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onJourneyCreated(JourneyCreatedEvent event) {
@@ -51,6 +65,27 @@ public class JourneyCreatedEventListener {
             log.debug("journey.reason.trace journeyId={} stage=submit edit=true", event.journeyId(),
                     submissionFailure);
             recordEditedRejection(event);
+        }
+    }
+
+    /**
+     * 종료 전이 커밋 직후 프로필 승격을 시도한다. 종료 응답은 이미 성공이므로 어떤 RuntimeException 도 던지지 않고
+     * WARN 한 줄(예외 클래스 단순명만)로 남긴다. 승격 서비스 없이 만든 2인자 경로는 IllegalStateException 으로 같은 처리를 받는다.
+     */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onJourneyCompleted(JourneyCompletedEvent event) {
+        try {
+            if (profilePromotionService == null) {
+                throw new IllegalStateException("ProfilePromotionService is not configured");
+            }
+            if (profilePromotionService.promote(event.userId())) {
+                log.info("journey.profile_promotion.applied journeyId={}", event.journeyId());
+            }
+        }
+        catch (RuntimeException failure) {
+            log.warn("journey.profile_promotion.failed journeyId={} errorType={}", event.journeyId(),
+                    failure.getClass().getSimpleName());
+            log.debug("journey.profile_promotion.trace journeyId={}", event.journeyId(), failure);
         }
     }
 

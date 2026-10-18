@@ -8,5 +8,6 @@ public enum ReasonFailureCause {
     EMPTY_RESULT,
     EXECUTOR_REJECTED,
     INVALID_TIMELINE,
-    SAVE_FAILED
+    SAVE_FAILED,
+    STALE_PENDING
 }
