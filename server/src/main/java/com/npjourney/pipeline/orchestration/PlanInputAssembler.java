@@ -2,7 +2,6 @@ package com.npjourney.pipeline.orchestration;
 
 import com.npjourney.common.dto.GeoPointDto;
 import com.npjourney.common.enums.RestLevel;
-import com.npjourney.common.enums.StaminaLevel;
 import com.npjourney.common.enums.TransportType;
 import com.npjourney.common.enums.WalkLevel;
 import com.npjourney.common.exception.BusinessException;
@@ -56,6 +55,9 @@ public class PlanInputAssembler {
             List<PlaceCandidateDto> candidates) {
         String departureText = departureTextOf(session);
         GeoPointDto origin = resolveOrigin(session, departureText);
+        var profile = userProfileRepository.findById(userId).orElse(null);
+        TransportType preferredTransport = profile == null || profile.getMobilityPref() == null
+                ? DEFAULT_TRANSPORT : profile.getMobilityPref();
         PlanInputDto input = new PlanInputDto(
                 candidates,
                 origin,
@@ -63,9 +65,9 @@ public class PlanInputAssembler {
                 window.endTime(),
                 null,
                 restMinOf(session.getRestLevel()),
-                session.getTransport() != null ? session.getTransport() : DEFAULT_TRANSPORT,
+                session.getTransport() != null ? session.getTransport() : preferredTransport,
                 session.getMaxWalkLevel() != null ? session.getMaxWalkLevel() : DEFAULT_WALK_LEVEL,
-                staminaLevelOf(userId),
+                profile == null ? null : profile.getStaminaLevel(),
                 session.getCompanion(),
                 null);
         return new AssembledPlanInput(input, originNameOf(session, departureText));
@@ -89,12 +91,6 @@ public class PlanInputAssembler {
             return departureText;
         }
         return sessionPointOf(session) != null ? DEFAULT_ORIGIN_NAME : RegionAnchors.nameOf(session.getRegion());
-    }
-
-    private StaminaLevel staminaLevelOf(String userId) {
-        return userProfileRepository.findById(userId)
-                .map(profile -> profile.getStaminaLevel())
-                .orElse(null);
     }
 
     /** 세션 출발 좌표. lat·lng 둘 다 있을 때만 "좌표 있음"이고, 아니면 null. */
