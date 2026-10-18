@@ -71,5 +71,15 @@
         "message": "허용되지 않는 상태 변경입니다."
       }
     }
+  },
+  "variants": {
+    "anotherInProgress": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "INVALID_STATUS_TRANSITION",
+        "message": "이미 진행 중인 여행이 있습니다."
+      }
+    }
   }
 }
