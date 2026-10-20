@@ -5,7 +5,7 @@ import Header from '../components/common/Header.jsx'
 import Badge from '../components/common/Badge.jsx'
 import Button from '../components/common/Button.jsx'
 import TabBar from '../components/common/TabBar.jsx'
-import { getThemeDetail } from '../api/themeApi.js'
+import { THEME_NOT_READY_MESSAGE, canStartWithTheme, getThemeDetail } from '../api/themeApi.js'
 
 import './ThemeDetailPage.css'
 
@@ -53,8 +53,16 @@ function ThemeDetailPage() {
 
   const goHome = () => navigate('/home')
 
-  // D-3 조건 입력으로 이동. D-1의 '이 카드로 시작하기'와 같은 방식으로 themeId를 넘겨요.
+  // 목적지 연결이 안 된 테마로 시작하려 했는지 (안내 문구 표시용)
+  const [notReadyThemeId, setNotReadyThemeId] = useState(null)
+
+  // D-3 조건 입력으로 이동. D-1의 '이 카드로 시작하기'와 같은 정책(api/themeApi.js)으로
+  // 테마에 목적지 권역(region)이 있을 때만 themeId를 넘겨요.
   const handleStart = () => {
+    if (!canStartWithTheme(theme)) {
+      setNotReadyThemeId(themeId)
+      return
+    }
     navigate('/discover', { state: { themeId } })
   }
 
@@ -88,6 +96,11 @@ function ThemeDetailPage() {
 
             <div className="d1a-actions">
               <Button onClick={handleStart}>이 테마로 시작하기</Button>
+              {notReadyThemeId === themeId && (
+                <p className="d1a-start-notice" role="status">
+                  {THEME_NOT_READY_MESSAGE}
+                </p>
+              )}
               <Button variant="secondary" onClick={goHome}>
                 다른 테마 보기
               </Button>

@@ -25,14 +25,35 @@ export const AUTH_TOKEN_KEY = 'npjourney.accessToken'
 export const USER_ID_KEY = 'npjourney.userId'
 
 // 서버 오류 · 네트워크 오류 · 화면 검증 오류를 모두 이 모양으로 던져요
+// userFacing: true면 message를 사용자에게 그대로 보여줘도 되는 문구예요
+//   (서버가 ApiResultDto error.message로 보낸 업무 오류, 화면에서 막은 검증 오류)
 export class ApiError extends Error {
-  constructor(message, { code = 'UNKNOWN_ERROR', status = null, details = null } = {}) {
+  constructor(message, { code = 'UNKNOWN_ERROR', status = null, details = null, userFacing = false } = {}) {
     super(message)
     this.name = 'ApiError'
     this.code = code
     this.status = status
     this.details = details
+    this.userFacing = userFacing
   }
+}
+
+export const NETWORK_ERROR_MESSAGE = '서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.'
+
+// 서버가 꺼져 있을 때 개발 proxy(vite)는 본문 없이 502를 돌려줘요 → 연결 실패로 봐요
+const GATEWAY_STATUSES = [502, 503, 504]
+
+/*
+  화면에 보여줄 오류 문구 고르기 (D-3 · D-4 공통)
+  1) 서버에 연결하지 못함 → NETWORK_ERROR_MESSAGE
+  2) 서버 업무 오류 · 화면 검증 오류 → 그 message
+  3) 그 밖의 예상 못 한 오류 → 화면별 fallback 문구
+*/
+export function getErrorMessage(error, fallback) {
+  if (error?.code === 'NETWORK_ERROR') return NETWORK_ERROR_MESSAGE
+  if (error?.userFacing && error.message) return error.message
+  if (GATEWAY_STATUSES.includes(error?.status)) return NETWORK_ERROR_MESSAGE
+  return fallback
 }
 
 // localStorage가 막힌 브라우저(사생활 보호 모드 등)에서도 화면이 멈추지 않게 감싸요
@@ -118,10 +139,13 @@ export async function apiRequest(path, { method = 'GET', body, auth = true, sign
   const payload = await readBody(response)
 
   if (isApiResult(payload) && payload.success === false) {
-    throw new ApiError(payload.error?.message ?? '요청을 처리하지 못했어요.', {
+    const serverMessage = payload.error?.message
+    throw new ApiError(serverMessage ?? '요청을 처리하지 못했어요.', {
       code: payload.error?.code ?? `HTTP_${response.status}`,
       status: response.status,
       details: payload.error,
+      // 5xx 서버 내부 오류 문구는 그대로 보여주지 않고 화면별 공통 문구를 써요
+      userFacing: Boolean(serverMessage) && response.status < 500,
     })
   }
 

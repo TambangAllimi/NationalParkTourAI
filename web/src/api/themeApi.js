@@ -25,6 +25,19 @@ export async function getThemeDetail(themeId) {
   return result.data
 }
 
+/*
+  테마로 여행을 시작할 수 있는지 (D-1 '이 카드로 시작하기' · D-1a '이 테마로 시작하기' 공통 정책)
+  테마 데이터에 목적지 권역(region)이 있어야 D-3로 넘어가요.
+  region이 null인 테마는 권역을 임의로 정하지 않고, 화면에 THEME_NOT_READY_MESSAGE를 보여줘요.
+  (실제 서버에서 region 없이 Journey를 만들면 '후보 장소를 찾을 수 없습니다' 400이 나요)
+  TODO(팀 결정 후): region 없는 테마의 목적지 정책이 정해지면 이 함수만 바꿔요.
+*/
+export const THEME_NOT_READY_MESSAGE = '이 테마는 아직 목적지 연결이 준비되지 않았습니다.'
+
+export function canStartWithTheme(theme) {
+  return Boolean(theme?.region)
+}
+
 async function fetchThemeDetailMock(themeId) {
   const theme = THEME_DETAILS[themeId]
 

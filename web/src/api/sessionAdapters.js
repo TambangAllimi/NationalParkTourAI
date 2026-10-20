@@ -81,7 +81,7 @@ const UNSUPPORTED_TRANSPORTS = { GROUP_BUS: '단체버스는 백엔드 연동 �
 export function assertSessionRequestSupported(body) {
   const message = UNSUPPORTED_TRANSPORTS[body.transport]
   if (message) {
-    throw new ApiError(message, { code: 'UNSUPPORTED_TRANSPORT' })
+    throw new ApiError(message, { code: 'UNSUPPORTED_TRANSPORT', userFacing: true })
   }
 }
 

@@ -401,6 +401,16 @@
   font-size: var(--font-size-body);
 }
 
+/* 목적지 연결이 안 된 테마로 시작하려 할 때 안내 (D-1a .d1a-start-notice와 같은 모양) */
+.d1-start-notice {
+  margin: 8px 0 0;
+
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+  text-align: center;
+}
+
 
 /* =========================
    Known destination

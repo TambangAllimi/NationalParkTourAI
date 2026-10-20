@@ -21,6 +21,7 @@ function createInitialConditions({ themeId = null, parkId = null } = {}) {
     region: parkId,
 
     // 기본 조건 (TODO: USR-04 프리필 API로 교체)
+    // 목적·날짜·출발지·가용시간은 여행마다 달라서 빈 값으로 시작해요. (SESSION_PREFILL에서 뺐어요)
     purpose: '',
     date: '',
     durationType: 'DAY_TRIP',
@@ -90,6 +91,23 @@ export function useTripConditions(initial) {
   지금 서버 DTO에 없어서 보내지 않아요.
   TODO(백엔드 DTO 추가 후): 예산 구간 칩(budget.range)을 정수 하나로 어떻게 보낼지, 숙박 값 전송 다시 정하기.
 */
+
+/*
+  여행마다 달라서 미리 채우지 않는 값 중, Journey를 만들려면 꼭 필요한 값
+  비어 있는 항목의 화면 이름 목록을 돌려줘요. (모두 있으면 빈 배열)
+*/
+const REQUIRED_TRIP_FIELDS = [
+  ['date', '날짜'],
+  ['departurePoint', '출발지'],
+  ['availableTimeStart', '출발 시각'],
+  ['availableTimeEnd', '귀가 시각'],
+]
+
+export function getMissingTripFields(conditions) {
+  return REQUIRED_TRIP_FIELDS.filter(([name]) => !String(conditions[name] ?? '').trim()).map(
+    ([, label]) => label,
+  )
+}
 
 /*
   5. 가용시간 검증

@@ -4,11 +4,12 @@ import { useLocation, useNavigate } from 'react-router'
 import Header from '../components/common/Header.jsx'
 import Card from '../components/common/Card.jsx'
 import Button from '../components/common/Button.jsx'
+import { getErrorMessage } from '../api/apiClient.js'
 import { getThemeDetail } from '../api/themeApi.js'
 import { createSession } from '../api/sessionApi.js'
 import { toSessionRequest } from '../api/sessionAdapters.js'
 
-import { useTripConditions, getAvailableTimeError } from './discover/useTripConditions.js'
+import { useTripConditions, getAvailableTimeError, getMissingTripFields } from './discover/useTripConditions.js'
 import { PARK_LABELS } from './discover/discoverOptions.js'
 import PurposeField from './discover/sections/PurposeField.jsx'
 import { DateField, AvailableTimeField } from './discover/sections/ScheduleFields.jsx'
@@ -49,6 +50,9 @@ function DiscoverPage() {
   } = useTripConditions({ themeId, parkId })
 
   // 테마를 고르고 들어왔으면 '1. 목적'에 테마 이름을 채워요. (D-1a와 같은 임시 데이터 사용)
+  // 테마 데이터에 region이 적혀 있을 때만 그 권역을 조건(region)에 넣어요. → SES-01 region으로 전송
+  //   D-1 '이 카드로 시작하기'와 D-1a '이 테마로 시작하기'는 둘 다 themeId만 넘기므로 여기서 같은 방식으로 처리돼요.
+  //   region이 null인 테마에 권역을 임의로 채우지 않아요. 목적지를 직접 고른 경우(parkId)는 그 값을 그대로 둬요.
   useEffect(() => {
     if (!themeId) return
 
@@ -59,6 +63,7 @@ function DiscoverPage() {
         if (ignore) return
         const park = PARK_LABELS[theme.region]
         setField('purpose', park ? `${theme.themeName} · ${park}` : theme.themeName)
+        if (theme.region && !parkId) setField('region', theme.region)
       })
       .catch(() => {
         // 테마를 못 찾으면 기본값을 그대로 둬요.
@@ -67,7 +72,7 @@ function DiscoverPage() {
     return () => {
       ignore = true
     }
-  }, [themeId, setField])
+  }, [themeId, parkId, setField])
 
   // 가용시간 검증 (당일: 귀가 > 출발 / 1박 2일: 귀가는 다음 날)
   const availableTimeError = getAvailableTimeError(conditions)
@@ -79,18 +84,21 @@ function DiscoverPage() {
   const handleNext = async () => {
     if (availableTimeError || isSubmitting) return
 
+    // 날짜·출발지·가용시간은 이제 미리 채우지 않아서, 비어 있으면 서버로 보내기 전에 알려줘요
+    const missingFields = getMissingTripFields(conditions)
+    if (missingFields.length > 0) {
+      setSubmitError(`${missingFields.join(', ')}을(를) 입력해 주세요.`)
+      return
+    }
+
     setIsSubmitting(true)
     setSubmitError('')
     try {
       const session = await createSession(toSessionRequest(conditions))
       navigate('/discover/refine', { state: { conditions, sessionId: session.sessionId } })
     } catch (error) {
-      // 단체버스처럼 화면에서 막은 경우는 그 문구, 그 밖은 공통 문구
-      setSubmitError(
-        error?.code === 'UNSUPPORTED_TRANSPORT'
-          ? error.message
-          : '여행 조건을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
-      )
+      // 단체버스처럼 화면에서 막은 경우·서버 업무 오류는 그 문구, 연결 실패는 연결 문구, 그 밖은 공통 문구
+      setSubmitError(getErrorMessage(error, '여행 조건을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.'))
       setIsSubmitting(false)
     }
   }

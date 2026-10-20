@@ -5,6 +5,7 @@ import Header from '../components/common/Header.jsx'
 import Chip from '../components/common/Chip.jsx'
 import Button from '../components/common/Button.jsx'
 
+import { getErrorMessage } from '../api/apiClient.js'
 import { refineSession } from '../api/sessionApi.js'
 import { hasExtraRequest, toExtractRequest } from '../api/sessionAdapters.js'
 import { createJourney } from '../api/journeyApi.js'
@@ -101,8 +102,9 @@ function RefinePage() {
           quickAnswers: quickAnswerLabels(extract.quickAnswers),
         },
       })
-    } catch {
-      setSubmitError('Journey를 만들지 못했어요. 잠시 후 다시 시도해 주세요.')
+    } catch (error) {
+      // 서버 업무 오류(예: 후보 장소 없음)는 서버 문구, 연결 실패는 연결 문구, 그 밖은 공통 문구
+      setSubmitError(getErrorMessage(error, 'Journey를 만들지 못했어요. 잠시 후 다시 시도해 주세요.'))
       setIsSubmitting(false)
     }
   }

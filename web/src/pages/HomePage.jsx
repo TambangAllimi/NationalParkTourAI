@@ -5,6 +5,7 @@ import Header from '../components/common/Header.jsx'
 import Badge from '../components/common/Badge.jsx'
 import Button from '../components/common/Button.jsx'
 import TabBar from '../components/common/TabBar.jsx'
+import { THEME_NOT_READY_MESSAGE, canStartWithTheme, getThemeDetail } from '../api/themeApi.js'
 
 import './HomePage.css'
 
@@ -76,6 +77,8 @@ const SWIPE_THRESHOLD = 40
 function HomePage() {
   const navigate = useNavigate()
   const [currentIndex, setCurrentIndex] = useState(0)
+  // 목적지 연결이 안 된 테마 카드 id (그 카드를 보고 있을 때만 안내 문구를 보여줘요)
+  const [notReadyThemeId, setNotReadyThemeId] = useState(null)
   const touchStartX = useRef(null)
 
   const lastIndex = THEME_CARDS.length - 1
@@ -104,9 +107,17 @@ function HomePage() {
     if (distance < -SWIPE_THRESHOLD) goNext()
   }
 
-  // API 연동 전이라 다음 화면(D-3 조건 입력)으로 이동만 하고, 고른 값은 state로 넘겨 둬요.
-  const handleStart = () => {
-    navigate('/discover', { state: { themeId: currentCard.id } })
+  // 테마에 목적지 권역(region)이 있을 때만 D-3 조건 입력으로 이동해요. (D-1a와 같은 정책, api/themeApi.js)
+  const handleStart = async () => {
+    const themeId = currentCard.id
+    const theme = await getThemeDetail(themeId).catch(() => null)
+
+    if (!canStartWithTheme(theme)) {
+      setNotReadyThemeId(themeId)
+      return
+    }
+
+    navigate('/discover', { state: { themeId } })
   }
 
   // 카드를 누르면 D-1a 테마 상세로 이동해요.
@@ -235,6 +246,11 @@ function HomePage() {
 
         <div className="d1-action">
           <Button onClick={handleStart}>이 카드로 시작하기</Button>
+          {notReadyThemeId === currentCard.id && (
+            <p className="d1-start-notice" role="status">
+              {THEME_NOT_READY_MESSAGE}
+            </p>
+          )}
         </div>
 
         <section className="d1-destinations">
