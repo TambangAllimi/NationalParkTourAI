@@ -167,7 +167,7 @@ Handoff 가 "필수"로 표시한 AC 17개(A1, A4, A9, A13, A15, B1, B2, B3, C1,
 
 ## 5. 경계 재확인 (S6 결과 교차 확인)
 
-- `git diff --stat`(tracked) 비어 있음. untracked 는 `pipeline/search` main 9개 + test 11개, `docs/design/handoff/search.handoff.md`, `docs/adr/0070-candidate-search-filter-and-score.md` 뿐이다(이 문서 추가 전 기준).
+- `git diff --stat`(tracked) 비어 있음. untracked 는 `pipeline/search` main 9개 + test 11개, `docs/design/handoff/search.handoff.md`, `docs/adr/0300-candidate-search-filter-and-score.md` 뿐이다(이 문서 추가 전 기준).
 - main import 는 `common.{dto,enums,embeddable}`, `pipeline.{dto,port}`, `place.entity.{NationalParkCourse,LocalPoi}`, `session.entity.SessionCondition`, `theme.entity.ThemeCard`, `theme.repository.ThemeCardRepository`, Spring·Lombok 뿐이다.
 - 파일 길이 최대 166줄(`CandidateSearchService`), 메서드 50줄 초과 없음.
 

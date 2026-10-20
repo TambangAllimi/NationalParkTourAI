@@ -430,12 +430,12 @@ public interface PoiCandidateRepository extends Repository<LocalPoi, Long> {
 2. **② JourneyEditService(EDT-01/02):** 같은 `search(SessionCondition)` 를 호출한다. 결과의 `stage` 는 사용자 노출 여부 미정(②·① 결정).
 3. **④ F06 PlaceService:** `BoundingBox`(package-private)를 공유하려면 `common` 으로 옮기는 별도 리팩터링이 필요하다. 지금은 공유하지 않는다.
 
-### 7.6 ADR 초안 (파일은 오케스트레이터가 `docs/adr/` 에 작성. 번호대 0070~0079)
+### 7.6 ADR 초안 (파일은 오케스트레이터가 `docs/adr/` 에 작성. 번호대 0300~0309, ③ 전용 0300~0399)
 
-#### ADR-0070
+#### ADR-0300
 
 ```markdown
-# ADR-0070: Step B 후보 검색은 DB 조건 필터 + Java 점수 정렬로 하고, 출처 점수가 항상 우선하도록 가중치를 제한한다
+# ADR-0300: Step B 후보 검색은 DB 조건 필터 + Java 점수 정렬로 하고, 출처 점수가 항상 우선하도록 가중치를 제한한다
 
 **날짜**: 2026-10-12
 **상태**: proposed
@@ -536,7 +536,7 @@ cd /e/dev/NationalParkTourAI-search/server
 1. **② 권역 대표 좌표 중복:** `pipeline/orchestration/RegionAnchors`(package-private)와 `pipeline/search/SearchAnchors` 가 같은 좌표를 갖는다. 한 곳으로 모으려면 ②가 좌표를 `common`(예: `ParkName` 의 메서드 또는 `common` 상수 클래스)으로 옮기고 두 클래스가 그것을 쓰게 한다. 그 전까지 값이 바뀌면 **두 곳을 함께** 바꾼다(각각 AC-D7(orchestration)·AC-A14(search)가 값을 고정).
 2. **② 전체 흐름 검증:** 실제 `CandidateSearchService` 로 JRN-01 을 도는 테스트는 다른 포트의 `!fake` 구현이 없어 지금 만들 수 없다. 필요하면 ②가 "fake 프로필 + `@Import(CandidateSearchService)` + `@Primary`" 구성을 검토한다. 이 슬라이스는 하지 않는다. 오케스트레이션 AC-B4(Fake 한계 고정)는 fake 프로필 기준이라 그대로 유효하다.
 3. **④ 시드·데이터:** (a) `national_park_course` 시드가 없음 — 탐방 슬롯이 생기지 않는다. (b) `tags`·`suitable_for` 전부 공란 — 취향 가산·동반자 필터가 효과 없음. (c) 내장산 대표 좌표 5km 안에 식음 POI 0건(국화회관·녹원전통찻집은 약 10km 떨어짐). (d) 코스 대표 좌표 = 탐방 시작점(입구) 확정(DB v6 주석) — 기준 좌표로 쓰인다. (e) `tags`·`suitable_for` 허용 어휘 목록(RAG 12.2)을 ③과 합의.
-4. **ADR:** 7.6 초안을 `docs/adr/0070-candidate-search-scoring-and-relaxation.md` 로 작성하고 README 색인에 추가.
+4. **ADR:** 7.6 초안을 `docs/adr/0300-candidate-search-scoring-and-relaxation.md` 로 작성하고 README 색인에 추가.
 5. **문서 갱신 PR(서버 PR 과 분리):** CSD v3 7장(저장소 이름·위치), 8.5(`CandidateSetDto.fallbackThemeIds`, `CandidateSearchCriteriaDto` 삭제), 10.2(`CandidateSearchService` 흐름: 전체 0건 트리거·LODGING 제외·StayTimePolicy 미사용·ThemeCardRepository 직접 호출). RAG 4.3 Step B-2 에 "0건 = 코스+POI 합계", B-1 기준 좌표(1위 코스, 없으면 권역 대표 좌표) 명시. API 설계서 Step B 행 갱신.
 6. **변경 불필요 확인:** `build.gradle`(새 의존성 없음), `application*.yml`, `SecurityConfig`, `ErrorCode`, Flyway, 기존 `@ActiveProfiles("fake")`.
 7. **weekly-plan 3주차 ③ 확인 사항:** "조건별 후보 건수 표"는 AC-A16 결과와 함께 수동으로 기록한다(시드 기준 내장산 2건·덕유산 2건, 코스 0건).
