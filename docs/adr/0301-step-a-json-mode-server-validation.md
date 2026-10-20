@@ -1,4 +1,4 @@
-# ADR-0080: Step A·A′ 는 Ollama JSON 모드로 받고 허용값은 서버가 검증한다(JSON 스키마 제약 미사용)
+# ADR-0301: Step A·A′ 는 Ollama JSON 모드로 받고 허용값은 서버가 검증한다(JSON 스키마 제약 미사용)
 
 **날짜**: 2026-10-16
 **상태**: proposed

@@ -17,7 +17,7 @@
 | 커버리지(`com.npjourney.pipeline.llm`) | 라인 **99.63%**(267/268) / 분기 **97.22%**(105/108) / 메서드 100%(58/58) |
 | AC | **59/59** 매핑, 전부 GREEN 또는 확인 완료. 누락 0 |
 | `@Disabled`·`assume*` | llm 0건. 저장소 전체에서는 기존 `JourneyCreateTransactionIntegrationTest` 의 `assumeTrue` 1건뿐(커밋 `dd28305`, 이번 실행 건너뜀 0) |
-| 변경 범위 | `pipeline/llm/**`(main 10, test 13), `build.gradle` +2줄, docs 3개(handoff, ADR 0080·0081). 기존 테스트 파일 수정 0 |
+| 변경 범위 | `pipeline/llm/**`(main 10, test 13), `build.gradle` +2줄, docs 3개(handoff, ADR 0301·0302). 기존 테스트 파일 수정 0 |
 
 ## 1. 실행 증거
 

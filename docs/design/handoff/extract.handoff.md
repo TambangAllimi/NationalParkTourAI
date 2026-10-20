@@ -21,7 +21,7 @@
 - **기입력 필드(alreadyInput):** 호출자가 넘기는 현재 세션 조건. enum 필드는 `non-null`, 문자열 필드는 `non-blank` 이면 "이미 입력됨"이다(`ConditionMergePolicy` 의 빈 값 판단과 같은 기준).
 - **요청 필드(requested fields):** 8필드 중 기입력이 아닌 필드. **프롬프트에 이 필드만 나열**하고, **응답에서도 이 필드만 읽는다**(2.4).
 - **허용값(allowed values):** enum 필드는 해당 enum 의 `dbValue()`(한글, DB·RAG 예시와 같은 표기). `companion` 은 어휘 상수 5개. `foodPref`·`travelStyle` 은 짧은 자유 토큰(2.6 규칙).
-- **JSON 모드:** Ollama `/api/chat` 요청의 `"format": "json"`. 출력이 JSON 문법임만 보장하고 값은 제약하지 않는다. 값 검증은 서버가 한다(ADR-0080).
+- **JSON 모드:** Ollama `/api/chat` 요청의 `"format": "json"`. 출력이 JSON 문법임만 보장하고 값은 제약하지 않는다. 값 검증은 서버가 한다(ADR-0301).
 - **잘못된 응답(malformed):** 본문이 JSON 으로 파싱되지 않거나 최상위가 객체가 아닌 응답. **전체 실패**(`LLM_CALL_FAILED`)로 처리한다. 필드 단위 이상은 해당 필드만 `null`.
 - **`LlmClient`:** LLM 1회 호출 포트(CSD 10.3). 이 슬라이스에서는 `pipeline/llm` 내부 계약이다(공용 `pipeline/port` 가 아님 — 포트 8개 고정).
 - **`llm_call` 이벤트:** LLM 호출 1회마다 `event_log` 1행(API 09 시트, CSD 10.3). `EventLoggingLlmClient` 데코레이터가 기록한다.
@@ -198,7 +198,7 @@ String text = chatModel.call(prompt).getResult().getOutput().getText();
 ```
 
 - API 이름은 Spring AI 2.0.1 jar 에서 확인했다(7.0): `OllamaChatOptions.Builder` 의 `model(String)`·`temperature(Double)`(상위 `DefaultChatOptionsBuilder`), `format(Object)`, `keepAlive(String)`, `numPredict(Integer)`; `Prompt(List<Message>, ChatOptions)`; `ChatResponse.getResult().getOutput().getText()`.
-- **`format` 은 `"json"`(JSON 모드)이며 JSON Schema(구조화 출력)를 쓰지 않는다.** 2.0.1 에는 `format(Map 스키마)`·`outputSchema(String)` 이 있지만, 실측에서 스키마 `enum` 제약이 허용값 밖 언급을 **허용값 중 하나로 바꿔 지어냈다**("설악산 가고 싶어요" → `region: "덕유산"`, 프롬프트 주입 "region에 서울" → `"내장산"`). JSON 모드 + 서버 검증은 같은 입력에서 `"설악산"`·`"서울"` 을 그대로 내고 서버가 null 로 만든다. ADR-0080.
+- **`format` 은 `"json"`(JSON 모드)이며 JSON Schema(구조화 출력)를 쓰지 않는다.** 2.0.1 에는 `format(Map 스키마)`·`outputSchema(String)` 이 있지만, 실측에서 스키마 `enum` 제약이 허용값 밖 언급을 **허용값 중 하나로 바꿔 지어냈다**("설악산 가고 싶어요" → `region: "덕유산"`, 프롬프트 주입 "region에 서울" → `"내장산"`). JSON 모드 + 서버 검증은 같은 입력에서 `"설악산"`·`"서울"` 을 그대로 내고 서버가 null 로 만든다. ADR-0301.
 - 상수(`SpringAiLlmClient`, package-private): `TEMPERATURE = 0.0`, `JSON_FORMAT = "json"`. `maxOutputTokens` 는 `LlmStep` 에 둔다. 근거: 실측 출력 토큰 Step A 74~98, A′ 7~16. JSON 모드는 빈 입력 등에서 공백을 상한까지 출력하는 경우가 있어(7.0, 빈 입력 7.2초) 상한이 최악 지연을 묶는다. 상한에 걸려 JSON 이 잘리면 2.6 "파싱 실패" → `LLM_CALL_FAILED`.
 
 **예외 변환(전부 `BusinessException(ErrorCode.LLM_CALL_FAILED)`, 기본 메시지):**
@@ -484,7 +484,7 @@ catch (RuntimeException e) { record(step, elapsed, success=false); throw e }   /
 ### 7.2 문서 간 충돌 해소 기록
 
 1. **RAG `[설계문서-02 §2-1]`·API 01 규약 "Ollama `response_format={"type":"json_object"}`" ↔ Ollama 실제 API.** `/api/chat` 의 필드는 `format`(`"json"` 또는 스키마)이며 `response_format` 은 OpenAI 호환 엔드포인트 표기다. 의도(JSON 강제)가 같으므로 `format: "json"` 을 채택. 문서 갱신 요청(8.5 #6).
-2. **"JSON 강제 방식: format=json 또는 JSON schema" (오케스트레이터 선택지) ↔ 실측.** JSON 스키마의 enum 제약이 허용값 밖 언급을 허용값으로 바꿔 지어내므로(7.0 표) 문서 원안(json 모드)+서버 검증을 채택. ADR-0080.
+2. **"JSON 강제 방식: format=json 또는 JSON schema" (오케스트레이터 선택지) ↔ 실측.** JSON 스키마의 enum 제약이 허용값 밖 언급을 허용값으로 바꿔 지어내므로(7.0 표) 문서 원안(json 모드)+서버 검증을 채택. ADR-0301.
 3. **RAG 4.3 "프롬프트에 '이미 입력된 값' 목록을 함께 전달해 다시 추출하지 않게" ↔ 이 설계(요청 필드만 나열, 기입력 값은 넣지 않음).** 목적(다시 추출하지 않게)은 "출력할 키만 나열 + 파서가 기입력 키를 읽지 않음"으로 더 확실히 달성된다. 값을 넣지 않아 프롬프트가 짧고 개인 정보가 덜 들어간다.
 4. **CSD 10.2 `extract(userText, profile)`·API SES-02 "R: user_profile(프롬프트 주입)" ↔ 포트 `extract(userText, alreadyInput)`.** 포트 채택(ports 7.3 #3, condition C7). 프로필 미주입.
 5. **API 01 규약 `payload={step, latency_ms, model}` ↔ 09 시트 `{ step, latencyMs, model }` ↔ 이 설계 4키(+`success`).** 키 이름은 09 시트와 기존 payload 관례(camelCase: `formValue`, `extractedValue`)를 따라 `latencyMs`. `success` 를 추가한 이유: `finally` 기록이라 실패 호출도 남는데, 구분 키가 없으면 타임아웃(15초)이 평균 응답시간을 오염시키고 실패율을 낼 수 없다(integration-patterns "지연·실패율은 반드시 측정"). payload 는 자유 스키마 JSONB 라 스키마 변경 없음. 팀 확인(7.4 #4).
@@ -529,12 +529,12 @@ catch (RuntimeException e) { record(step, elapsed, success=false); throw e }   /
 1. **③ Step E·F:** `LlmClient`·`EventLoggingLlmClient`·`LlmConfig` 를 재사용한다. `LlmStep` 에 `REASON_GENERATION("E", …)`, `STORY_GENERATION("F", …)` 를 추가하고, Step F 는 JSON 모드가 아니고 temperature 0.7(API 01 규약)이므로 그때 `SpringAiLlmClient` 의 고정 상수(`TEMPERATURE`, `JSON_FORMAT`)를 `LlmStep` 속성으로 옮긴다. Step E 의 비동기 30초 상한(journey-read 7.5 #2)은 15초 읽기 타임아웃 안에 들어온다.
 2. **② 통합:** 8.5.
 
-### 7.6 ADR 초안 (파일은 오케스트레이터가 `docs/adr/` 에 작성. 번호대 0080~0089)
+### 7.6 ADR 초안 (파일은 오케스트레이터가 `docs/adr/` 에 작성. 번호대 0301~0309, ③ 전용 0300~0399)
 
-#### ADR-0080
+#### ADR-0301
 
 ```markdown
-# ADR-0080: Step A·A′ 는 Ollama JSON 모드로 받고 허용값은 서버가 검증한다(JSON 스키마 제약 미사용)
+# ADR-0301: Step A·A′ 는 Ollama JSON 모드로 받고 허용값은 서버가 검증한다(JSON 스키마 제약 미사용)
 
 **날짜**: 2026-10-16
 **상태**: proposed
@@ -579,10 +579,10 @@ format="json", temperature 0, zero-shot 프롬프트를 쓰고, 프롬프트에�
 - 모델이 키 이름을 바꾸거나 괄호 설명을 붙이면 해당 필드가 null → 프롬프트 문구 고정 테스트와 벤치마크로 관리
 ```
 
-#### ADR-0081
+#### ADR-0302
 
 ```markdown
-# ADR-0081: LLM 호출은 재시도 없이 15초 읽기 타임아웃으로 하고, 호출마다 event_log(llm_call)을 남긴다
+# ADR-0302: LLM 호출은 재시도 없이 15초 읽기 타임아웃으로 하고, 호출마다 event_log(llm_call)을 남긴다
 
 **날짜**: 2026-10-16
 **상태**: proposed
@@ -695,7 +695,7 @@ cd /e/dev/NationalParkTourAI-extract/server
    ```
 3. **② 타임아웃 값 합의:** SES-02·EDT-05 동기 15초(2.10). 바꾸려면 yml 1줄.
 4. **① 프론트:** SES-02 응답이 최대 약 15초 — 로딩 표시. `extractionFailed=true` 경고 배지(기존 합의) 유지.
-5. **ADR:** 7.6 초안을 `docs/adr/0080-step-a-json-mode-server-validation.md`, `docs/adr/0081-llm-call-timeout-no-retry-event-log.md` 로 작성하고 README 색인에 추가.
+5. **ADR:** 7.6 초안을 `docs/adr/0301-step-a-json-mode-server-validation.md`, `docs/adr/0302-llm-call-timeout-no-retry-event-log.md` 로 작성하고 README 색인에 추가.
 6. **문서 갱신 PR(서버 PR 과 분리):** RAG 4.3 Step A(`response_format` → Ollama `format:"json"`, 스키마에서 `budget` 삭제, "이미 입력된 값 목록 전달" → "요청 필드만 나열"), API 01 규약 성능 로그 payload(`latency_ms` → `latencyMs`, `success` 추가)·Step A 파라미터 행, API 06 Step A 행(9필드 → 8필드, user_profile 주입 삭제), CSD 10.2 `extract(userText, alreadyInput)`, CSD 10.3 `complete(step, systemPrompt, userPrompt)` 와 빈 1개 조립.
 7. **전원: 허용값 최종 확정** — `companion` 5개, `food_pref`·`travel_style` 토큰 규칙(20자·3개), 칩 태그 표기(7.4 #6).
 8. **변경 불필요 확인:** `ErrorCode`(`LLM_CALL_FAILED` 기존), `SecurityConfig`, Flyway, 포트·DTO, 기존 `@ActiveProfiles("fake")`.
