@@ -212,10 +212,21 @@ class ReasonPromptsTest {
 	// ---- A9
 
 	@Test
-	@DisplayName("AC-RE-A9 SYSTEM_PROMPT 가 Handoff 2.5 원문(9줄, \\n, 끝 줄바꿈 없음)과 같고 {\"reason\": \"문장\"} 을 포함한다")
+	@DisplayName("AC-RE-A9 SYSTEM_PROMPT 가 Handoff 2.5 원문(10줄, \\n, 끝 줄바꿈 없음)과 같고 {\"reason\": \"문장\"} 을 포함한다")
 	void systemPromptMatchesHandoff() {
 		assertThat(ReasonPrompts.SYSTEM_PROMPT).isEqualTo(ReasonFixtures.SYSTEM_PROMPT_TEXT)
 				.contains("{\"reason\": \"문장\"}").doesNotEndWith("\n");
-		assertThat(lines(ReasonPrompts.SYSTEM_PROMPT)).hasSize(9);
+		assertThat(lines(ReasonPrompts.SYSTEM_PROMPT)).hasSize(10);
+	}
+
+	// ---- A13 (첫 탐방 슬롯이 "역사와 문화"로 매번 폐기되던 문제의 회귀 방지)
+
+	@Test
+	@DisplayName("AC-RE-A13 SYSTEM_PROMPT 는 금지 목록에 문화·풍경을 포함하고, 탐방은 일정 정보만으로 쓰라고 안내한다")
+	void systemPromptGuidesTrailToScheduleFacts() {
+		assertThat(ReasonPrompts.SYSTEM_PROMPT)
+				.contains("역사, 문화,")
+				.contains("경치, 풍경,")
+				.contains("종류가 탐방이면 걷는 일정이므로 방문 시간대, 머무는 시간, 다음 일정과의 연결만으로 이유를 쓰세요.");
 	}
 }
