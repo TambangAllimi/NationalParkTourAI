@@ -1,14 +1,16 @@
 import { REPLACEMENT_CANDIDATES } from '../mocks/data/replacementCandidates.js'
 import { diffMinutes } from '../pages/edit/journeyEdit.js'
+import { ApiError, USE_MOCK_API, apiRequest } from './apiClient.js'
+import { toEditPreviewRequest } from './journeyEditAdapters.js'
 
 /*
-  M-2 Journey 수정에서 쓰는 API 자리. 지금은 전부 임시 데이터를 돌려줘요. (journeyApi.js와 같은 방식)
-  응답 모양은 공통 규약 ApiResultDto { success, data, error } 그대로예요.
-  API를 연결할 때는 각 함수의 mock 한 줄을 주석의 fetch 코드로 바꾸면 돼요.
+  M-2 Journey 수정에서 쓰는 API 자리. 응답 모양은 공통 규약 ApiResultDto { success, data, error }예요.
 
   - EDT-03 getReplacementCandidates: '바꾸기' → 장소 바꾸기 시트 후보
-  - EDT-01 previewJourneyEdit:       '변경사항 확인' → 귀가 시각 변화 (저장 안 함)
-  - EDT-02 applyJourneyEdit:         '적용' → 저장
+      mock / 실제 전환됨 (VITE_USE_MSW, journeyApi.js와 같은 방식)
+  - EDT-01 previewJourneyEdit:       '변경사항 확인' → 서버 재계산 미리보기 (저장 안 함)
+      mock / 실제 전환됨 (2026-10-29)
+  - EDT-02 applyJourneyEdit:         '적용' → 저장  ← 아직 mock만 (실제 요청 없음)
   되돌리기는 API 없이 화면에서 operations만 비워요.
 */
 
@@ -20,10 +22,28 @@ function unwrap(result) {
 }
 
 /*
-  EDT-03 대체 후보: GET /api/v1/journeys/{journeyId}/items/{itemId}/candidates
-  region·category·currentPlaceRefId는 임시 데이터 고르기용이에요. 실제 API는 itemId로 서버가 알아서 찾아요.
+  EDT-03 대체 후보: GET /api/v1/journeys/{journeyId}/items/{itemId}/candidates (Bearer)
+  → data: ReplacementCandidateResponseDto[]
+     { placeType, placeRefId, placeName, category, lat, lng, source, sourceUrl }
+
+  - 실제 모드: journeyId · itemId만 써요. 인증·ApiResultDto 껍데기·오류는 apiClient.apiRequest가 맡아요.
+    실제 응답에는 summary · durationMin이 없어요. 프론트에서 만들어 넣지 않아요 (시트는 있을 때만 보여줘요).
+    실패하면 ApiError를 그대로 던져요. 임시 후보로 바꿔치기하지 않아요.
+  - mock 모드: region · category · currentPlaceRefId로 mocks/data/replacementCandidates.js에서 골라요.
 */
-export async function getReplacementCandidates({ region, category, currentPlaceRefId }) {
+export const REPLACEMENT_CANDIDATES_ARE_MOCK = USE_MOCK_API
+
+export async function getReplacementCandidates({ journeyId, itemId, region, category, currentPlaceRefId }) {
+  if (!USE_MOCK_API) {
+    if (!journeyId || itemId == null) {
+      throw new ApiError('Journey id 또는 장소 id가 없어요.', { code: 'CANDIDATE_TARGET_REQUIRED' })
+    }
+    const list = await apiRequest(
+      `/api/v1/journeys/${encodeURIComponent(journeyId)}/items/${encodeURIComponent(itemId)}/candidates`,
+    )
+    return Array.isArray(list) ? list : []
+  }
+
   const list = REPLACEMENT_CANDIDATES[region]?.[category] ?? []
   const result = {
     success: true,
@@ -31,27 +51,44 @@ export async function getReplacementCandidates({ region, category, currentPlaceR
     error: null,
   }
 
-  // API 연결 시 위 대신:
-  // const response = await fetch(`/api/v1/journeys/${journeyId}/items/${itemId}/candidates`)
-  // const result = await response.json()
-
   return unwrap(result)
 }
 
 /*
-  EDT-01 수정 미리보기(저장 없음): POST /api/v1/journeys/{journeyId}/edit/preview
-  body: { operations }
-  응답: JourneyEditPreviewResponseDto { deltaReturnMin, overAvailableTime, alternatives }
+  EDT-01 수정 미리보기(저장 없음): POST /api/v1/journeys/{journeyId}/edit/preview (Bearer)
+  body: JourneyEditRequestDto { operations }  ← journeyEditAdapters.toEditPreviewRequest()로 변환
+  응답: JourneyEditPreviewResponseDto { items, before, after, deltaReturnMin, overAvailableTime, alternatives }
 
-  지금은 화면에서 임시로 다시 계산한 Journey(editedJourney)를 받아 귀가 시각 차이만 돌려줘요.
-  conditionChanges: M-2에서 바꾼 조건만 모은 값 (예: { walkLevel: 'NORMAL', availableTimeEnd: '19:00' })
-    TODO(백엔드 계약 확인 필요): JourneyEditRequestDto에는 operations만 있어요.
-    장소 operations와 조건 변경을 한 요청에 어떤 모양으로 보낼지(별도 필드 / 연산 type / SES-01 선반영) 정해야 해요.
-    mock은 availableTimeEnd만 가용시간 초과 판단에 쓰고, 보행·음식 조건으로 일정을 다시 계산하지 않아요.
-  실제 API는 operations만 보내고, 서버가 Step B~D로 다시 계산해요.
-  availableTimeEnd('20:00')는 D-3 조건의 '귀가 도착 마감'이에요. 실제로는 서버가 세션 조건으로 판단해요.
+  실제 모드
+  - changes(원본과 최종 수정본의 차이) · draft(최종 수정본 순서)로 서버 operations를 만들어 보내요.
+  - conditionChanges는 보내지 않아요. 서버 DTO에 자리가 없어요.
+    TODO(백엔드 계약 확인 필요): 보행 선호 · 음식 요청 · 집 도착 희망 시각 변경을 어떻게 보낼지
+    (별도 필드 / 연산 type / SES-01 세션 조건 선반영) 정해지면 여기서 보내요.
+  - 조건만 바꿨으면 operations가 0건이라 요청하지 않고 안내 오류를 던져요 (journeyEditAdapters).
+  - 실패는 ApiError 그대로 던져요. mock 계산으로 바꿔치기하지 않아요.
+
+  mock 모드: 화면에서 임시로 다시 계산한 Journey(editedJourney)로 귀가 시각 차이만 돌려줘요.
+    availableTimeEnd만 가용시간 초과 판단에 쓰고, 보행·음식 조건으로 일정을 다시 계산하지 않아요.
 */
-export async function previewJourneyEdit({ originalJourney, editedJourney, availableTimeEnd }) {
+export const EDIT_PREVIEW_IS_MOCK = USE_MOCK_API
+
+export async function previewJourneyEdit({
+  journeyId,
+  changes,
+  draft,
+  originalJourney,
+  editedJourney,
+  availableTimeEnd,
+}) {
+  if (!USE_MOCK_API) {
+    if (!journeyId) throw new ApiError('Journey id가 없어요.', { code: 'JOURNEY_ID_REQUIRED' })
+    const body = toEditPreviewRequest({ changes, draft })
+    return apiRequest(`/api/v1/journeys/${encodeURIComponent(journeyId)}/edit/preview`, {
+      method: 'POST',
+      body,
+    })
+  }
+
   const before = originalJourney.timing?.returnArrivalTime
   const after = editedJourney.timing?.returnArrivalTime
   const result = {
@@ -64,14 +101,6 @@ export async function previewJourneyEdit({ originalJourney, editedJourney, avail
     error: null,
   }
 
-  // API 연결 시 위 대신: (조건 변경 전달 방식은 백엔드 확인 후 body에 추가)
-  // const response = await fetch(`/api/v1/journeys/${journeyId}/edit/preview`, {
-  //   method: 'POST',
-  //   headers: { 'Content-Type': 'application/json' },
-  //   body: JSON.stringify({ operations, conditionChanges }),
-  // })
-  // const result = await response.json()
-
   return unwrap(result)
 }
 
@@ -79,7 +108,8 @@ export async function previewJourneyEdit({ originalJourney, editedJourney, avail
   EDT-02 수정 적용(저장): POST /api/v1/journeys/{journeyId}/edit/apply
   body: { operations } → 응답: 바뀐 JourneyResponseDto
 
-  지금은 서버도 임시 데이터도 바꾸지 않고 성공만 돌려줘요.
+  지금은 mock 모드·실제 모드 모두 서버를 부르지 않고 성공만 돌려줘요. (EDT-02 실제 연결 전)
+  TODO(EDT-02 연결 시): 서버 operations는 EDT-01과 같은 toEditPreviewRequest() 변환을 쓰면 돼요.
   TODO: 실제 API를 연결하면 B-1이 돌아갈 때 바뀐 Journey를 다시 불러와(JRN-02) 수정본이 보이게 해요.
 */
 // conditionChanges도 EDT-01과 같은 방식으로 함께 보내요. (TODO: 백엔드 계약 확인)

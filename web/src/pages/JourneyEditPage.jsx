@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
 import Header from '../components/common/Header.jsx'
 import { getJourney } from '../api/journeyApi.js'
-import { applyJourneyEdit, previewJourneyEdit } from '../api/journeyEditApi.js'
+import { getErrorMessage } from '../api/apiClient.js'
+import { EDIT_PREVIEW_IS_MOCK, applyJourneyEdit, previewJourneyEdit } from '../api/journeyEditApi.js'
+import { toPreviewJourneys } from '../api/journeyEditAdapters.js'
 import { MOCK_JOURNEY_CONDITIONS } from '../mocks/data/journeys.js'
 import ConditionSummary from './journey/ConditionSummary.jsx'
 import TempNotice from './journey/TempNotice.jsx'
@@ -56,7 +58,9 @@ import './JourneyEditPage.css'
     conditionOpen  조건 수정 영역 펼침 여부
     replaceItemId  장소 바꾸기 시트를 연 카드 (null이면 닫힘)
     step           'EDIT' | 'CONFIRM'
-    preview        변경사항 확인 결과 { state, data } (EDT-01, 지금은 mock)
+    preview        변경사항 확인 결과 { state, data, message } (EDT-01)
+                   mock 모드: 화면 임시 계산(buildEditedJourney)으로 확인 화면을 그려요
+                   실제 모드: 서버 응답 items · before · after로 확인 화면을 그려요 (toPreviewJourneys)
     applying       적용 중 여부 (EDT-02, 지금은 mock)
     leaveOpen      나가기 확인 창
   수정본(draft)은 '원본 + operations'로 매번 계산해요 → 되돌리기 = operations 비우기 + 조건 원래대로
@@ -85,6 +89,8 @@ function JourneyEditPage() {
   const [applying, setApplying] = useState(false)
   const [leaveOpen, setLeaveOpen] = useState(false)
   const [notice, setNotice] = useState('')
+  // 변경사항 확인을 여러 번 열었을 때 마지막 요청 결과만 쓰려고 번호를 세요
+  const previewRequestRef = useRef(0)
 
   useEffect(() => {
     let ignore = false
@@ -120,6 +126,20 @@ function JourneyEditPage() {
   // 장소나 조건 중 하나라도 바뀌었으면 변경 있음
   const hasChanges = changes.length > 0 || conditionChanges.length > 0
   const canConfirm = hasChanges && !conditionError
+
+  // 확인 화면용 일정: 실제 모드는 EDT-01 응답 기준, mock 모드는 화면 임시 계산 그대로
+  const previewJourneys = useMemo(
+    () => (EDIT_PREVIEW_IS_MOCK ? null : toPreviewJourneys(journey, draft, preview.data)),
+    [journey, draft, preview.data],
+  )
+  const confirmOriginalRoute = useMemo(
+    () => (previewJourneys ? buildJourneyRoute(previewJourneys.previewOriginal) : originalRoute),
+    [previewJourneys, originalRoute],
+  )
+  const confirmEditedRoute = useMemo(() => {
+    if (EDIT_PREVIEW_IS_MOCK) return editedRoute
+    return previewJourneys ? buildJourneyRoute(previewJourneys.previewJourney) : null // 응답 전에는 그리지 않아요
+  }, [previewJourneys, editedRoute])
 
   const beforeReturn = journey?.timing?.returnArrivalTime
   const afterReturn = editedJourney?.timing?.returnArrivalTime
@@ -173,20 +193,30 @@ function JourneyEditPage() {
   const handleOpenConfirm = () => {
     if (!canConfirm) return
     setStep('CONFIRM')
-    setPreview({ state: 'loading', data: null })
+    setPreview({ state: 'loading', data: null, message: null })
     window.scrollTo(0, 0)
 
-    // TODO: EDT-01 POST /api/v1/journeys/{journeyId}/edit/preview { operations, (조건 변경 전달 방식 확인 필요) }
+    const requestNo = previewRequestRef.current + 1
+    previewRequestRef.current = requestNo
+
+    // EDT-01 POST /api/v1/journeys/{journeyId}/edit/preview { operations }
+    // 실제 모드는 changes · draft로 서버 operations를 만들어요. 조건 변경(conditionChanges)은 보내지 않아요.
     previewJourneyEdit({
-      journeyId,
-      operations,
-      conditionChanges: toConditionPayload(conditionDraft, conditionChanges),
+      journeyId: journey.journeyId,
+      changes,
+      draft,
       originalJourney: journey,
       editedJourney,
       availableTimeEnd: conditionDraft.availableTimeEnd,
     })
-      .then((data) => setPreview({ state: 'ready', data }))
-      .catch(() => setPreview({ state: 'error', data: null }))
+      .then((data) => {
+        if (previewRequestRef.current === requestNo) setPreview({ state: 'ready', data, message: null })
+      })
+      .catch((error) => {
+        if (previewRequestRef.current !== requestNo) return
+        // 서버 업무 오류·조건만 변경 안내는 그 문구, 그 밖은 확인 화면 기본 문구
+        setPreview({ state: 'error', data: null, message: getErrorMessage(error, null) })
+      })
   }
 
   const handleBackToEdit = () => {
@@ -302,13 +332,15 @@ function JourneyEditPage() {
           </>
         )}
 
+        {/* 실제 모드: 서버는 세션의 원래 집 도착 희망 시각으로 판단해요 (바꾼 값은 아직 서버로 안 가요) */}
         {!isLoading && journey && editedRoute && step === 'CONFIRM' && (
           <EditPreview
-            originalRoute={originalRoute}
-            editedRoute={editedRoute}
+            originalRoute={confirmOriginalRoute}
+            editedRoute={confirmEditedRoute}
+            serverPreview={!EDIT_PREVIEW_IS_MOCK}
             changes={changes}
             conditionChanges={conditionChanges}
-            availableTimeEnd={conditionDraft.availableTimeEnd}
+            availableTimeEnd={EDIT_PREVIEW_IS_MOCK ? conditionDraft.availableTimeEnd : originalConditions.availableTimeEnd}
             marks={marks}
             preview={preview}
             applying={applying}

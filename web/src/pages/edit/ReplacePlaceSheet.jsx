@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import Button from '../../components/common/Button.jsx'
-import { getReplacementCandidates } from '../../api/journeyEditApi.js'
+import { REPLACEMENT_CANDIDATES_ARE_MOCK, getReplacementCandidates } from '../../api/journeyEditApi.js'
 import { CATEGORY_META } from '../journey/journeyOptions.js'
 
 /*
@@ -17,11 +17,23 @@ import { CATEGORY_META } from '../journey/journeyOptions.js'
 
   후보 목록 상태는 이 시트 안에서만 들고 있어요.
   화면이 key={item.itemId}로 그려서, 다른 카드를 열면 처음부터 다시 불러와요.
+
+  후보 모양: mock은 summary · durationMin이 있고, 실제 EDT-03 응답에는 없어요.
+  그래서 summary · 체류시간 · 카테고리 이름은 값이 있을 때만 보여줘요.
 */
+
+// '같은 카테고리 · 음식 · 체류 약 60분' 줄. 없는 값은 빼요.
+function candidateMeta(candidate, fallbackCategory) {
+  const categoryLabel = CATEGORY_META[candidate.category ?? fallbackCategory]?.label
+  const parts = ['같은 카테고리']
+  if (categoryLabel) parts.push(categoryLabel)
+  if (candidate.durationMin) parts.push(`체류 약 ${candidate.durationMin}분`)
+  return parts.join(' · ')
+}
 function ReplacePlaceSheet({ item, journeyId, region, onSelect, onClose }) {
   const [candidates, setCandidates] = useState({ state: 'loading', list: [] })
 
-  // TODO: EDT-03 GET /api/v1/journeys/{journeyId}/items/{itemId}/candidates
+  // EDT-03 GET /api/v1/journeys/{journeyId}/items/{itemId}/candidates (mock 모드는 임시 후보)
   useEffect(() => {
     let ignore = false
     getReplacementCandidates({
@@ -56,8 +68,6 @@ function ReplacePlaceSheet({ item, journeyId, region, onSelect, onClose }) {
     }
   }, [onClose])
 
-  const categoryLabel = CATEGORY_META[item.category]?.label
-
   return (
     <div className="b3-layer m2-sheet-layer">
       <div className="b3-scrim" onClick={onClose} aria-hidden="true" />
@@ -88,11 +98,8 @@ function ReplacePlaceSheet({ item, journeyId, region, onSelect, onClose }) {
                 <li key={candidate.placeRefId} className="m2-candidate">
                   <div className="m2-candidate-text">
                     <strong className="m2-candidate-name">{candidate.placeName}</strong>
-                    <span className="m2-candidate-summary">{candidate.summary}</span>
-                    <span className="m2-candidate-meta">
-                      같은 카테고리 · {categoryLabel}
-                      {candidate.durationMin ? ` · 체류 약 ${candidate.durationMin}분` : ''}
-                    </span>
+                    {candidate.summary && <span className="m2-candidate-summary">{candidate.summary}</span>}
+                    <span className="m2-candidate-meta">{candidateMeta(candidate, item.category)}</span>
                   </div>
                   <button
                     type="button"
@@ -108,7 +115,9 @@ function ReplacePlaceSheet({ item, journeyId, region, onSelect, onClose }) {
           )}
 
           <p className="m2-sheet-help">선택한 후보가 기존 장소의 자리를 대체해요.</p>
-          <p className="m2-sheet-help">화면 확인용 임시 후보예요. 실제 장소 정보가 아니에요.</p>
+          {REPLACEMENT_CANDIDATES_ARE_MOCK && (
+            <p className="m2-sheet-help">화면 확인용 임시 후보예요. 실제 장소 정보가 아니에요.</p>
+          )}
         </div>
 
         <div className="b3-footer">

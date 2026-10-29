@@ -10,8 +10,21 @@ import { EDIT_TYPE_LABELS, changeText, formatDelta } from './journeyEdit.js'
   - beforeReturn / afterReturn: 원래 · 수정본 예상 귀가 시각
   - deltaMin: 귀가 시각 차이(분)
   - title: 제목 (기본 '변경 요약')
+  - showReturn: 귀가 시각 줄 표시 여부 (실제 서버 미리보기 응답 전에는 숨겨요)
+  - note: 귀가 시각 아래 안내 (기본: 화면 임시 계산 안내)
 */
-function EditChangeSummary({ changes, conditionChanges = [], beforeReturn, afterReturn, deltaMin, title = '변경 요약' }) {
+const TEMP_CALC_NOTE = '임시 계산이에요. 바뀐 구간 이동시간은 추정값이에요.'
+
+function EditChangeSummary({
+  changes,
+  conditionChanges = [],
+  beforeReturn,
+  afterReturn,
+  deltaMin,
+  title = '변경 요약',
+  showReturn = true,
+  note = TEMP_CALC_NOTE,
+}) {
   const isEmpty = changes.length === 0 && conditionChanges.length === 0
 
   return (
@@ -39,13 +52,13 @@ function EditChangeSummary({ changes, conditionChanges = [], beforeReturn, after
             ))}
           </ul>
           {/* 귀가 시각은 장소 편집으로만 바뀌어요(조건 변경은 서버 재계산 전이라 시간에 반영 안 됨) */}
-          {changes.length > 0 && (
+          {showReturn && changes.length > 0 && (
             <>
               <p className="m2-summary-return">
                 예상 귀가 {formatTime(beforeReturn)} → <strong>{formatTime(afterReturn)}</strong>
                 <span className="m2-summary-delta"> ({formatDelta(deltaMin)})</span>
               </p>
-              <p className="m2-summary-note">임시 계산이에요. 바뀐 구간 이동시간은 추정값이에요.</p>
+              <p className="m2-summary-note">{note}</p>
             </>
           )}
         </>
