@@ -1,0 +1,90 @@
+{
+  "id": "PHO-01",
+  "description": "사진 업로드(R-1 '사진 추가', M-1 '오늘의 추억'). multipart/form-data 로 사진 1장을 받는다. 서버는 저장 전에 원본에서 EXIF 촬영시간·GPS 를 읽어 photo 에 기록하고, 저장하는 파일에서는 GPS EXIF 를 지우며 파일명을 UUID 로 바꾼다. 저장 직후 matchStatus 는 항상 UNMATCHED 이며 장소 매칭은 PHO-02(자동) 또는 PHO-03(수동)에서 한다. takenAtOverride 를 보내면 EXIF 촬영시간 대신 그 값을 쓴다(스크린샷처럼 EXIF 가 없는 사진용). 응답의 gpsAvailable 은 원본에 GPS 가 있었는지만 알려주며 좌표 값은 응답에 싣지 않는다. 허용 확장자·최대 용량은 서버 설정값(PhotoProperties)이며 아래 값은 제안이다. 남의 Journey 는 403, 없는 Journey 는 404 이다. 값은 예시이며 키 집합이 계약이다.",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/journeys/{journeyId}/photos",
+    "headers": {
+      "Authorization": "Bearer <accessToken (Journey 소유자)>",
+      "Content-Type": "multipart/form-data"
+    },
+    "multipart": {
+      "file": "(binary) IMG_2041.jpg",
+      "memo": "부모님이 좋아하심",
+      "takenAtOverride": "2026-10-17T10:15:00+09:00"
+    },
+    "validation": {
+      "journeyId": "필수. UUID 형식. 존재하고 본인 소유인 Journey",
+      "file": "필수. 확장자 jpg·jpeg·png·heic(제안), 최대 10MB(제안). 빈 파일 불가",
+      "memo": "선택. 최대 255자",
+      "takenAtOverride": "선택. ISO-8601 오프셋 포함(예: 2026-10-17T10:15:00+09:00). 있으면 EXIF 촬영시간보다 우선"
+    }
+  },
+  "responses": {
+    "201": {
+      "success": true,
+      "data": {
+        "photoId": 5001,
+        "journeyId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "journeyItemId": null,
+        "fileUrl": "/uploads/photos/3f2b8c1e-6d0a-4f7e-9a51-2c7d4e8b9f10.jpg",
+        "takenAt": "2026-10-17T10:15:00+09:00",
+        "gpsAvailable": true,
+        "matchStatus": "UNMATCHED",
+        "memo": "부모님이 좋아하심",
+        "createdAt": "2026-10-17T10:20:00+09:00"
+      },
+      "error": null
+    },
+    "400": {
+      "fileMissing": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "file: 필수 입력입니다."
+        }
+      },
+      "unsupportedExtension": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "file: jpg, jpeg, png, heic 파일만 올릴 수 있습니다."
+        }
+      },
+      "tooLarge": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "file: 10MB 이하 파일만 올릴 수 있습니다."
+        }
+      }
+    },
+    "401": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "UNAUTHORIZED",
+        "message": "인증이 필요합니다."
+      }
+    },
+    "403": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "접근 권한이 없습니다."
+      }
+    },
+    "404": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "JOURNEY_NOT_FOUND",
+        "message": "Journey 를 찾을 수 없습니다."
+      }
+    }
+  }
+}

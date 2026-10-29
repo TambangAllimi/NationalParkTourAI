@@ -1,0 +1,81 @@
+{
+  "id": "STY-04",
+  "description": "별점·재사용 의향 등록(R-2 평가 섹션 '확인'). rating(1~5)과 reuseIntent('다시 이용하고 싶나요?')를 함께 교체한다. 각각 null 이면 그 값을 지운다. 여행기가 없으면(AI 본문도 일기도 없음) 404 TRAVEL_STORY_NOT_FOUND 이고, 일기만 있어도 평가할 수 있다. 저장된 평가는 이후 추천 후보 점수(평점 가중치, F15→F02)에 반영되며 기준(제외 vs 하향, 기준 점수)은 AT-12 에서 정한다. 응답은 여행기 1건이다. 남의 Journey 는 403, 없는 Journey 는 404 JOURNEY_NOT_FOUND 이다. 값은 예시이며 키 집합이 계약이다.",
+  "request": {
+    "method": "PUT",
+    "path": "/api/v1/journeys/{journeyId}/story/rating",
+    "headers": {
+      "Authorization": "Bearer <accessToken (Journey 소유자)>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "rating": 5,
+      "reuseIntent": true
+    },
+    "validation": {
+      "journeyId": "필수. UUID 형식. 존재하고 본인 소유인 Journey. 여행기가 있어야 함",
+      "rating": "null 허용. 정수 1~5",
+      "reuseIntent": "null 허용. true/false"
+    }
+  },
+  "responses": {
+    "200": {
+      "success": true,
+      "data": {
+        "storyId": 3001,
+        "journeyId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "content": "아침 아홉 시, 부모님과 내장산 단풍길을 걸었다. ...",
+        "diaryContent": null,
+        "rating": 5,
+        "reuseIntent": true,
+        "createdAt": "2026-10-17T15:00:00+09:00",
+        "updatedAt": "2026-10-17T15:12:00+09:00"
+      },
+      "error": null
+    },
+    "400": {
+      "ratingOutOfRange": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "rating: 1에서 5 사이여야 합니다."
+        }
+      }
+    },
+    "401": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "UNAUTHORIZED",
+        "message": "인증이 필요합니다."
+      }
+    },
+    "403": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "접근 권한이 없습니다."
+      }
+    },
+    "404": {
+      "journeyNotFound": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "JOURNEY_NOT_FOUND",
+          "message": "Journey 를 찾을 수 없습니다."
+        }
+      },
+      "storyNotFound": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "TRAVEL_STORY_NOT_FOUND",
+          "message": "여행기를 찾을 수 없습니다."
+        }
+      }
+    }
+  }
+}
