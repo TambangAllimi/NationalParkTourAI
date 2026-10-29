@@ -6,7 +6,7 @@
   아직 정해지지 않은 값은 TODO로 표시했어요.
 */
 
-// 2. 날짜 · 9. 숙박: 당일 / 1박 2일 (durationType)
+// 2. 날짜 · 8. 숙박: 당일 / 1박 2일 (durationType)
 export const DURATION_OPTIONS = [
   { value: 'DAY_TRIP', label: '당일' },
   { value: 'ONE_NIGHT', label: '1박 2일' },
@@ -30,20 +30,10 @@ export const WALK_LEVEL_OPTIONS = [
   { value: 'CHALLENGING', label: '도전적으로' },
 ]
 
-// 7. 이동수단 (transport). 단체버스 하위 입력(D-3c)은 보류라 선택지만 있어요.
+// 7. 이동수단 (transport). 단체버스는 회의 결정으로 삭제된 기능이라 자차/대중교통만 있어요.
 export const TRANSPORT_OPTIONS = [
   { value: 'PRIVATE_CAR', label: '자차' },
   { value: 'PUBLIC_TRANSPORT', label: '대중교통' },
-  { value: 'GROUP_BUS', label: '단체버스' },
-]
-
-// 8. 예산 구간 (D-3a)
-// TODO: 설계서 budget은 정수(원) 하나라, 구간을 어떤 값으로 보낼지 미결정이에요.
-export const BUDGET_RANGE_OPTIONS = [
-  { value: 'UNDER_10', label: '10만원 이하' },
-  { value: '10_TO_20', label: '10~20만원' },
-  { value: '20_TO_30', label: '20~30만원' },
-  { value: 'OVER_30', label: '30만원 이상' },
 ]
 
 // 숙박이 필요하신가요? (D-3b, accommodationNeeded)

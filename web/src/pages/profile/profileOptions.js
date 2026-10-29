@@ -54,7 +54,7 @@ export const PREFERENCE_SECTIONS = [
     title: '이동 선호',
     icon: '🚗',
     multiple: false,
-    // 단체버스(GROUP_BUS)는 '이번 여행만' 조건(D-3c)이라 프로필 선택지에 넣지 않았어요 (Figma도 2개)
+    // 이동 선호는 자차 / 대중교통 두 가지예요 (단체버스는 삭제된 기능, Figma도 2개)
     options: [
       { value: 'PRIVATE_CAR', label: '자차 선호' },
       { value: 'PUBLIC_TRANSPORT', label: '대중교통 선호' },

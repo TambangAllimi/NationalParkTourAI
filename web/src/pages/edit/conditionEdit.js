@@ -7,7 +7,7 @@ import { QUICK_ANSWER_OPTIONS } from '../refine/refineOptions.js'
   - 음식 요청 (foodRequest)     ← D-4 빠른 답변 중 음식 칩(target: foodPref)
   - 집 도착 희망 시각 (availableTimeEnd) ← D-3 가용시간 '귀가'
 
-  예산 · 숙박 · 날짜 · 동반자 같은 나머지 조건은 여기서 고치지 않아요(D-3 전체 재입력 아님).
+  숙박 · 날짜 · 동반자 같은 나머지 조건은 여기서 고치지 않아요(D-3 전체 재입력 아님).
 
   장소 편집과 똑같이 원래 조건은 그대로 두고, 바꾼 값은 조건 draft에만 담아요.
   '처음으로 되돌리기'를 누르면 원래 조건으로 돌아가요.

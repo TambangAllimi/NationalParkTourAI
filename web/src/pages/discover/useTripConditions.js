@@ -12,8 +12,6 @@ import { SESSION_PREFILL } from '../../mocks/data/sessionPrefill.js'
   initial: D-1 / D-1a에서 넘어온 값 { themeId, parkId }
 */
 
-const EMPTY_BUDGET = { range: null, amount: '', skipped: false }
-
 function createInitialConditions({ themeId = null, parkId = null } = {}) {
   return {
     // D-1 / D-1a에서 넘어온 값 (화면에는 안 보이고 API로만 보내요)
@@ -33,10 +31,7 @@ function createInitialConditions({ themeId = null, parkId = null } = {}) {
     transport: null,
     ...SESSION_PREFILL,
 
-    // 8. 예산 (D-3a): 구간 칩 / 직접 입력 / 지금은 정하지 않음 중 하나
-    budget: EMPTY_BUDGET,
-
-    // 9. 숙박 (D-3b): 1박 2일일 때만 화면에 보여요
+    // 8. 숙박 (D-3b): 1박 2일일 때만 화면에 보여요
     accommodationNeeded: true,
     accommodationType: null,
   }
@@ -50,22 +45,6 @@ export function useTripConditions(initial) {
     setConditions((prev) => ({ ...prev, [name]: value }))
   }, [])
 
-  // 예산: 구간 칩을 고르면 직접 입력은 비워요.
-  const selectBudgetRange = (range) => {
-    setConditions((prev) => ({ ...prev, budget: { ...EMPTY_BUDGET, range } }))
-  }
-
-  // 예산: 직접 입력하면 구간 칩 선택은 풀어요. 숫자만 남겨요.
-  const changeBudgetAmount = (text) => {
-    const amount = text.replace(/[^0-9]/g, '')
-    setConditions((prev) => ({ ...prev, budget: { ...EMPTY_BUDGET, amount } }))
-  }
-
-  // 예산: '지금은 정하지 않을래요' → 예산 없음(NULL)
-  const skipBudget = () => {
-    setConditions((prev) => ({ ...prev, budget: { ...EMPTY_BUDGET, skipped: true } }))
-  }
-
   // 숙박 필요 여부: '필요 없어요'를 고르면 숙박 유형은 지워요.
   const setAccommodationNeeded = (needed) => {
     setConditions((prev) => ({
@@ -78,18 +57,15 @@ export function useTripConditions(initial) {
   return {
     conditions,
     setField,
-    selectBudgetRange,
-    changeBudgetAmount,
-    skipBudget,
     setAccommodationNeeded,
   }
 }
 
 /*
   화면 값 → SES-01 서버 body 변환은 api/sessionAdapters.js toSessionRequest()로 옮겼어요.
-  예산(budget)·숙박(accommodationNeeded/Type)·단체버스 하위 입력은 화면 state에만 있고,
-  지금 서버 DTO에 없어서 보내지 않아요.
-  TODO(백엔드 DTO 추가 후): 예산 구간 칩(budget.range)을 정수 하나로 어떻게 보낼지, 숙박 값 전송 다시 정하기.
+  숙박(accommodationNeeded/Type)은 화면 state에만 있고, 지금 서버 DTO에 없어서 보내지 않아요.
+  TODO(백엔드 DTO 추가 후): 숙박 값 전송 다시 정하기.
+  (예산 입력과 단체버스는 회의 결정으로 D-3에서 삭제된 기능이에요)
 */
 
 /*

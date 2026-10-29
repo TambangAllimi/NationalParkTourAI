@@ -14,7 +14,7 @@
   취향 한 벌 모양 (UserProfileRequestDto 기준. 화면에서는 여러 개 고르는 값만 배열로 들고 있어요)
   { staminaLevel, travelStyle: [], foodPref, mobilityPref, interests: [] }
   - 저장할 때 travelStyle·interests는 설계서대로 콤마 구분 글자로 바꿔 보내요(api/userProfileApi.js).
-  - 동반자·피로도·단체버스 탑승지·날짜·이번 여행 요청 같은 '이번 여행만' 조건은 여기 넣지 않아요.
+  - 동반자·피로도·날짜·이번 여행 요청 같은 '이번 여행만' 조건은 여기 넣지 않아요.
 */
 
 // 처음 저장돼 있는 취향 예시 (Figma R-4 4015:822에 선택된 값 그대로)

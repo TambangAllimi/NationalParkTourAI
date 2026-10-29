@@ -15,7 +15,8 @@ import { getStoryPhotos, splitParagraphs } from '../pages/story/storyHelpers.js'
       처음 방문이면 모든 값이 null (예외 아님) → 화면은 '아직 없음'
   - USR-03 PUT /api/v1/users/{userId}/profile
       body UserProfileRequestDto { staminaLevel, travelStyle, foodPref, mobilityPref, interests }
-      staminaLevel: LIGHT/NORMAL/ACTIVE/null, mobilityPref: PRIVATE_CAR/PUBLIC_TRANSPORT/GROUP_BUS/null
+      staminaLevel: LIGHT/NORMAL/ACTIVE/null, mobilityPref: PRIVATE_CAR/PUBLIC_TRANSPORT/null
+      (설계서 v1.2 mobilityPref에는 GROUP_BUS도 적혀 있지만, 단체버스는 삭제된 기능이라 쓰지 않아요)
       travelStyle·interests: 콤마 구분 글자
   → body는 설계서 5개 필드 그대로만 보내요(반달이 대표 스타일·추천은 보내지 않아요).
 

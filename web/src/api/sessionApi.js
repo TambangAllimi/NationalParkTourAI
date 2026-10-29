@@ -1,6 +1,5 @@
 import { USE_MOCK_API, apiRequest, mockDelay } from './apiClient.js'
 import { ensureGuestSession } from './authApi.js'
-import { assertSessionRequestSupported } from './sessionAdapters.js'
 
 /*
   세션(여행 조건) API
@@ -22,7 +21,6 @@ export async function createSession(body) {
     return { ...body, sessionId: `mock-session-${mockSessionCount}` }
   }
 
-  assertSessionRequestSupported(body)
   await ensureGuestSession()
   return apiRequest('/api/v1/sessions', { method: 'POST', body })
 }

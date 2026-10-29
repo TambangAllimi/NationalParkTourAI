@@ -35,7 +35,7 @@ function ConditionEditPanel({ open, onToggle, original, draft, changedKeys, erro
 
       <div className="m2-condition-body">
         <p className="m2-condition-edit-text">
-          보행 선호 · 음식 요청 · 집 도착 희망 시각만 여기서 바꿀 수 있어요. 동반자 · 날짜 · 숙박 · 예산을 바꾸려면 조건 입력(D-3)부터 다시 해야 해요.
+          보행 선호 · 음식 요청 · 집 도착 희망 시각만 여기서 바꿀 수 있어요. 동반자 · 날짜 · 숙박을 바꾸려면 조건 입력(D-3)부터 다시 해야 해요.
         </p>
 
         {/* 보행 선호 */}

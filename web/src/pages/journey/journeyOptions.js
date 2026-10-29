@@ -30,7 +30,6 @@ export function getSourceMeta(source) {
 export const TRANSPORT_META = {
   PRIVATE_CAR: { label: '자차', icon: '🚗' },
   PUBLIC_TRANSPORT: { label: '대중교통', icon: '🚌' },
-  GROUP_BUS: { label: '단체버스', icon: '🚌' },
 }
 
 // 권역 → '내장산국립공원 · 정읍' 표시용

@@ -4,7 +4,7 @@
   빠른 사유 칩: label(화면 문구)과 code(API에 보낼 값)를 나눠 뒀어요.
   code는 API 설계서 04_코드값 ReplanReason을 따랐어요.
     REDUCE_WALK / ADD_REST / PREFER_TRANSIT  ← 일반 사용자 칩 (이번 범위)
-    KEEP_GROUP_BUS / SWITCH_INDIVIDUAL       ← 단체버스 Journey 전용 (보류, 넣지 않음)
+    KEEP_GROUP_BUS / SWITCH_INDIVIDUAL       ← 단체버스 Journey 전용 (단체버스는 삭제된 기능이라 넣지 않음)
     DELAY / WEATHER                          ← 시스템 판단용 (칩 아님)
     UNAVAILABLE                              ← 후순위 (대상 장소 지정 UI 필요, AT-15)
   TODO(백엔드 확인): 코드값이 바뀌면 code만 고치면 돼요. 화면 문구는 그대로예요.

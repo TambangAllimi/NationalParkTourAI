@@ -1,11 +1,9 @@
-import { ApiError } from './apiClient.js'
-
 /*
   화면 값 ↔ 실제 서버 DTO 변환 (D-3 · D-4)
 
   화면 state(useTripConditions의 conditions, useRefineInput 값)는 그대로 두고,
   서버로 보낼 때만 이 파일에서 서버 DTO 모양으로 바꿔요.
-  서버 DTO에 없는 화면 전용 값(예산·숙박·단체버스 하위 입력)은 여기서 빼요.
+  서버 DTO에 없는 화면 전용 값(숙박)은 여기서 빼요.
 */
 
 /*
@@ -48,9 +46,9 @@ export function toApiRegion(region) {
 /*
   D-3 conditions → SES-01 POST /api/v1/sessions body
   - userId는 보내지 않아요(서버가 토큰으로 알아요).
-  - budget · accommodationNeeded · accommodationType · groupMeta는 지금 서버 DTO에 없어서 보내지 않아요.
+  - accommodationNeeded · accommodationType은 지금 서버 DTO에 없어서 보내지 않아요.
     (화면 state에는 그대로 남아 있어요)
-  - transport는 화면 값 그대로예요. GROUP_BUS는 아래 assertSessionRequestSupported()가 막아요.
+  - transport는 화면 값 그대로예요 (PRIVATE_CAR / PUBLIC_TRANSPORT).
 */
 export function toSessionRequest(conditions) {
   return {
@@ -68,20 +66,6 @@ export function toSessionRequest(conditions) {
     availableTimeEnd: conditions.availableTimeEnd || null,
     transport: conditions.transport ?? null,
     maxWalkLevel: mapWalkLevelToApi(conditions.walkLevel),
-  }
-}
-
-// 실제 서버 TransportType에 아직 없는 값
-const UNSUPPORTED_TRANSPORTS = { GROUP_BUS: '단체버스는 백엔드 연동 전입니다.' }
-
-/*
-  실제 서버로 보내기 전에 확인 (mock 모드에서는 부르지 않아요 → 기존 mock 흐름 그대로)
-  GROUP_BUS를 다른 값으로 바꿔 몰래 보내지 않고, 화면에 보여줄 오류를 던져요.
-*/
-export function assertSessionRequestSupported(body) {
-  const message = UNSUPPORTED_TRANSPORTS[body.transport]
-  if (message) {
-    throw new ApiError(message, { code: 'UNSUPPORTED_TRANSPORT', userFacing: true })
   }
 }
 

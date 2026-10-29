@@ -15,7 +15,6 @@ import PurposeField from './discover/sections/PurposeField.jsx'
 import { DateField, AvailableTimeField } from './discover/sections/ScheduleFields.jsx'
 import { CompanionField, WalkLevelField } from './discover/sections/CompanionWalkFields.jsx'
 import { DepartureField, TransportField } from './discover/sections/DepartureTransportFields.jsx'
-import BudgetSection from './discover/sections/BudgetSection.jsx'
 import LodgingSection from './discover/sections/LodgingSection.jsx'
 
 import './DiscoverPage.css'
@@ -43,9 +42,6 @@ function DiscoverPage() {
   const {
     conditions,
     setField,
-    selectBudgetRange,
-    changeBudgetAmount,
-    skipBudget,
     setAccommodationNeeded,
   } = useTripConditions({ themeId, parkId })
 
@@ -97,7 +93,7 @@ function DiscoverPage() {
       const session = await createSession(toSessionRequest(conditions))
       navigate('/discover/refine', { state: { conditions, sessionId: session.sessionId } })
     } catch (error) {
-      // 단체버스처럼 화면에서 막은 경우·서버 업무 오류는 그 문구, 연결 실패는 연결 문구, 그 밖은 공통 문구
+      // 서버 업무 오류는 그 문구, 연결 실패는 연결 문구, 그 밖은 공통 문구
       setSubmitError(getErrorMessage(error, '여행 조건을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.'))
       setIsSubmitting(false)
     }
@@ -163,16 +159,8 @@ function DiscoverPage() {
           />
         </div>
 
-        <BudgetSection
-          label="8. 예산 입력"
-          budget={conditions.budget}
-          onRangeSelect={selectBudgetRange}
-          onAmountChange={changeBudgetAmount}
-          onSkip={skipBudget}
-        />
-
         <LodgingSection
-          label="9. 숙박"
+          label="8. 숙박"
           durationType={conditions.durationType}
           onDurationChange={(value) => setField('durationType', value)}
           accommodationNeeded={conditions.accommodationNeeded}

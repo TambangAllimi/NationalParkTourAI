@@ -26,7 +26,7 @@ export const USER_ID_KEY = 'npjourney.userId'
 
 // 서버 오류 · 네트워크 오류 · 화면 검증 오류를 모두 이 모양으로 던져요
 // userFacing: true면 message를 사용자에게 그대로 보여줘도 되는 문구예요
-//   (서버가 ApiResultDto error.message로 보낸 업무 오류, 화면에서 막은 검증 오류)
+//   (서버가 ApiResultDto error.message로 보낸 업무 오류)
 export class ApiError extends Error {
   constructor(message, { code = 'UNKNOWN_ERROR', status = null, details = null, userFacing = false } = {}) {
     super(message)

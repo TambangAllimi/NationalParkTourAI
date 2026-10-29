@@ -21,7 +21,7 @@ import './ReplanRequestSheet.css'
   - onClose(): 닫기 · 취소 · 배경 누르기 · Esc (입력도 비워요)
 
   M-1 진행 상태(completedKeys)는 읽기만 하고 바꾸지 않아요.
-  단체버스용 M-3(빠른 사유 '단체버스 유지' 등)는 보류라 만들지 않았어요.
+  단체버스용 M-3(빠른 사유 '단체버스 유지' 등)는 단체버스가 삭제된 기능이라 만들지 않아요.
 */
 function ReplanRequestSheet({ summary, draft, status, error, onSubmit, onClose }) {
   const viewport = useKeyboardViewport()
