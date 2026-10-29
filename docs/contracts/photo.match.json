@@ -1,0 +1,80 @@
+{
+  "id": "PHO-03",
+  "description": "사진 수동 매칭(R-1 사진의 연필 아이콘). 자동 매칭이 실패했거나 다른 장소로 다시 태깅할 때 사진을 일정 항목 하나에 연결하고 matchStatus 를 MANUAL 로 바꾼다. MANUAL 은 이후 PHO-02 자동 매칭이 덮어쓰지 않는다. journeyItemId 는 사진과 같은 Journey 의 항목이어야 하며, 없거나 다른 Journey 의 항목이면 404 JOURNEY_ITEM_NOT_FOUND 이다. 선택 방식(리스트형·드래그형)은 화면에서 정하며 이 API 는 방식과 무관하다. 응답은 PHO-01 과 같은 사진 1건이다. 남의 사진은 403, 없는 사진은 404 PHOTO_NOT_FOUND 이다. 값은 예시이며 키 집합이 계약이다.",
+  "request": {
+    "method": "PUT",
+    "path": "/api/v1/photos/{photoId}/match",
+    "headers": {
+      "Authorization": "Bearer <accessToken (사진이 속한 Journey 소유자)>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "journeyItemId": 102
+    },
+    "validation": {
+      "photoId": "필수. 정수. 존재하고 본인 Journey 의 사진",
+      "journeyItemId": "필수. 사진과 같은 Journey 의 일정 항목"
+    }
+  },
+  "responses": {
+    "200": {
+      "success": true,
+      "data": {
+        "photoId": 5003,
+        "journeyId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "journeyItemId": 102,
+        "fileUrl": "/uploads/photos/c4d5e6f7-0819-4a2b-9c3d-4e5f60718293.png",
+        "takenAt": null,
+        "gpsAvailable": false,
+        "matchStatus": "MANUAL",
+        "memo": null,
+        "createdAt": "2026-10-17T14:02:00+09:00"
+      },
+      "error": null
+    },
+    "400": {
+      "journeyItemIdNull": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "journeyItemId: 필수 입력입니다."
+        }
+      }
+    },
+    "401": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "UNAUTHORIZED",
+        "message": "인증이 필요합니다."
+      }
+    },
+    "403": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "접근 권한이 없습니다."
+      }
+    },
+    "404": {
+      "photoNotFound": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "PHOTO_NOT_FOUND",
+          "message": "사진을 찾을 수 없습니다."
+        }
+      },
+      "itemNotFound": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "JOURNEY_ITEM_NOT_FOUND",
+          "message": "일정 항목을 찾을 수 없습니다."
+        }
+      }
+    }
+  }
+}
