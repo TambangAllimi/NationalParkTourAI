@@ -162,6 +162,13 @@
   object-fit: contain;
 }
 
+/* kkomi.png는 캐릭터 둘레 여백이 넓어서, 잘리지 않는 선에서 조금 키워 보여줘요 */
+.m5-kkomi-figure img[src$="kkomi.png"] {
+  object-fit: cover;
+  transform: scale(1.4);
+  pointer-events: none;
+}
+
 /* 이미지가 없을 때 자리 표시 (TODO: 실제 꼬미 이미지로 교체) */
 .m5-kkomi-placeholder {
   display: flex;

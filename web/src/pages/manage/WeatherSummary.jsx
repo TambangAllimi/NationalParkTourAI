@@ -9,12 +9,25 @@
 
   실패하면 예전 날씨 값을 최신처럼 보여주지 않아요. 오류 문구와 확인 시도 시각만 보여줘요.
 */
-// TODO: 반달이 날씨 이미지(맑음·흐림·비·눈)가 생기면 icon 대신 이미지로 바꿔요.
+import { useState } from 'react'
+
+// 날씨별 반달이 이미지는 이 맵 한 곳에서 관리해요. (public/images/characters/bandali/)
+// condition 값은 mock·화면에서 쓰는 SUNNY / CLOUDY / RAIN / SNOW 4개예요.
+// 모르는 값이거나 이미지를 못 불러오면 icon(이모지)을 그대로 보여줘요.
 const WEATHER_META = {
-  SUNNY: { label: '맑음', icon: '☀️' },
-  CLOUDY: { label: '흐림', icon: '☁️' },
-  RAIN: { label: '비', icon: '🌧️' },
-  SNOW: { label: '눈', icon: '❄️' },
+  SUNNY: { label: '맑음', icon: '☀️', image: '/images/characters/bandali/sunny.png' },
+  CLOUDY: { label: '흐림', icon: '☁️', image: '/images/characters/bandali/cloudy.png' },
+  RAIN: { label: '비', icon: '🌧️', image: '/images/characters/bandali/rain.png' },
+  SNOW: { label: '눈', icon: '❄️', image: '/images/characters/bandali/snow.png' },
+}
+
+// 반달이 이미지 → 실패하면 이모지 아이콘
+function WeatherIcon({ image, icon }) {
+  const [failed, setFailed] = useState(false)
+  if (image && !failed) {
+    return <img className="m1-weather-image" src={image} alt="" onError={() => setFailed(true)} />
+  }
+  return icon
 }
 
 // '2026-10-24T10:45:00+09:00' → '오전 10:45' (서버가 준 현지 시각 그대로)
@@ -64,12 +77,12 @@ function WeatherSummary({ state, weather, attemptedAt, onRetry }) {
     )
   }
 
-  const meta = WEATHER_META[weather.condition] ?? { label: weather.condition, icon: '🌤️' }
+  const meta = WEATHER_META[weather.condition] ?? { label: weather.condition, icon: '🌤️', image: null }
 
   return (
     <section className="m1-weather" aria-label="오늘 날씨">
       <span className="m1-weather-icon" aria-hidden="true">
-        {meta.icon}
+        <WeatherIcon key={meta.image} image={meta.image} icon={meta.icon} />
       </span>
       <div className="m1-weather-text">
         <p className="m1-weather-row">

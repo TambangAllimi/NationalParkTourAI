@@ -50,7 +50,7 @@
   background: var(--d4-hero-fallback);
 }
 
-/* 배경 사진이 생기면 그라데이션 위에 깔려요 */
+/* 테마 사진이 있으면 그라데이션 위에 깔려요 (D-1a처럼 가운데 기준으로 잘라요) */
 .d4-hero-background {
   position: absolute;
   inset: 0;
@@ -58,6 +58,20 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 60%;
+}
+
+/* 사진 위 초록빛 반투명 막: 위쪽(칩)은 조금 더 진하게 */
+.d4-hero-overlay {
+  position: absolute;
+  inset: 0;
+
+  background: linear-gradient(
+    180deg,
+    rgba(28, 52, 30, 0.45) 0%,
+    rgba(28, 52, 30, 0.2) 55%,
+    rgba(28, 52, 30, 0.35) 100%
+  );
 }
 
 .d4-summary {
@@ -94,20 +108,19 @@
   display: flex;
   align-items: flex-end;
 
-  height: 148px;
+  height: 164px;
 }
 
 .d4-bubble {
-  flex: 1;
+  flex: 0 1 262px;
   min-width: 0;
-  max-width: 246px;
 
   display: flex;
   flex-direction: column;
   gap: 4px;
 
-  margin: 0 12px 20px var(--header-padding-x);
-  padding: 12px 14px;
+  margin: 0 0 22px var(--header-padding-x);
+  padding: 14px 16px 16px;
 
   background-color: var(--color-surface);
   border: 1px solid var(--d4-bubble-line);
@@ -133,17 +146,20 @@
   line-height: 1.4;
 }
 
-/* 반달이 자리: 이미지가 없으면 옅은 동그라미만 보여요 */
+/*
+  반달이: 반투명 원(::before)은 뒤에 깔고, conversation.png는 그 위에 크게 겹쳐요.
+  - 이미지는 width만 주고 height: auto → 원본 비율 그대로예요.
+  - PNG 아래쪽(다리)이 잘린 그림이라 hero 바닥에 붙여서 Figma처럼 서 있는 느낌을 내요.
+    (넘치는 부분은 .d4-hero의 overflow: hidden이 정리해요)
+  - 이미지를 못 불러오면 원만 남아요.
+  - 칸은 말풍선 오른쪽 남은 폭을 다 차지하고, 반달이·원은 그 가운데에 놓여요.
+    (화면이 넓어도 오른쪽이 비지 않아요)
+*/
 .d4-bandali {
   position: relative;
-  flex-shrink: 0;
-  align-self: flex-end;
-
-  width: 120px;
-  height: 133px;
-  margin-right: 8px;
-
-  overflow: hidden;
+  flex: 1 1 0;
+  min-width: 144px;
+  align-self: stretch;
 }
 
 .d4-bandali::before {
@@ -151,24 +167,29 @@
 
   position: absolute;
   left: 50%;
-  bottom: -28px;
+  bottom: 8px;
 
-  width: 104px;
-  height: 104px;
+  width: 132px;
+  height: 132px;
   transform: translateX(-50%);
 
-  background-color: rgba(255, 255, 255, 0.45);
+  background-color: rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.7);
   border-radius: 50%;
 }
 
 .d4-bandali img {
   position: absolute;
-  inset: 0;
+  left: 50%;
+  bottom: 0;
 
-  width: 100%;
-  height: 100%;
+  width: 196px;
+  height: auto;
   object-fit: contain;
-  object-position: bottom center;
+  /* PNG 안에서 반달이가 오른쪽으로 치우쳐 있어서(손 흔드는 팔) 몸이 원 가운데 오도록 조금 더 왼쪽으로 */
+  transform: translateX(-56%);
+
+  pointer-events: none;
 }
 
 

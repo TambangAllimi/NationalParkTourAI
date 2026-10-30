@@ -17,8 +17,8 @@ import './ThemeDetailPage.css'
   화면은 영역별 작은 컴포넌트(ThemeHero, MiniItinerary ...)로 나눠서 디자인이 바뀌면 그 부분만 고치면 돼요.
 */
 
-// 반달이 아바타 이미지 자리 (D-1과 같은 파일). 파일이 없으면 이미지만 숨겨요.
-const BANDALI_IMAGE = '/images/d1/bandali.png'
+// 반달이 아바타 이미지 자리 (D-1과 같은 공통 아이콘). 파일이 없으면 이미지만 숨겨요.
+const BANDALI_IMAGE = '/images/characters/bandali/icon.png'
 
 function hideOnError(event) {
   event.currentTarget.style.display = 'none'

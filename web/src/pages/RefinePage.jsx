@@ -10,6 +10,7 @@ import { refineSession } from '../api/sessionApi.js'
 import { hasExtraRequest, toExtractRequest } from '../api/sessionAdapters.js'
 import { createJourney } from '../api/journeyApi.js'
 import { TRANSPORT_OPTIONS } from './discover/discoverOptions.js'
+import { THEME_IMAGES } from '../data/themeImages.js'
 import { useRefineInput } from './refine/useRefineInput.js'
 import {
   QUICK_ANSWER_OPTIONS,
@@ -33,13 +34,14 @@ import './RefinePage.css'
     추가 요청 없음: JRN-01만
     → B-1로 JRN-01 응답의 journeyId를 넘겨요.
 
-  이미지(나중에 public/images/d4/ 에 넣으면 바로 보여요)
-  - 자연 배경: /images/d4/header-nature.jpg  → 없으면 초록 그라데이션
-  - 반달이:    /images/d4/bandali-conversation.png → 없으면 빈 동그라미 자리
+  이미지
+  - 상단 배경: D-1/D-1a에서 고른 테마(conditions.themeId)의 이미지
+               (경로는 data/themeImages.js) → 이미지가 있는 테마만 사진 + 반투명 overlay, 없으면 초록 그라데이션
+  - 반달이:    /images/characters/bandali/conversation.png → 없으면 빈 동그라미 자리
+               (캐릭터 이미지는 public/images/characters/bandali/ 에 모아요)
 */
 const IMAGES = {
-  background: '/images/d4/header-nature.jpg',
-  bandali: '/images/d4/bandali-conversation.png',
+  bandali: '/images/characters/bandali/conversation.png',
 }
 
 function hideOnError(event) {
@@ -110,18 +112,25 @@ function RefinePage() {
   }
 
   const summaryLabels = getSummaryLabels(conditions)
+  const heroImage = THEME_IMAGES[conditions.themeId] ?? null
 
   return (
     <div className="d4-page">
       <Header title="추가 요청" onBack={() => navigate(-1)} />
 
       <section className="d4-hero">
-        <img
-          className="d4-hero-background"
-          src={IMAGES.background}
-          alt=""
-          onError={hideOnError}
-        />
+        {heroImage && (
+          <>
+            <img
+              className="d4-hero-background"
+              src={heroImage}
+              alt=""
+              onError={hideOnError}
+            />
+            {/* 칩·말풍선이 사진 위에서도 잘 읽히도록 초록빛 반투명 막을 깔아요 */}
+            <div className="d4-hero-overlay" aria-hidden="true" />
+          </>
+        )}
 
         {summaryLabels.length > 0 && (
           <ul className="d4-summary" aria-label="지금까지 입력한 조건">

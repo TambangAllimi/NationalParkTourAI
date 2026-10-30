@@ -1,10 +1,10 @@
 /*
   R-2 꼬미 이미지·문구 자리
-  꼬미 이미지는 R-1과 같은 값을 써요 → 바꿀 곳은 pages/record/recordCharacters.js 의 KKOMI_IMAGE 한 곳이에요.
+  꼬미 이미지는 R-1과 같은 값을 써요 → 바꿀 곳은 pages/record/recordCharacters.js 의 KKOMI_ICON_IMAGE 한 곳이에요.
   TODO(디자인 자산): 꼬미 전용 글꼴(KNPS Kkomi)이 생기면 JourneyStoryPage.css의 --r2-kkomi-font만 바꿔요.
                     (말풍선에만 적용, 여행기 본문은 일반 글꼴)
 */
-export { KKOMI_IMAGE } from '../record/recordCharacters.js'
+export { KKOMI_ICON_IMAGE } from '../record/recordCharacters.js'
 
 export const STORY_COPY = {
   kkomiReady: '여행기 초안을 정리했어요. 함께 확인해봐요.',

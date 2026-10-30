@@ -15,7 +15,9 @@
   나머지 4개는 D-1의 임시 문구만 옮겼고, 미니 일정·소요시간·난이도는 비워 뒀어요(화면에서 숨겨짐).
 */
 
-const IMAGE_FALLBACK = '/images/d1/landscape.jpg'
+import { THEME_IMAGES } from '../../data/themeImages.js'
+
+// 대표 사진 경로는 data/themeImages.js에서 한 곳으로 관리해요. null이면 D-1a에서 초록 배경만 보여요.
 
 export const THEME_DETAILS = {
   healing: {
@@ -25,7 +27,7 @@ export const THEME_DETAILS = {
     region: 'NAEJANGSAN',
     introStory:
       '많이 걷지 않아도 괜찮은 완경사 길을 천천히 걸으며 풍경을 만나요. 조용한 찻집에서 여유롭게 하루를 마무리해요.',
-    imageUrl: IMAGE_FALLBACK,
+    imageUrl: THEME_IMAGES.healing,
     tags: ['조각공원 길', '단풍 탐방로', '휴식 공간'],
     previewItems: [
       { name: '내장산국립공원 탐방', stayMinutes: 40, category: '탐방·자연' },
@@ -40,7 +42,7 @@ export const THEME_DETAILS = {
     themeName: '가벼운 트레킹',
     region: null,
     introStory: '(임시 문구) 무리 없는 코스로 숲길을 걷는 여행',
-    imageUrl: IMAGE_FALLBACK,
+    imageUrl: THEME_IMAGES.trekking,
     tags: ['탐방로 입구', '전망대'],
     previewItems: [],
     estimatedDurationLabel: null,
@@ -51,7 +53,7 @@ export const THEME_DETAILS = {
     themeName: '사진 명소 산책',
     region: null,
     introStory: '(임시 문구) 계절 풍경을 사진으로 남기는 여행',
-    imageUrl: IMAGE_FALLBACK,
+    imageUrl: THEME_IMAGES.photo,
     tags: ['포토 스팟', '계곡'],
     previewItems: [],
     estimatedDurationLabel: null,
@@ -62,7 +64,7 @@ export const THEME_DETAILS = {
     themeName: '가족과 함께',
     region: null,
     introStory: '(임시 문구) 아이와 어르신도 편하게 즐기는 여행',
-    imageUrl: IMAGE_FALLBACK,
+    imageUrl: THEME_IMAGES.family,
     tags: ['평탄한 길', '쉼터'],
     previewItems: [],
     estimatedDurationLabel: null,
@@ -73,7 +75,7 @@ export const THEME_DETAILS = {
     themeName: '역사·문화 탐방',
     region: null,
     introStory: '(임시 문구) 사찰과 문화유산을 둘러보는 여행',
-    imageUrl: IMAGE_FALLBACK,
+    imageUrl: THEME_IMAGES.culture,
     tags: ['사찰', '문화유산'],
     previewItems: [],
     estimatedDurationLabel: null,

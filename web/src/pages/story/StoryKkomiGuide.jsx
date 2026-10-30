@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { KKOMI_IMAGE } from './storyCopy.js'
+import { KKOMI_ICON_IMAGE } from './storyCopy.js'
 
 /*
   R-2 꼬미 안내 (Figma R-2 34:687: 왼쪽 작은 꼬미 + 오른쪽 말풍선)
@@ -11,8 +11,8 @@ function StoryKkomiGuide({ message }) {
   return (
     <section className="r2-kkomi" aria-label="꼬미 안내">
       <span className="r2-kkomi-avatar" aria-hidden="true">
-        {KKOMI_IMAGE && !failed ? (
-          <img src={KKOMI_IMAGE} alt="" onError={() => setFailed(true)} />
+        {KKOMI_ICON_IMAGE && !failed ? (
+          <img src={KKOMI_ICON_IMAGE} alt="" onError={() => setFailed(true)} />
         ) : (
           <span className="r2-kkomi-placeholder">꼬미</span>
         )}

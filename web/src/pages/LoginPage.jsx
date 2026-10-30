@@ -20,8 +20,8 @@ const TEST_LOGIN_ID = 'test'
 // 비밀번호는 Chrome 유출 비밀번호 경고가 뜨지 않도록 흔하지 않은 값을 써요.
 const TEST_PASSWORD = 'NpJourneyDev_2026!Local'
 
-// 반달이 이미지 자리. 파일이 아직 없으면 연한 초록 원만 보여요. (public/images/login/bandali.png)
-const BANDALI_IMAGE = '/images/login/bandali.png'
+// 공통 반달이 아이콘 (D-1·D-1a·B-1과 같은 파일, public/images/characters/bandali/). 파일이 없으면 연한 초록 원만 보여요.
+const BANDALI_IMAGE = '/images/characters/bandali/icon.png'
 
 function LoginPage() {
   const navigate = useNavigate()

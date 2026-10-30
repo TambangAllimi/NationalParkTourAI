@@ -1,6 +1,6 @@
 // 반달이 결과 안내. 이미지 파일이 없으면 이미지만 숨기고 동그라미 자리만 남아요.
-// 이미지 자리: D-1 / D-1a와 같은 /images/d1/bandali.png
-const BANDALI_IMAGE = '/images/d1/bandali.png'
+// 이미지 자리: D-1 / D-1a와 같은 공통 반달이 아이콘 (public/images/characters/bandali/)
+const BANDALI_IMAGE = '/images/characters/bandali/icon.png'
 
 function hideOnError(event) {
   event.currentTarget.style.display = 'none'

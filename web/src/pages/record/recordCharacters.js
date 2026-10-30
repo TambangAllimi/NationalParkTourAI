@@ -1,12 +1,18 @@
 /*
-  R-1 반달이·꼬미 이미지 자리
-  지금은 공식 캐릭터 이미지가 없어서 null → 화면에는 같은 크기의 placeholder가 보여요.
-  TODO(디자인 자산): 이미지 파일이 생기면 경로만 넣어요.
-    예) web/public/images/r1/bandali.png → '/images/r1/bandali.png'
-  이미지를 못 불러오면 자동으로 placeholder로 돌아가요.
+  반달이·꼬미 캐릭터 이미지 경로 (R-1에서 시작해서 R-2 · R-3 · R-4 · M-5가 같이 써요)
+  캐릭터 이미지는 public/images/characters/{bandali,kkomi}/ 에 모아요.
+
+    BANDALI_IMAGE        반달이 작은 대화 아이콘: R-1 안내
+    KKOMI_ICON_IMAGE     꼬미 작은 대화 아이콘: R-1 안내 · R-2 안내
+    KKOMI_REASON_IMAGE   꼬미 전신: M-5 추천 이유 카드 전용
+    KKOMI_MAP_IMAGE      지도 든 꼬미: R-3 빈 목록 · R-4 저장한 여행기 없음
+
+  이미지를 못 불러오면 각 화면에서 자동으로 placeholder로 돌아가요.
 */
-export const BANDALI_IMAGE = null
-export const KKOMI_IMAGE = null
+export const BANDALI_IMAGE = '/images/characters/bandali/icon.png'
+export const KKOMI_ICON_IMAGE = '/images/characters/kkomi/kkomi_icon.png'
+export const KKOMI_REASON_IMAGE = '/images/characters/kkomi/kkomi.png'
+export const KKOMI_MAP_IMAGE = '/images/characters/kkomi/kkomi_map.png'
 
 // 여행 종료 후 첫 진입 인사 (Figma R-1 34:610)
 export const RECORD_INTRO = {

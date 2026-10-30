@@ -6,6 +6,7 @@ import Badge from '../components/common/Badge.jsx'
 import Button from '../components/common/Button.jsx'
 import TabBar from '../components/common/TabBar.jsx'
 import { THEME_NOT_READY_MESSAGE, canStartWithTheme, getThemeDetail } from '../api/themeApi.js'
+import { THEME_IMAGES } from '../data/themeImages.js'
 
 import './HomePage.css'
 
@@ -24,30 +25,35 @@ const THEME_CARDS = [
     title: '느긋한 힐링',
     description: '서두르지 않고, 가을 숲의 결을 따라 머무는 여행',
     places: ['조각공원 길', '단풍 탐방로', '휴식 공간'],
+    imageUrl: THEME_IMAGES.healing,
   },
   {
     id: 'trekking',
     title: '가벼운 트레킹',
     description: '(임시 문구) 무리 없는 코스로 숲길을 걷는 여행',
     places: ['탐방로 입구', '전망대'],
+    imageUrl: THEME_IMAGES.trekking,
   },
   {
     id: 'photo',
     title: '사진 명소 산책',
     description: '(임시 문구) 계절 풍경을 사진으로 남기는 여행',
     places: ['포토 스팟', '계곡'],
+    imageUrl: THEME_IMAGES.photo,
   },
   {
     id: 'family',
     title: '가족과 함께',
     description: '(임시 문구) 아이와 어르신도 편하게 즐기는 여행',
     places: ['평탄한 길', '쉼터'],
+    imageUrl: THEME_IMAGES.family,
   },
   {
     id: 'culture',
     title: '역사·문화 탐방',
     description: '(임시 문구) 사찰과 문화유산을 둘러보는 여행',
     places: ['사찰', '문화유산'],
+    imageUrl: THEME_IMAGES.culture,
   },
 ]
 
@@ -60,10 +66,11 @@ const DESTINATIONS = [
 /*
   Figma 이미지 파일 자리. web/public/images/d1/ 폴더에 같은 이름으로 넣으면 화면에 나타나요.
   파일이 아직 없으면 이미지는 숨기고 색 배경만 보여줘요.
+  테마 카드 사진 경로는 data/themeImages.js에서 한 곳으로 관리해요. (null인 카드는 초록 배경만)
+  반달이 같은 캐릭터 이미지는 여러 화면이 같이 쓰니까 public/images/characters/bandali/ 에 둬요.
 */
 const IMAGES = {
-  landscape: '/images/d1/landscape.jpg',
-  bandali: '/images/d1/bandali.png',
+  bandali: '/images/characters/bandali/icon.png', // 공통 반달이 아이콘 (D-1a · B-1과 같은 파일)
   mapPin: '/images/d1/map-pin.svg',
 }
 
@@ -177,12 +184,16 @@ function HomePage() {
               onClick={handleCardClick}
               onKeyDown={handleCardKeyDown}
             >
-              <img
-                className="d1-card-image"
-                src={IMAGES.landscape}
-                alt=""
-                onError={hideOnError}
-              />
+              {/* key: 카드가 바뀌면 이미지를 새로 그려서, 앞 카드의 실패(숨김) 상태가 남지 않게 해요 */}
+              {currentCard.imageUrl && (
+                <img
+                  key={currentCard.imageUrl}
+                  className="d1-card-image"
+                  src={currentCard.imageUrl}
+                  alt=""
+                  onError={hideOnError}
+                />
+              )}
               <div className="d1-card-scrim" />
 
               <Badge className="d1-card-label">

@@ -1,3 +1,5 @@
+import { USE_MOCK_API, apiRequest } from './apiClient.js'
+import { ensureGuestSession } from './authApi.js'
 import { MOCK_JOURNEY_LIST, PAST_JOURNEY_WITH_STORY, PAST_MOCK_JOURNEYS } from '../mocks/data/journeyList.js'
 import { readJourneyStory, writeJourneyStory } from '../mocks/data/journeyStories.js'
 import { buildJourneyRoute } from '../pages/journey/journeyRoute.js'
@@ -7,21 +9,26 @@ import { buildStoryInput, getVisitedStops } from '../pages/record/recordHelpers.
 import { buildMockStory } from '../pages/story/storyHelpers.js'
 
 /*
-  R-3 내 여행 목록 API 자리 (지금은 mock)
+  R-3 내 여행 목록 API (mock / 실제 전환: VITE_USE_MSW, journeyApi.js와 같은 방식)
 
-  JRN-03 내 여행 목록 조회 (API 설계서 v1.2)
-  GET /api/v1/journeys?userId={userId}&status={PLANNING|IN_PROGRESS|COMPLETED}
-  → ApiResultDto<List<JourneySummaryResponseDto>>  (최근 수정순, itemCount 포함)
+  JRN-03 내 여행 목록 조회 (서버 기준 feature/server-init)
+  GET /api/v1/journeys  (Bearer, userId · status query 없음)
+    - userId를 빼면 토큰 사용자, status를 빼면 전체 상태가 최근 수정순으로 와요.
+  → ApiResultDto<List<JourneySummaryResponseDto>>
+     { journeyId, title, region, status, startDate, itemCount }
 
-  TODO(백엔드 계약 확인)
-  - status를 빼면 전체가 와요. 탭 옆 개수용 카운트 API는 없어서
-    '탭마다 3번 호출' 또는 '전체 1번 받고 프론트에서 나누기' 중 하나를 팀이 정해야 해요.
-    지금 mock은 전체를 한 번 받아 화면(journeyListHelpers.splitByStatus)에서 나눠요. 화면은 둘 다 대응 가능해요.
-  - userId를 query로 받는 방식은 식별 규칙 통일 필요(AT-16). 게스트/로그인 정책 미정(AT-14).
-  - 카드의 title·region·startDate·durationType 필드가 JourneySummaryResponseDto에 있는지 확인 필요
-    (설계서 DTO 명세에는 itemCount만 보여요).
-  - 종료 여행의 '여행기 있음' 표시는 STY-02를 여행마다 호출해야 알 수 있어요(N+1, AT-09).
-    지금은 mock 여행기 보관함을 봐요.
+  실제 모드
+  - 전체를 한 번만 받아요. 탭 나누기·개수는 지금처럼 화면(journeyListHelpers.splitByStatus)에서 해요.
+  - 서버 배열을 그대로 돌려줘요. 없는 값을 만들어 넣지 않아요.
+    · durationType 없음 → 카드 날짜에서 '당일 여행/1박 2일' 문구만 빠져요 (dateText가 없는 값은 건너뛰어요).
+      진행 중 카드도 durationType 없이 journeyId로 M-1이 실제 Journey를 읽어요.
+    · progress 없음 → 진행 중 카드는 진행률 대신 '장소 N곳'만 보여요 (summaryText).
+    · hasStory 없음 → '여행기 없음'으로 취급돼요. 종료 카드는 R-1 기록 화면으로 가요.
+      TODO(STY-02 연결 후): 여행기 API가 생기면 hasStory를 어떻게 알지 정해요 (여행마다 STY-02 호출은 N+1, AT-09).
+  - 실패는 ApiError 그대로 던져요. 화면은 기존 오류·다시 시도 상태를 보여줘요.
+  - 아래 ?journeys=ERROR · ?empty=... 확인용 값은 mock 모드에서만 써요.
+
+  mock 모드: 아래 MOCK_JOURNEY_LIST + 진행 상태 보정 + mock 여행기 보관함을 그대로 써요.
 
   화면 상태가 바뀐 Journey 반영 (mock 전용)
   - 같은 브라우저 실행 중 M-1에서 진행·종료한 Journey는 진행 상태 보관함(journeyRuntimeStore)의 journeyStatus가 우선이에요.
@@ -85,8 +92,12 @@ function withRuntime(summary) {
 }
 
 export async function getMyJourneys({ scenario, empty } = {}) {
-  // TODO(JRN-03): const response = await fetch(`/api/v1/journeys?userId=${userId}`)  (status 없이 전체)
-  //               const result = await response.json()
+  if (!USE_MOCK_API) {
+    await ensureGuestSession()
+    const journeys = await apiRequest('/api/v1/journeys')
+    return Array.isArray(journeys) ? journeys : []
+  }
+
   await wait(MOCK_DELAY_MS)
   if (scenario?.toUpperCase() === 'ERROR') {
     throw new Error('JOURNEY_LIST_FAILED')

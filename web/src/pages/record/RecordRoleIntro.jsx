@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { BANDALI_IMAGE, KKOMI_IMAGE, RECORD_INTRO } from './recordCharacters.js'
+import { BANDALI_IMAGE, KKOMI_ICON_IMAGE, RECORD_INTRO } from './recordCharacters.js'
 
 /*
   R-1 상단 반달이·꼬미 안내 (Figma R-1 34:610 말풍선 두 줄)
@@ -45,7 +45,7 @@ function RecordRoleIntro({ mode, introSeen, onConfirm }) {
   if (mode !== 'COMPLETED') {
     return (
       <section className="r1-intro is-compact" aria-label="꼬미 안내">
-        <SpeechRow image={KKOMI_IMAGE} name="꼬미" text={RECORD_INTRO.inProgress} />
+        <SpeechRow image={KKOMI_ICON_IMAGE} name="꼬미" text={RECORD_INTRO.inProgress} />
       </section>
     )
   }
@@ -62,7 +62,7 @@ function RecordRoleIntro({ mode, introSeen, onConfirm }) {
   return (
     <section className="r1-intro" aria-label="반달이와 꼬미 안내">
       <SpeechRow image={BANDALI_IMAGE} name="반달이" text={RECORD_INTRO.bandali} />
-      <SpeechRow image={KKOMI_IMAGE} name="꼬미" text={RECORD_INTRO.kkomi} />
+      <SpeechRow image={KKOMI_ICON_IMAGE} name="꼬미" text={RECORD_INTRO.kkomi} />
       <button
         type="button"
         className="r1-intro-confirm"

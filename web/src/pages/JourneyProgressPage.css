@@ -67,6 +67,17 @@
   font-size: 30px;
 }
 
+.m1-weather-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* snow.png만 배경이 꽉 찬 사각형이라, 동그라미 칸 밖으로 모서리가 튀지 않게 둥글게 잘라요 */
+.m1-weather-image[src$="snow.png"] {
+  border-radius: 50%;
+}
+
 .m1-weather-text {
   flex: 1;
   min-width: 0;

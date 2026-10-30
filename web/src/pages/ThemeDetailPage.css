@@ -126,15 +126,14 @@
   border-radius: 50%;
 }
 
-/* Figma에서 원본 이미지를 잘라(crop) 얼굴만 보이게 한 위치 */
+/* 공통 반달이 아이콘(characters/bandali/icon.png)은 이미 얼굴만 있는 이미지라 동그라미에 맞춰 전체를 보여줘요. */
 .d1a-bandali-avatar img {
   position: absolute;
-  top: -13.92%;
-  left: -51.71%;
+  inset: 0;
 
-  width: 204.71%;
-  height: 226.65%;
-  max-width: none;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .d1a-bandali-bubble {
