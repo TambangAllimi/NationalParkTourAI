@@ -61,7 +61,7 @@ import './JourneyEditPage.css'
     preview        변경사항 확인 결과 { state, data, message } (EDT-01)
                    mock 모드: 화면 임시 계산(buildEditedJourney)으로 확인 화면을 그려요
                    실제 모드: 서버 응답 items · before · after로 확인 화면을 그려요 (toPreviewJourneys)
-    applying       적용 중 여부 (EDT-02, 지금은 mock)
+    applying       적용 중 여부 (EDT-02)
     leaveOpen      나가기 확인 창
   수정본(draft)은 '원본 + operations'로 매번 계산해요 → 되돌리기 = operations 비우기 + 조건 원래대로
   조건 변경도 장소 편집처럼 draft예요. '적용' 전까지 원래 조건·Journey는 그대로예요.
@@ -228,18 +228,19 @@ function JourneyEditPage() {
     if (applying) return
     setApplying(true)
     try {
-      // TODO: EDT-02 POST /api/v1/journeys/{journeyId}/edit/apply { operations }
+      // EDT-02: 실제 모드는 EDT-01과 같은 changes · draft 변환으로 /edit/apply에 저장해요 (journeyEditApi)
       await applyJourneyEdit({
         journeyId: journey.journeyId,
+        changes,
+        draft,
         operations,
         conditionChanges: toConditionPayload(conditionDraft, conditionChanges),
       })
-      // TODO: 지금은 mock 단계라 수정본이 B-1에 영구 반영되지 않아요(B-1은 원래 Journey를 다시 보여줘요).
-      //       EDT-02를 연결하면 응답 Journey(또는 JRN-02 재조회)로 B-1이 수정본을 보여줘야 해요.
+      // B-1로 돌아가면 B-1이 JRN-02를 다시 읽어 저장된 수정본을 보여줘요. (mock 모드는 원래 Journey 그대로)
       goBackToJourney()
-    } catch {
+    } catch (error) {
       setApplying(false)
-      setNotice('적용하지 못했어요. 다시 시도해 주세요.')
+      setNotice(getErrorMessage(error, '적용하지 못했어요. 다시 시도해 주세요.'))
     }
   }
 

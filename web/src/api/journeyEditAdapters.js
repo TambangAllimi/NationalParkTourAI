@@ -1,7 +1,7 @@
 import { ApiError } from './apiClient.js'
 
 /*
-  M-2 화면 값 ↔ 실제 서버 DTO 변환 (EDT-01 미리보기)
+  M-2 화면 값 ↔ 실제 서버 DTO 변환 (EDT-01 미리보기 · EDT-02 적용 공용)
 
   화면은 지금처럼 operations(↑/↓ 한 번마다 REORDER, 빼기, 바꾸기)를 쌓아요.
   서버로 보낼 때만, 쌓인 operations가 아니라 '원본과 최종 수정본의 실제 차이'(getEditChanges 결과)로
@@ -16,12 +16,14 @@ import { ApiError } from './apiClient.js'
     - REMOVE를 먼저 해야 REORDER가 '남은 항목 전체'를 정확히 담을 수 있어요.
     - 서버는 REPLACE 뒤에도 같은 자리(itemId)를 유지하지만, 순서를 고정해 두면 헷갈리지 않아요.
   REPLACE에는 placeType · placeRefId만 보내요. (이름·카테고리·체류시간 등 화면용 값은 보내지 않아요)
+  EDT-01과 EDT-02는 같은 JourneyEditRequestDto { operations }를 받고 서버도 같은 연산 규칙을 써요.
+  → 두 요청 모두 toJourneyEditRequest() 하나로 만들어요.
 */
 const MAX_OPERATIONS = 20
 
 const operation = (type, fields) => ({ type, itemId: null, add: null, replace: null, reorder: null, ...fields })
 
-export function toEditPreviewRequest({ changes, draft }) {
+export function toJourneyEditRequest({ changes, draft }) {
   const removes = changes
     .filter((change) => change.type === 'REMOVE')
     .map((change) => operation('REMOVE', { itemId: change.itemId }))

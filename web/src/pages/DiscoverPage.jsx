@@ -38,19 +38,22 @@ function DiscoverPage() {
   const location = useLocation()
   const themeId = location.state?.themeId ?? null
   const parkId = location.state?.parkId ?? null
+  // D-4에서 뒤로 돌아오면 그때 입력값(conditions)이 이 화면 기록에 들어 있어요 (handleNext 참고)
+  const restoredConditions = location.state?.conditions ?? null
 
   const {
     conditions,
     setField,
     setAccommodationNeeded,
-  } = useTripConditions({ themeId, parkId })
+  } = useTripConditions({ themeId, parkId, restoredConditions })
 
   // 테마를 고르고 들어왔으면 '1. 목적'에 테마 이름을 채워요. (D-1a와 같은 임시 데이터 사용)
   // 테마 데이터에 region이 적혀 있을 때만 그 권역을 조건(region)에 넣어요. → SES-01 region으로 전송
   //   D-1 '이 카드로 시작하기'와 D-1a '이 테마로 시작하기'는 둘 다 themeId만 넘기므로 여기서 같은 방식으로 처리돼요.
   //   region이 null인 테마에 권역을 임의로 채우지 않아요. 목적지를 직접 고른 경우(parkId)는 그 값을 그대로 둬요.
+  //   D-4에서 돌아온 경우(restoredConditions)는 사용자가 고친 목적·권역을 덮어쓰지 않도록 건너뛰어요.
   useEffect(() => {
-    if (!themeId) return
+    if (!themeId || restoredConditions) return
 
     let ignore = false
 
@@ -68,7 +71,7 @@ function DiscoverPage() {
     return () => {
       ignore = true
     }
-  }, [themeId, parkId, setField])
+  }, [themeId, parkId, restoredConditions, setField])
 
   // 가용시간 검증 (당일: 귀가 > 출발 / 1박 2일: 귀가는 다음 날)
   const availableTimeError = getAvailableTimeError(conditions)
@@ -91,6 +94,9 @@ function DiscoverPage() {
     setSubmitError('')
     try {
       const session = await createSession(toSessionRequest(conditions))
+      // D-4로 가기 전에 지금 D-3 기록에 입력값을 남겨 둬요. (D-1/D-1a에서 받은 themeId·parkId는 그대로)
+      // → D-4에서 뒤로가기(navigate(-1))를 하면 이 기록으로 돌아와 입력값이 복원돼요. 브라우저 뒤로가기도 같아요.
+      navigate('/discover', { replace: true, state: { ...location.state, conditions } })
       navigate('/discover/refine', { state: { conditions, sessionId: session.sessionId } })
     } catch (error) {
       // 서버 업무 오류는 그 문구, 연결 실패는 연결 문구, 그 밖은 공통 문구

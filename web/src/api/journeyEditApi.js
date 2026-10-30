@@ -1,7 +1,7 @@
 import { REPLACEMENT_CANDIDATES } from '../mocks/data/replacementCandidates.js'
 import { diffMinutes } from '../pages/edit/journeyEdit.js'
 import { ApiError, USE_MOCK_API, apiRequest } from './apiClient.js'
-import { toEditPreviewRequest } from './journeyEditAdapters.js'
+import { toJourneyEditRequest } from './journeyEditAdapters.js'
 
 /*
   M-2 Journey 수정에서 쓰는 API 자리. 응답 모양은 공통 규약 ApiResultDto { success, data, error }예요.
@@ -10,7 +10,8 @@ import { toEditPreviewRequest } from './journeyEditAdapters.js'
       mock / 실제 전환됨 (VITE_USE_MSW, journeyApi.js와 같은 방식)
   - EDT-01 previewJourneyEdit:       '변경사항 확인' → 서버 재계산 미리보기 (저장 안 함)
       mock / 실제 전환됨 (2026-10-29)
-  - EDT-02 applyJourneyEdit:         '적용' → 저장  ← 아직 mock만 (실제 요청 없음)
+  - EDT-02 applyJourneyEdit:         '적용' → 저장
+      mock / 실제 전환됨 (2026-10-30)
   되돌리기는 API 없이 화면에서 operations만 비워요.
 */
 
@@ -56,7 +57,7 @@ export async function getReplacementCandidates({ journeyId, itemId, region, cate
 
 /*
   EDT-01 수정 미리보기(저장 없음): POST /api/v1/journeys/{journeyId}/edit/preview (Bearer)
-  body: JourneyEditRequestDto { operations }  ← journeyEditAdapters.toEditPreviewRequest()로 변환
+  body: JourneyEditRequestDto { operations }  ← journeyEditAdapters.toJourneyEditRequest()로 변환 (EDT-02와 공용)
   응답: JourneyEditPreviewResponseDto { items, before, after, deltaReturnMin, overAvailableTime, alternatives }
 
   실제 모드
@@ -82,7 +83,7 @@ export async function previewJourneyEdit({
 }) {
   if (!USE_MOCK_API) {
     if (!journeyId) throw new ApiError('Journey id가 없어요.', { code: 'JOURNEY_ID_REQUIRED' })
-    const body = toEditPreviewRequest({ changes, draft })
+    const body = toJourneyEditRequest({ changes, draft })
     return apiRequest(`/api/v1/journeys/${encodeURIComponent(journeyId)}/edit/preview`, {
       method: 'POST',
       body,
@@ -105,22 +106,35 @@ export async function previewJourneyEdit({
 }
 
 /*
-  EDT-02 수정 적용(저장): POST /api/v1/journeys/{journeyId}/edit/apply
-  body: { operations } → 응답: 바뀐 JourneyResponseDto
+  EDT-02 수정 적용(저장): POST /api/v1/journeys/{journeyId}/edit/apply (Bearer)
+  body: JourneyEditRequestDto { operations }  ← EDT-01과 같은 toJourneyEditRequest() 변환
+  응답: JourneyResponseDto (JRN-02와 같은 모양) → 그대로 돌려줘요.
 
-  지금은 mock 모드·실제 모드 모두 서버를 부르지 않고 성공만 돌려줘요. (EDT-02 실제 연결 전)
-  TODO(EDT-02 연결 시): 서버 operations는 EDT-01과 같은 toEditPreviewRequest() 변환을 쓰면 돼요.
-  TODO: 실제 API를 연결하면 B-1이 돌아갈 때 바뀐 Journey를 다시 불러와(JRN-02) 수정본이 보이게 해요.
+  실제 모드
+  - EDT-01과 똑같이 changes · draft로 서버 operations를 만들어요. (화면의 raw operations는 보내지 않아요)
+  - conditionChanges는 보내지 않아요. 서버 DTO에 자리가 없어요. (EDT-01과 같은 TODO)
+  - 조건만 바꾼 경우는 operations가 0건이라 요청하지 않고 안내 오류를 던져요. (EDT-01과 같은 규칙)
+  - 실패는 ApiError 그대로 던져요. 성공 처리로 바꿔치기하지 않아요.
+  - 적용 후 B-1로 돌아가면 B-1이 getJourney()로 JRN-02를 다시 읽어서 저장된 수정본을 보여줘요.
+    그래서 여기서 로컬 Journey를 따로 만들어 덮어쓰지 않아요.
+
+  mock 모드: 서버를 부르지 않고 성공만 돌려줘요. (B-1은 원래 mock Journey를 다시 보여줘요)
 */
-// conditionChanges도 EDT-01과 같은 방식으로 함께 보내요. (TODO: 백엔드 계약 확인)
-export async function applyJourneyEdit({ journeyId, operations, conditionChanges = {} }) {
+export async function applyJourneyEdit({ journeyId, changes, draft, operations, conditionChanges = {} }) {
+  if (!USE_MOCK_API) {
+    if (!journeyId) throw new ApiError('Journey id가 없어요.', { code: 'JOURNEY_ID_REQUIRED' })
+    const body = toJourneyEditRequest({ changes, draft })
+    return apiRequest(`/api/v1/journeys/${encodeURIComponent(journeyId)}/edit/apply`, {
+      method: 'POST',
+      body,
+    })
+  }
+
   const result = {
     success: true,
     data: { journeyId, appliedCount: operations.length, appliedConditions: Object.keys(conditionChanges) },
     error: null,
   }
-
-  // API 연결 시 위 대신 fetch(`/api/v1/journeys/${journeyId}/edit/apply`, { method: 'POST', body: JSON.stringify({ operations }) })
 
   return unwrap(result)
 }

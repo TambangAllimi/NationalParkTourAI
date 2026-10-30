@@ -10,9 +10,35 @@ import { SESSION_PREFILL } from '../../mocks/data/sessionPrefill.js'
   섹션 배치만 바꾸면 되고, 이 훅은 그대로 쓸 수 있어요.
 
   initial: D-1 / D-1a에서 넘어온 값 { themeId, parkId }
+           D-4에서 뒤로 돌아온 경우 { restoredConditions } ← 이 값이 있으면 그대로 다시 보여줘요
 */
 
-function createInitialConditions({ themeId = null, parkId = null } = {}) {
+// 개발/테스트용 기본값: 매번 날짜·출발지·시간을 입력하지 않아도 되게 미리 채워요.
+// 날짜는 고정 날짜가 아니라 '오늘(이 기기 날짜) + 7일'로 계산해요. (YYYY-MM-DD)
+// TODO: 실제 서비스에서는 빈 값으로 되돌리거나 USR-04 프리필 응답으로 바꿔요.
+const TEST_DAYS_AHEAD = 7
+
+function getLocalDateAfter(days) {
+  const date = new Date()
+  date.setDate(date.getDate() + days)
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
+function createTestTripDefaults() {
+  return {
+    date: getLocalDateAfter(TEST_DAYS_AHEAD),
+    departurePoint: '전북대학교',
+    availableTimeStart: '08:00',
+    availableTimeEnd: '18:00',
+  }
+}
+
+function createInitialConditions({ themeId = null, parkId = null, restoredConditions = null } = {}) {
+  // D-4에서 돌아왔으면 사용자가 입력했던 값이 기본값보다 먼저예요.
+  if (restoredConditions) return { ...restoredConditions }
+
   return {
     // D-1 / D-1a에서 넘어온 값 (화면에는 안 보이고 API로만 보내요)
     themeId,
@@ -30,6 +56,7 @@ function createInitialConditions({ themeId = null, parkId = null } = {}) {
     walkLevel: null,
     transport: null,
     ...SESSION_PREFILL,
+    ...createTestTripDefaults(),
 
     // 8. 숙박 (D-3b): 1박 2일일 때만 화면에 보여요
     accommodationNeeded: true,
