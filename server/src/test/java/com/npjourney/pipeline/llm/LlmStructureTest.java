@@ -3,6 +3,7 @@ package com.npjourney.pipeline.llm;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.npjourney.pipeline.port.ConditionExtraction;
+import com.npjourney.pipeline.port.ReasonGeneration;
 import java.io.IOException;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
@@ -30,7 +31,7 @@ class LlmStructureTest {
 	private static final List<String> EXPECTED_FILES = List.of("ConditionExtractionService.java",
 			"ConditionField.java", "EventLoggingLlmClient.java", "ExtractionPrompts.java",
 			"ExtractionResponseParser.java", "LlmClient.java", "LlmConfig.java", "LlmProperties.java", "LlmStep.java",
-			"SpringAiLlmClient.java");
+			"ReasonGenerationService.java", "ReasonPrompts.java", "ReasonResponseParser.java", "SpringAiLlmClient.java");
 	private static final List<String> SPRING_AI_ADAPTER_FILES = List.of("LlmConfig.java", "SpringAiLlmClient.java");
 
 	private static List<Path> llmSources() throws IOException {
@@ -80,6 +81,29 @@ class LlmStructureTest {
 		}
 	}
 
+	@Test
+	@DisplayName("AC-RE-H1 ReasonGenerationService: @Service·@Profile(\"!fake\")·ReasonGeneration 구현")
+	void reasonServiceIsNonFakeImplementation() {
+		assertThat(ReasonGenerationService.class.isAnnotationPresent(Service.class)).isTrue();
+		assertThat(ReasonGenerationService.class.getAnnotation(Profile.class).value()).containsExactly("!fake");
+		assertThat(ReasonGeneration.class).isAssignableFrom(ReasonGenerationService.class);
+	}
+
+	@Test
+	@DisplayName("AC-RE-H1 ReasonGenerationService 클래스·메서드에 @Transactional 이 없다(Spring·Jakarta 모두)")
+	void reasonServiceIsNotTransactional() {
+		assertThat(hasTransactional(ReasonGenerationService.class.getAnnotations())).isFalse();
+		for (Method method : ReasonGenerationService.class.getDeclaredMethods()) {
+			assertThat(hasTransactional(method.getAnnotations())).as(method.getName()).isFalse();
+		}
+	}
+
+	@ParameterizedTest(name = "AC-RE-H1 {0} 는 @Component 계열 빈이 아니다(정적 도우미)")
+	@ValueSource(classes = {ReasonPrompts.class, ReasonResponseParser.class})
+	void reasonHelpersAreNotComponents(Class<?> type) {
+		assertThat(AnnotatedElementUtils.hasAnnotation(type, Component.class)).isFalse();
+	}
+
 	private static boolean hasTransactional(java.lang.annotation.Annotation[] annotations) {
 		return Stream.of(annotations).anyMatch(a -> a.annotationType().getSimpleName().equals("Transactional"));
 	}
@@ -87,8 +111,8 @@ class LlmStructureTest {
 	// ---- H2
 
 	@Test
-	@DisplayName("AC-EX-H2 pipeline/llm 소스는 정확히 10개이고 하위 디렉터리가 없다")
-	void exactlyTenSourcesWithoutSubpackages() throws IOException {
+	@DisplayName("AC-EX-H2·AC-RE-H2 pipeline/llm 소스는 정확히 13개이고 하위 디렉터리가 없다")
+	void exactlyThirteenSourcesWithoutSubpackages() throws IOException {
 		assertThat(llmSources()).extracting(LlmStructureTest::fileName).containsExactlyElementsOf(EXPECTED_FILES);
 		try (Stream<Path> entries = Files.list(LLM_SOURCE)) {
 			assertThat(entries.filter(Files::isDirectory)).isEmpty();
