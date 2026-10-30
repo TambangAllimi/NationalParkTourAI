@@ -31,8 +31,11 @@ public class TravelStory extends BaseTimeEntity {
     @JoinColumn(name = "journey_id", nullable = false, unique = true)
     private Journey journey;
 
-    @Column(name = "content", nullable = false)
+    @Column(name = "content")
     private String content;
+
+    @Column(name = "diary_content")
+    private String diaryContent;
 
     @Column(name = "rating")
     private Short rating;
@@ -46,4 +49,7 @@ public class TravelStory extends BaseTimeEntity {
         story.content = content;
         return story;
     }
+
+    public void updateDiary(String diaryContent) { this.diaryContent = diaryContent; }
+
 }

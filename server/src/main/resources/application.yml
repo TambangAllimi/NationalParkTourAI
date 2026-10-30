@@ -1,4 +1,6 @@
 spring:
+  config:
+    import: "optional:file:${user.home}/.npjourney/api-keys.properties"
   application:
     name: national-park-tour-ai
 
