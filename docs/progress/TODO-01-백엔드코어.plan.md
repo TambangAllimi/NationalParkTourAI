@@ -231,27 +231,27 @@
 
 **목표:** 여행 중 상황이 바뀌면 남은 일정을 다시 짠다.
 
-- [ ] `ReplanIntentResolver`: REDUCE_WALK(walkLevel 한 단계 하향), ADD_REST(restMin), PREFER_TRANSIT(transport 변경), DELAY(현재 시각 반영), WEATHER(실내 우선, 기준은 ④와 합의)
-- [ ] 엔진 `lockedItems` 처리: 완료 구간 고정, 현재 위치·시각에서 재시작
-- [ ] EDT-05 제안: 자유 텍스트는 Step A′(③) 호출, 저장 없음, 변경 이유는 코드값 템플릿 `[EDT-05 / F10]`
-- [ ] EDT-06 확정: 같은 입력으로 재계산(AT-02), `Journey.replaceItemsFrom`, `journey_edit_log(replan, reason_codes)`, 변경 항목 Step E 후속 `[EDT-06 / F10]`
+- [x] `ReplanIntentResolver`: REDUCE_WALK(walkLevel 한 단계 하향 + 후보 난이도 필터 — 엔진이 walkLevel을 읽지 않아 필터로 효과를 냄, ADR-0071), ADD_REST(restMin), PREFER_TRANSIT(transport 변경), DELAY(현재 시각 반영), WEATHER(실내 우선 — 기준은 ④와 합의 전이라 임시: TRAIL·SIGHTSEEING 제외, 0건이면 미적용)
+- [x] 엔진 `lockedItems` 처리: 완료 구간 고정, 현재 위치·시각에서 재시작 (ENG-LK-01~08, ADR-0070)
+- [x] EDT-05 제안: 자유 텍스트는 Step A′(③) 호출, 저장 없음, 변경 이유는 코드값 템플릿 `[EDT-05 / F10]` (해석된 reasonCodes를 응답에 포함, ADR-0072)
+- [x] EDT-06 확정: 같은 입력으로 재계산(AT-02), 남은 구간 교체(`JourneyEditService.commit` 재사용, ADR-0073), `journey_edit_log(replan, reason_codes)`, 변경 항목 Step E 후속 `[EDT-06 / F10]`
 - [ ] AT-12 기준 확정(제외 vs 하향, 기준 점수)과 ③ 집계값으로 `RatingWeightProvider` 실제 연결 `[F15→F02]`
 - [ ] 관리형 시나리오(①책임) 서버 측 지원
 
 **6주차 확인 사항**
-- [ ] 재계획 상황(지연·피로·날씨·휴식 추가) 모두 테스트 통과
-- [ ] 이미 완료한 장소가 재계획 결과에 다시 나오지 않는지
-- [ ] 재계획 응답시간 10초 이내
+- [x] 재계획 상황(지연·피로·날씨·휴식 추가) 모두 테스트 통과
+- [x] 이미 완료한 장소가 재계획 결과에 다시 나오지 않는지
+- [x] 재계획 응답시간 10초 이내 (Fake 포트 기준. 실제 포트 실측은 9주차)
 
 ---
 
 ### 7주차 · 11/9 ~ 11/13 — 상태·프로필과 v0.2
 
-- [ ] 여행 상태 관리 마무리(종료 시 이벤트, 진행중 Journey 1개 제한 여부 결정)
-- [ ] 프로필 갱신 규칙: 반복 선택된 travelStyle·이동수단을 user_profile로 승격하는 규칙(기준 횟수 결정) `[F02]`
-- [ ] 전 API 권한 테스트: 남의 여행·세션 접근 시 403
+- [x] 여행 상태 관리 마무리(종료 시 `journey_completed` 이벤트, 진행중 Journey 1개 제한 — 제한함, 409 `INVALID_STATUS_TRANSITION`, ADR-0080·0081)
+- [x] 프로필 갱신 규칙: 반복 선택된 travelStyle·이동수단을 user_profile로 승격하는 규칙(기준 3회, 종료 커밋 이후, 기존 값 덮어쓰지 않음, ADR-0082) `[F02]`
+- [x] 전 API 권한 테스트: 남의 여행·세션 접근 시 403 (엔드포인트 열거 가드 + 표 주도 테스트, ADR-0085)
 - [ ] 쌓인 버그 처리
-- [ ] F01~F15 체크표 중 ② 담당 API 행 작성
+- [x] F01~F15 체크표 중 ② 담당 API 행 작성 (manage.handoff 부록)
 - [ ] 낮은 평점 장소가 다음 추천에서 실제로 뒤로 밀리는지 확인(③과 함께)
 - [ ] 11/13 `v0.2` 태그
 

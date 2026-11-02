@@ -15,9 +15,10 @@
 | engine-2 | 4.11 | 4 | engine-1 | 통합됨(4a188ce) | `pipeline/engine/**` | 없음 | 0041~0049 |
 | journey-read | 4.12 | 4 | orchestration | 통합됨(6d80280) | `journey/**`, `common/config/AsyncConfig`(통합 요청) | V30~V39 | 0052~0059 |
 | edit | 5주차 | 5 | journey-read | 통합됨(fdcc23c) | `journey/**`(편집), `pipeline/orchestration/**` | V30~V39 | 0060~0069 |
-| replan | 6주차 | 6 | edit | 대기 | `pipeline/engine/**`(lockedItems), `journey/**` | V30~V39 | 0070~0079 |
+| replan | 6주차 | 6 | edit | 통합됨(154a684) | `pipeline/engine/**`(lockedItems), `journey/**`(replan) | 없음 | 0070~0079 |
+| manage | 7주차 | 7 | replan | 통합됨(7acaf20) | `journey/**`, `user/**`(프로필 승격·잠금 조회) | 없음 | 0080~0089 |
 
-번호대: 통합 담당 ADR `0030~0039`, engine Flyway `V40~`. 사용 중인 ADR: 0010(condition), 0040(engine-1), 0041~0043(engine-2), 0050·0051(orchestration), 0052·0053(journey-read), 0060~0063(edit). 다음 슬라이스(replan)는 `0070~`을 쓴다. 새 슬라이스가 생기면 비어 있는 10단위 번호대를 배정하고 이 표에 적는다.
+번호대: 통합 담당 ADR `0030~0039`, engine Flyway `V40~`. 사용 중인 ADR: 0010(condition), 0040(engine-1), 0041~0043(engine-2), 0050·0051(orchestration), 0052·0053(journey-read), 0060~0063(edit), 0070~0073(replan), 0080~0085(manage). 다음 슬라이스는 `0090~`을 쓴다. 새 슬라이스가 생기면 비어 있는 10단위 번호대를 배정하고 이 표에 적는다.
 
 ## 2. 슬라이스 블록 (프롬프트 작성용)
 
@@ -134,6 +135,12 @@
 - Flyway 없음. ADR 은 0041~0049(예: 규칙 우선순위·휴식 표현 방식). README 색인은 고치지 않는다.
 ```
 
-### 이후 슬라이스 (edit, replan)
+### 이후 작업 (8주차~)
 
-- 블록은 해당 슬라이스 착수 시 작성한다.
+- 코드 슬라이스(TODO-01 4.x~7주차)는 모두 통합됐다. 8주차(11/16~20)는 배포·백업·부하·버그 수정 중심이라 새 기능 슬라이스가 아니다. 착수 전에 범위를 사용자와 정한 뒤 블록을 작성한다.
+- 인계 목록(8주차 이후에 다룰 후보):
+  - 실제 ③④ 구현체 연결 후 응답시간 실측(재계획의 귀가지·마지막 동결 항목 보조 지점 호출 형태 포함, replan.handoff 7.5 #3).
+  - 재계획 시각 영속화(앵커 보정 완전 해결, manage ADR-0084: Flyway 컬럼 필요), 진행중 1개 제한의 DB 제약화, 운영 중 PENDING 정리(기동 시 1회뿐).
+  - 인메모리 "최신 편집 우선" 레지스트리(다중 인스턴스에서 무효).
+  - 생성자 2개 구조 정리(`JourneyEditOrchestrator`, `JourneyCreatedEventListener`: 기존 단위 테스트 호환용 보조 생성자)와 `EditPlanner` 복제 상수(18:00·15·30) 정리(`EditDependencyRulesTest` AC-ED-D4 허용 목록 변경 필요).
+  - AT-12 낮은 평점 제외 기준·`RatingWeightProvider` 연결(③·팀 확정 대기), WEATHER 실내 판정 기준(④ 합의), THM·PLC·PHO·STY·EVT·ADM 컨트롤러 추가 시 권한 표(`EndpointPermissionTable`) 행 추가 필수.

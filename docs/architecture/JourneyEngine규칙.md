@@ -54,6 +54,14 @@
 | ENG-CF-01 | **설정 record 검증:** 상한 ≤ 0·값 null·역전/같은 창·초/나노·비정렬·겹침은 `IllegalArgumentException`(엔진 입력 오류가 아니라 설정 오류). 부분 지정은 기본값과 키 단위 병합, 불변 | 슬라이스 지시 | EngineRulePropertiesTest#acCf1_defaultStaminaLimits, #acCf2_partialOverrideMergesPerKey, #acCf3_nonPositiveLimitIsRejected, #acCf4_reversedWindowIsRejected, #acCf4_overlappingWindowsAreRejected |
 | ENG-ERR-01 | **행렬 누락:** 필요한 구간이 없으면(삽입 단계 포함) `IllegalStateException`, 메시지에 좌표 없음 | engine-1 2.6 | [JourneyEngineContractTest](../../server/src/test/java/com/npjourney/pipeline/engine/JourneyEngineContractTest.java)#acX1e2_insertionPhaseMissingLegFailsWithoutCoordinates |
 | ENG-ED-01 | **수동 편집 시각 배정(`JourneyEngine.FixedOrderScheduler`, 추가 전용 진입점):** 입력 방문 순서를 그대로 두고 앵커(출발지 또는 마지막 완료 항목)에서 이동·체류·휴식 간격으로 시각만 배정. 앵커가 방문이면 첫 방문 앞에 `restMin`. 귀가 마감은 판정만 하고 방문을 지우지 않음. 순서 결정·교체·식사 삽입·체력 상한은 적용하지 않음 | edit.handoff 2.5, ADR-0060 | [FixedOrderSchedulerTest](../../server/src/test/java/com/npjourney/pipeline/engine/FixedOrderSchedulerTest.java) (AC-ED-E1~E9: #keepsInputOrder, #assignsTimesFromAnchor, #restGoesBetweenVisitsOnly, #anchorVisitAddsRestBeforeFirstVisit, #deadlineBoundary, #overDeadlineKeepsEverySlot, #emptyVisitsReturnsDirectLegHome) |
+| ENG-LK-01 | **고정 슬롯이 없으면 기존과 동일(재계획 `lockedItems`):** 유효 고정 슬롯이 없으면(`null`·`[]`·전부 무효) 결과는 `lockedItems` 미지정과 `equals`. 기존 경로를 그대로 탄다 | replan.handoff 2.5, ADR-0070 | [EngineLockedItemsTest](../../server/src/test/java/com/npjourney/pipeline/engine/EngineLockedItemsTest.java) (AC-RP-L1: #emptyOrInvalidLockedItemsEqualUnspecified) |
+| ENG-LK-02 | **후보 제외:** 고정 슬롯과 같은 `(placeType, placeRefId)` 후보는 점수화 전에 제외한다(`weightOf` 미호출). 식사 삽입 후보에서도 빠진다 | replan.handoff 2.5, ADR-0070 | [EngineLockedItemsTest](../../server/src/test/java/com/npjourney/pipeline/engine/EngineLockedItemsTest.java) (AC-RP-L2: #lockedPlaceIsExcludedBeforeScoring, #lockedFoodPlaceIsNotReinsertedByMealPlanner) |
+| ENG-LK-03 | **카테고리 건너뜀:** 고정 슬롯이 채운 카테고리는 카테고리 틀(선택·보정)에서 건너뛴다. 식사 삽입용 FOOD 순위는 유지 | replan.handoff 2.5, ADR-0070 | [EngineLockedItemsTest](../../server/src/test/java/com/npjourney/pipeline/engine/EngineLockedItemsTest.java) (AC-RP-L3: #lockedTrailCategoryIsSkipped, #lockedSightseeingCategoryIsSkipped, #remainingCategoriesKeepCategoryOrder) |
+| ENG-LK-04 | **식사 중복 없음:** 고정 FOOD 슬롯이 식사 창과 겹치면 그 창에 FOOD 를 삽입하지 않는다. 다른 창은 새 구간에서 삽입 가능 | replan.handoff 2.5, ADR-0070 | [EngineLockedItemsTest](../../server/src/test/java/com/npjourney/pipeline/engine/EngineLockedItemsTest.java) (AC-RP-L4: #fixedFoodOverlappingLunchWindowPreventsInsertion, #fixedFoodOutsideLunchWindowStillAllowsInsertion, #dinnerWindowCanStillBeInsertedAfterFixedLunch) |
+| ENG-LK-05 | **총 탐방 상한:** 고정 슬롯의 체류 합 + 고정 슬롯 사이 이동 합을 상한에서 뺀다(0 미만은 0, 마지막 고정 슬롯의 이동은 제외). 연속 이동 상한은 불변 | replan.handoff 2.5, ADR-0070 | [EngineLockedItemsTest](../../server/src/test/java/com/npjourney/pipeline/engine/EngineLockedItemsTest.java) (AC-RP-L5: #tourLimitSubtractsFixedStayAndBetweenFixedTravel, #fixedStayAtOrAboveLimitLeavesNoNewSlots) |
+| ENG-LK-06 | **출력 형태:** 출력은 새 슬롯만(고정 슬롯 미포함), `seqNo` 1부터, 시작은 `origin`·`startTime` | replan.handoff 2.5, ADR-0070 | [EngineLockedItemsTest](../../server/src/test/java/com/npjourney/pipeline/engine/EngineLockedItemsTest.java) (AC-RP-L6: #outputContainsOnlyNewSlots) |
+| ENG-LK-07 | **결정론:** 같은 입력 → `equals`, `lockedItems` 의 순서는 결과에 영향이 없다(`seqNo` 순으로 정렬해 사용) | replan.handoff 2.5, ADR-0070 | [EngineLockedItemsTest](../../server/src/test/java/com/npjourney/pipeline/engine/EngineLockedItemsTest.java) (AC-RP-L7: #deterministicAndIndependentOfLockedOrder) |
+| ENG-LK-08 | **유효 고정 슬롯 경계:** `departure ≤ startTime` 인 슬롯만 고정으로 인정한다(같으면 유효, 1분 늦으면 무효) | replan.handoff 2.5, ADR-0070 | [EngineLockedItemsTest](../../server/src/test/java/com/npjourney/pipeline/engine/EngineLockedItemsTest.java) (AC-RP-L8: #slotDepartingExactlyAtStartIsFixed, #slotDepartingOneMinuteAfterStartIsIgnored, #onlyValidSlotsAreFixedWhenMixed) |
 
 ## 3. 팀 확정 대기 값
 
@@ -80,13 +88,14 @@
 - 일정이 틈 없이 이어지므로 하루가 이르게 끝나는 일정에서는 저녁 창이 의미 없다. 대기 시간을 넣어 창에 맞추지 않는다.
 - Fake 후보는 권역당 FOOD 1곳이라 데모 일정에서는 식사 끼워 넣기가 보이지 않는다.
 - 수동 편집(`FixedOrderScheduler`)은 체력 상한·식사 창을 적용하지 않는다. 사용자가 정한 순서를 그대로 두고 마감 초과만 `overAvailableTime` 으로 알린다(ENG-ED-01).
-- `lockedItems`, `returnPoint ≠ origin`(재계획), AT-12 낮은 평점 제외는 이 문서 범위 밖이다. 엔진은 가중 점수 0.0 도 최하위로 유지한다.
+- 재계획(`lockedItems`)에서 연속 이동 상한은 "마지막 동결 항목 → 새 첫 항목" 구간에 적용하지 않고, 총 탐방 상한에서도 이 연결 구간의 이동은 빼지 않는다(엔진이 연결 항목의 위치를 모르는 소폭 허용 오차, ENG-LK-05).
+- `returnPoint ≠ origin`(재계획의 귀가지)과 AT-12 낮은 평점 제외는 이 문서 범위 밖이다. 엔진은 가중 점수 0.0 도 최하위로 유지한다. 재계획은 귀가지를 엔진이 아니라 호출자(보조 지점)가 처리한다.
 
 ## 5. 정리 후보 (이번 슬라이스에서 하지 않음)
 
 | 대상 | 내용 | 하지 않은 이유 | 다시 볼 시점 |
 |---|---|---|---|
-| `JourneySequencer.select(origin, rankings, matrix)` | 호출처가 main·test 어디에도 없는 코드(`selectRanked` 로 대체됨) | 지우면 engine-1 테스트 수정이 필요해 "기존 115건 수정 없이 통과" 합의가 깨진다 | 6주차 `lockedItems` 작업 |
+| `JourneySequencer.select(origin, rankings, matrix)` | 호출처가 main·test 어디에도 없는 코드(`selectRanked` 로 대체됨) | 지우면 engine-1 테스트 수정이 필요해 "기존 115건 수정 없이 통과" 합의가 깨진다 | 6주차 `lockedItems` 작업에서도 하지 않음. 다음에 engine 테스트를 건드릴 때 |
 | journey 통합 테스트의 `@DisplayName` | AC-A2·AC-JR-T4 문구가 `arrival_{k+1} = departure_k + travelToNext_k` 로 남아 있어 `+ rest` 를 담지 못한다(단언은 수정됨) | 수정 허용 범위가 단언 1줄이었다 | journey 계열 테스트를 다음에 건드릴 때 |
 | 응답의 휴식 필드(`restAfterMin` 등) | 프런트가 `arrivalTime(n+1) − departureTime(n) − travelTimeToNextMin(n)` 으로 계산 | 계약 JSON 변경이 필요하다 | 프런트 반응 확인 후 |
 
