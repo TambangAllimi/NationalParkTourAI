@@ -1,21 +1,24 @@
 /*
-  M-3 시트 위(어두운 배경 위)에 서 있는 반달이
+  M-3 시트 뒤에서 올라오는 반달이 (Figma M-3: 어두운 배경 위, 시트 뒤)
 
-  지금은 M-3용 공식 반달이 이미지가 없어서 같은 크기의 자리(placeholder)만 보여줘요.
-  TODO(디자인 자산): 이미지 파일이 생기면 아래 BANDALI_IMAGE에 경로만 넣어요.
-    예) web/public/images/m3/bandali_replan.png → '/images/m3/bandali_replan.png'
-  이미지를 못 불러오면 자동으로 placeholder로 돌아가요.
+  - 이미지: manage.png (반달이 상반신). 아랫부분은 시트가 가려요.
+  - 이 칸(.m3-bandali)은 예전 placeholder와 같은 높이를 그대로 차지해서 시트 위치·높이는 바뀌지 않아요.
+    큰 이미지는 칸 밖으로 넘쳐서 그려져요. (CSS .m3-bandali.has-image)
+  - 이미지를 못 불러오면 예전 원형 '반달이' placeholder로 돌아가요.
 */
 import { useState } from 'react'
 
-export const BANDALI_IMAGE = null
+export const BANDALI_IMAGE = '/images/characters/bandali/manage.png'
 
 function ReplanBandali({ compact }) {
   const [failed, setFailed] = useState(false)
   const showImage = BANDALI_IMAGE && !failed
 
   return (
-    <div className={`m3-bandali${compact ? ' is-compact' : ''}`} aria-hidden="true">
+    <div
+      className={`m3-bandali${compact ? ' is-compact' : ''}${showImage ? ' has-image' : ''}`}
+      aria-hidden="true"
+    >
       {showImage ? (
         <img className="m3-bandali-image" src={BANDALI_IMAGE} alt="" onError={() => setFailed(true)} />
       ) : (
