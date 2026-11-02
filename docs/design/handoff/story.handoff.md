@@ -342,7 +342,7 @@ return new VisitLogDto(items, tripMemo, diary)
 - **AC-ST-C3 (빈 본문):** `{"story":""}`, `{"story":" \n\n "}` → `BLANK`.
 - **AC-ST-C4 (제어 문자):** `"본문\u0007이다"`, `"본문\t이다"` → `MALFORMED`. `\n` 만 있으면 accepted.
 - **AC-ST-C5 (길이, 필수):** 한글 2000 코드 포인트 → accepted, 2001 → `TOO_LONG`. 한글 1999 + `"😀"` → accepted, 2000 + `"😀"` → `TOO_LONG`. 정규화로 줄어 2000 이하가 되면 accepted.
-- **AC-ST-C6 (언어, 필수):** 영어 문단(`"Today we walked…"`) → `NOT_KOREAN`. `"KTX를 타고 내장산에 갔다."` → accepted. 경계: 한글 8 + 영문 2 글자 → accepted(0.8), 한글 7 + 영문 3 → `NOT_KOREAN`. `"123 !!!"`(글자 0) → `NOT_KOREAN`. 숫자·문장부호는 비율 계산에서 빠진다.
+- **AC-ST-C6 (언어, 필수):** 영어 문단(`"Today we walked…"`) → `NOT_KOREAN`. `"KTX를 타고 내장산 탐방로 입구에 도착했다."`(한글 16/19 ≈ 0.84) → accepted. (S3 정정: 원래 예시 `"KTX를 타고 내장산에 갔다."` 는 9/12 = 0.75 라 0.8 규칙에서 거부되므로 예시를 바꿨다.) 경계: 한글 8 + 영문 2 글자 → accepted(0.8), 한글 7 + 영문 3 → `NOT_KOREAN`. `"123 !!!"`(글자 0) → `NOT_KOREAN`. 숫자·문장부호는 비율 계산에서 빠진다.
 - **AC-ST-C7 (규칙 순서):** 2001자 영어 → `TOO_LONG`. 제어 문자 + 영어 → `MALFORMED`.
 
 ### 6.4 D. Step F 서비스 — 여행자로서, 나는 AI 가 실패하면 이상한 글이 저장되지 않고 다시 시도할 수 있길 원한다. (단위, `StoryGenerationServiceTest`, `LlmClient` mock)

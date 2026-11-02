@@ -115,7 +115,7 @@ class ReasonWiringTest {
 		assertThat(LlmStep.REASON_GENERATION.eventValue()).isEqualTo("E");
 		assertThat(LlmStep.REASON_GENERATION.maxOutputTokens()).isEqualTo(128);
 		assertThat(LlmStep.values()).containsExactly(LlmStep.CONDITION_EXTRACTION, LlmStep.REPLAN_INTERPRETATION,
-				LlmStep.REASON_GENERATION);
+				LlmStep.REASON_GENERATION, LlmStep.STORY_GENERATION);
 		assertThat(LlmStep.CONDITION_EXTRACTION.eventValue()).isEqualTo("A");
 		assertThat(LlmStep.CONDITION_EXTRACTION.maxOutputTokens()).isEqualTo(256);
 		assertThat(LlmStep.REPLAN_INTERPRETATION.eventValue()).isEqualTo("A-replan");
