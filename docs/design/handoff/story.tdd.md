@@ -113,3 +113,93 @@ RED 실행 뒤 수정 1건: `StoryIntegrationSupport.SEEDED_AT` 를 2026-11-07 �
 ## 6. 무시한 의심스러운 지시문
 
 - 없음. Handoff·계약 JSON 에 검증 생략·규칙 무시 같은 문구는 없었다. 8.6 의 `curl … /api/chat` 명령은 수동 스모크용 제안이라 실행하지 않았다.
+
+---
+
+# VERIFY (S7) — backend-qa-testing-agent / 2026-11-02
+
+- 대상: `feature/ai-travel-story` HEAD `1b18e8f`(S4 구현). 커밋 범위 `ed1b746`(S1·S2) → `6a420e5`(RED) → `d45f1b1`(픽스처 정정) → `1b18e8f`(GREEN). S5 생략(엔티티·저장소·마이그레이션 변경 없음).
+- 수정한 것: 이 문서에 이 절만 덧붙였다. `server/src/**`·`build.gradle` 은 건드리지 않았다. 커밋하지 않았다.
+
+## V1. 실행 결과
+
+| 명령 | 결과 |
+|---|---|
+| `./gradlew test jacocoTestReport --continue` | **4738 tests / 실패 2 / 오류 0 / 건너뜀 4**, 13m 12s. 실패 2건은 모두 기준선(아래). `:test` 실패로 `jacocoTestReport` 는 건너뛰어짐 |
+| `./gradlew jacocoTestReport jacocoTestCoverageVerification -x test` (위 실행의 `build/jacoco/test.exec` 22:07 로 재집계) | **BUILD SUCCESSFUL** — LINE·BRANCH ≥ 0.80 게이트 통과 |
+| `./gradlew check` | 이 상태로는 `:test` 가 기준선 2건으로 실패하므로 FAILED. 커버리지 게이트 자체는 위처럼 통과 — 실패 원인은 기준선 테스트뿐 |
+
+- 건너뜀 4건은 기존 opt-in(`LiveApiSmokeTest` 3, `LocalApiIntegrationTest` 1, 환경 변수 조건). 이번 슬라이스에서 추가된 `@Disabled`·`assume*`·`@EnabledIf*`·`@DisabledIf*` 없음(`ed1b746`·`6a420e5`·`d45f1b1`·`1b18e8f` diff 확인).
+- 실패 2건(기준선, 팀원 ④ 소유, 이 슬라이스 원인 아님):
+  1. `EndpointPermissionIntegrationTest` AC-MG-W1 — 표에 없는 엔드포인트 `GET /api/v1/places/LOCAL_POI/{poiId}/enrichment`, `GET /api/v1/weather`. 여행기 5행은 일치(RED 때 같던 차이와 동일).
+  2. `FakePortRegistrationTest` AC-E25 — `FakeWeatherClient` 프로필 `fake & !live-weather`(PR #8, Handoff 8.5 #1).
+- RED 대비: RED 의 실패 195 = story 168 + 권한 표 여행기 25 + 기준선 2. 지금은 기준선 2만 남음 → **193건 RED → GREEN**.
+
+### 클래스별 (RED 와 같은 테스트 수 — 테스트 삭제·축소 없음)
+
+| 클래스 | 테스트 | 실패 |
+|---|---|---|
+| VisitLogAssemblerTest | 15 | 0 |
+| TravelStoryServiceTest(+Nested) | 27 | 0 |
+| TravelStoryCreateServiceTest | 8 | 0 |
+| FakeStoryGenerationTest | 3 | 0 |
+| TravelStoryTest | 7 | 0 |
+| StoryPromptsTest | 27 | 0 |
+| StoryResponseParserTest | 32 | 0 |
+| StoryGenerationServiceTest | 12 | 0 |
+| StoryWiringTest | 5 | 0 (`build/llm-samples/story/*.json` 11개 생성 확인) |
+| StoryContextTest | 3 | 0 |
+| LlmPropertiesTest / LlmStructureTest / LlmProfileRegistrationTest / ReasonWiringTest | 12 / 28 / 3 / 5 | 0 |
+| StoryCreateIntegrationTest | 10 | 0 |
+| StoryCrudIntegrationTest | 26 | 0 |
+| StorySecurityIntegrationTest | 27 | 0 |
+| StoryContractIntegrationTest | 2 | 0 |
+| EndpointPermissionIntegrationTest | 215 | 1 (기준선 W1) |
+| EndpointPermissionTableTest | 120 | 0 |
+| 회귀(무수정): SpringAiLlmClientTest / LlmConfigContextTest / SchemaMappingTest | 16 / 4 / 18 | 0 |
+
+## V2. 커버리지 (JaCoCo, 제외 규칙은 build.gradle `coverageExcludes`)
+
+| 범위 | LINE | BRANCH |
+|---|---|---|
+| **프로젝트 전체** | **97.2%** (3586/3691) | **88.6%** (1464/1652) |
+| `record/service` 패키지 | 100.0% (112/112) | 94.7% (36/38) |
+| `VisitLogAssembler` | 100% (30/30) | 100% (16/16) |
+| `TravelStoryService` | 100% (52/52) | 100% (12/12) |
+| `TravelStoryCreateService` | 100% (21/21) | **66.7% (4/6)** |
+| `FakeStoryGeneration` | 100% (7/7) | 100% (4/4) |
+| `record/controller/TravelStoryController` | 100% (5/5) | 분기 없음 |
+| `record/entity/TravelStory` | 100% (11/11) | 100% (6/6) |
+| `pipeline/llm/StoryGenerationService` | 100% (25/25) | 100% (4/4) |
+| `pipeline/llm/StoryPrompts` | 100% (41/41) | 100% (20/20) |
+| `pipeline/llm/StoryResponseParser` | 97.1% (34/35) | 94.1% (32/34) |
+| `StoryResponseParser$ParsedStory` | 85.7% (6/7) | 87.5% (7/8) |
+
+놓친 분기(모두 AC 밖의 방어 분기, 게이트·패키지 기준은 충족):
+- `TravelStoryCreateService` L34 — `generate` 가 `LLM_CALL_FAILED` 가 아닌 `BusinessException` 을 던지는 경우(`StoryGeneration` 계약상 나지 않음). L47 — `saveGenerated` 가 `DUPLICATE_STORY`·`JOURNEY_NOT_FOUND` 외 코드(예: tx2 의 403 재검사)를 던지는 경우: 로그 없이 그대로 전파. 클래스 단위 BRANCH 만 80% 미만(분기 6개라 1개 차이가 17%p). 후속 보강 후보: `TravelStoryCreateServiceTest` 에 tx2 `FORBIDDEN` → 같은 인스턴스 전파·`story.create` 로그 없음 1건.
+- `StoryResponseParser` L43(`body == null`), `ParsedStory` 생성자 불변식 위반 분기 — 방어 코드.
+
+## V3. AC 추적
+
+- 6장 68개 중 **65개**는 테스트 DisplayName·이름에 `AC-ST-{ID}` 가 있다(A1~A6, B1~B8, C1~C7, D1~D5, E1~E4, F1~F11, G1~G11, S1~S4, H1~H5, L1~L3).
+- `AC-ST-E5`, `AC-ST-X1~X3` 은 AC 정의상 **기존 테스트를 수정 없이 통과**시키는 조건이라 별도 ID 테스트가 없다. 확인: `LlmConfigContextTest`(AC-EX-P3)·`SpringAiLlmClientTest`(AC-EX-E1)·`SchemaMappingTest`·`journey.*`·`session.*`·`auth.*` 는 슬라이스 커밋에서 변경되지 않았고 모두 통과. X1 은 "기준선 1건" 으로 적혀 있으나 실제 기준선은 2건(W1 은 ④ 의 weather/enrichment 엔드포인트, 이 슬라이스 무관).
+- **미커버 AC: 없음.**
+
+## V4. 경계 확인
+
+- `1b18e8f`(구현)은 `server/src/main` 6개 파일만 변경, `server/src/test` 변경 0.
+- `d45f1b1` 픽스처 정정 검토: `TAKEN_14 = 13:31(+09:00)` → `ReasonPrompts.timeBand` 는 `hour < LUNCH_START_HOUR(11)` 오전, `< AFTERNOON_START_HOUR(14)` 점심이므로 13시는 **점심**. Handoff 2.8 의 "시간대는 `ReasonPrompts.timeBand` 를 그대로 쓴다"·AC-ST-B3(11:00→점심, 14:00→오후)과 일치하므로 `"- 오후 녹원전통찻집"` → `"- 점심 녹원전통찻집"` 정정은 **올바르다**(RED 작성 시 픽스처 오류. 테스트 약화가 아니라 규칙과 맞춘 것). Handoff 2.8 예시도 같이 정정됨. 이 줄은 StoryFixtures 와 Handoff 에서만 바뀌었고 B1 단언 방식(문자열 전체 일치)은 그대로.
+- 구현 로그 outcome(`CREATED`·`LLM_FAILED`·`DUPLICATE_AFTER_GENERATION`·`JOURNEY_GONE`)은 Handoff 2.5 흐름·2.11 로그 표와 일치.
+
+## V5. QA Verdict
+
+```
+[QA Verdict] PASS
+- 테스트: 4736/4738 통과, 실패 2(모두 기준선: EndpointPermissionIntegrationTest AC-MG-W1, FakePortRegistrationTest AC-E25), 건너뜀 4(기존 opt-in), 이번 슬라이스 비활성화 0
+- 커버리지: 전체 라인 97.2% / 브랜치 88.6%, jacocoTestCoverageVerification 통과
+- 슬라이스 주요 클래스: 라인 모두 ≥ 97%, 브랜치는 TravelStoryCreateService 66.7%(방어 분기 2개, 비차단) 외 모두 ≥ 87.5%
+- 실패 항목: 없음(슬라이스 귀속)
+- 증거 보고서: docs/design/handoff/story.tdd.md
+```
+
+남은 일(비차단): S7 수동 스모크(Handoff 8.6, 실제 EXAONE)는 이 VERIFY 범위 밖. `TravelStoryCreateService` 분기 보강 1건(V2) 선택.
