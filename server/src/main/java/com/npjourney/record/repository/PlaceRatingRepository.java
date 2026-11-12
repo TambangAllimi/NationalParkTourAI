@@ -11,11 +11,23 @@ import org.springframework.data.repository.Repository;
  */
 public interface PlaceRatingRepository extends Repository<TravelStory, Long> {
 
-    /** S2 뼈대: 빈 결과를 돌려주는 자리표시 쿼리(컨텍스트 기동용). S5 에서 실제 집계로 바꾼다. */
+    /** 장소별 (평점 합, 여행 수). 한 여행 안의 같은 장소 항목은 DISTINCT 로 한 번만 센다. */
     @Query(nativeQuery = true, value = """
-            SELECT CAST(NULL AS TEXT) AS place_type, CAST(NULL AS BIGINT) AS place_ref_id,
-                   CAST(NULL AS BIGINT) AS rating_sum, CAST(NULL AS BIGINT) AS rating_count
-            WHERE FALSE
+            SELECT v.place_type AS place_type,
+                   v.place_ref_id AS place_ref_id,
+                   CAST(SUM(v.rating) AS BIGINT) AS rating_sum,
+                   CAST(COUNT(*) AS BIGINT) AS rating_count
+            FROM (
+                SELECT DISTINCT ji.journey_id, ji.place_type, ji.place_ref_id, ts.rating
+                FROM travel_story ts
+                JOIN journey_item ji ON ji.journey_id = ts.journey_id
+                WHERE ts.rating IS NOT NULL
+                  AND (ji.is_completed = TRUE
+                       OR EXISTS (SELECT 1 FROM photo p
+                                  WHERE p.journey_item_id = ji.item_id
+                                    AND p.match_status IN ('auto', 'manual')))
+            ) v
+            GROUP BY v.place_type, v.place_ref_id
             """)
     List<PlaceRatingRow> aggregateVisitedPlaceRatings();
 }

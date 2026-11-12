@@ -15,6 +15,10 @@ public final class RatingWeightPolicy {
     }
 
     public static double weightOf(long ratingSum, long ratingCount) {
-        throw new UnsupportedOperationException("S4 에서 구현");
+        if (ratingCount <= 0) {
+            return NEUTRAL_WEIGHT;
+        }
+        double adjustedMean = (ratingSum + PRIOR_MEAN * PRIOR_COUNT) / (ratingCount + PRIOR_COUNT);
+        return adjustedMean / NEUTRAL_RATING;
     }
 }
