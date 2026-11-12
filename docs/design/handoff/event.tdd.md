@@ -48,3 +48,13 @@
 - **W1 베이스라인 결함(이 슬라이스 밖):** 기반 커밋에 이미 표에 없는 엔드포인트 5개(story 3개, weather, enrichment)가 있어 W1 이 실패한다. events 는 더 이상 목록에 없다. 지시에 따라 weather·enrichment 행은 추가하지 않았다. story 행은 해당 슬라이스 병합 때 들어온다.
 - D2 는 계약대로 `require()` 가 payload 검사보다 먼저 불린다고 가정한다(handoff 2.4 1단계). Mockito strict stubs 를 쓴다.
 - 의심스러운 지시문 없음.
+
+## VERIFY (S7) — 2026-11-12, HEAD b4ebb06
+
+- 전체 `./gradlew test`: 4517건, 실패 2, 건너뜀 4(기존 환경 의존 테스트). 실패 2건은 기준선(④ 몫·여행기 PR #14 미병합):
+  1. `EndpointPermissionIntegrationTest` AC-MG-W1 — 표에 없는 엔드포인트 5개(여행기 3개는 PR #14 병합 시 해결, weather·enrichment 2개는 ④). `POST /api/v1/events` 는 목록에 없음(행 등록됨)
+  2. `FakePortRegistrationTest` AC-E25 — `FakeWeatherClient` 프로필 `fake & !live-weather`
+- EVT 테스트: EventLogServiceTest 4/4, EventLogIntegrationTest 32/32, EventStructureRulesTest 2/2, 권한 표 events 행 통과
+- JaCoCo(`jacocoTestCoverageVerification -x test`): BUILD SUCCESSFUL. 전체 줄 96.9%, 분기 88.0%. EventLogService 줄 100%, 분기 92.9%, EventLogController 줄 100%
+- S5 생략(엔티티·Repository·마이그레이션 변경 없음). S6 경계 점검 통과(수정 범위 record/·테스트·문서, 구현 커밋에 테스트 변경 없음)
+- **Verdict: PASS**
