@@ -28,6 +28,9 @@ export const REPLAN_COPY = {
 }
 
 // 칩 code → 화면 문구 (요약·디버그용)
+// 칩에는 없지만 서버(EDT-05)가 자유 텍스트를 해석해 돌려줄 수 있는 코드
+const EXTRA_REASON_LABELS = { DELAY: '일정 지연', WEATHER: '날씨 변화' }
+
 export function reasonLabel(code) {
-  return REPLAN_REASON_OPTIONS.find((option) => option.code === code)?.label ?? code
+  return REPLAN_REASON_OPTIONS.find((option) => option.code === code)?.label ?? EXTRA_REASON_LABELS[code] ?? code
 }

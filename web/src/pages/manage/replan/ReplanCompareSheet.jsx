@@ -19,7 +19,9 @@ import './ReplanCompareSheet.css'
   - summary: M-1 진행 정보 { current }
   - proposal: useReplanFlow의 변경안 { request, reasonText, ... }
   - comparison: replanCompare.js compareJourneys() 결과
-  - applyStatus / applyError: 'idle' | 'applying' | 'error'
+  - applyStatus / applyError: 'idle' | 'applying' | 'error' | 'conflict'
+      conflict(409): 일정이 이미 바뀌었어요. 적용 버튼을 막고 '다시 요청'을 안내해요.
+  - lockedNotice: 고정 구간 안내 문구 (실제 모드는 서버 동결 규칙 문구)
   - onApply / onRequestAgain / onCancel
 
   적용 중에는 닫기·취소·다시 요청을 막아요(결과가 오기 전에 화면이 바뀌지 않게).
@@ -30,12 +32,14 @@ function ReplanCompareSheet({
   comparison,
   applyStatus,
   applyError,
+  lockedNotice = '✓ 완료한 일정은 그대로 유지해요. 진행 중인 일정 이후의 남은 일정만 바꿨어요.',
   onApply,
   onRequestAgain,
   onCancel,
 }) {
   const isApplying = applyStatus === 'applying'
-  const canApply = comparison.hasChanges && !isApplying
+  const isConflict = applyStatus === 'conflict'
+  const canApply = comparison.hasChanges && !isApplying && !isConflict
 
   // Esc 닫기(=취소) + 뒤 화면 스크롤 잠금
   useEffect(() => {
@@ -57,7 +61,8 @@ function ReplanCompareSheet({
 
   const { current } = summary
   const { returnTime, totals } = comparison
-  const reasons = requestSummary(proposal.request)
+  // 글만 보냈으면 서버가 해석한 코드(EDT-05 reasonCodes)로 요약해요.
+  const reasons = requestSummary(proposal.request) || requestSummary({ reasonCodes: proposal.reasonCodes })
 
   return (
     <div className="m3-layer m4-layer">
@@ -99,9 +104,7 @@ function ReplanCompareSheet({
               )}
             </section>
 
-            <p className="m4-locked-notice">
-              ✓ 완료한 일정은 그대로 유지해요. 진행 중인 일정 이후의 남은 일정만 바꿨어요.
-            </p>
+            <p className="m4-locked-notice">{lockedNotice}</p>
 
             {!comparison.hasChanges && (
               <p className="m4-no-change" role="status">
@@ -153,11 +156,15 @@ function ReplanCompareSheet({
               {/* TODO: 보행 거리·시간 데이터가 생기면 여기에 '걷는 시간' 비교를 더해요. (지금 Journey 응답에 없음) */}
             </section>
 
-            <ReplanChangeReason request={proposal.request} proposalReason={proposal.reasonText} />
+            <ReplanChangeReason
+              request={proposal.request}
+              proposalReason={proposal.reasonText}
+              interpretedCodes={proposal.reasonCodes}
+            />
           </div>
 
           <div className="m3-footer">
-            {applyStatus === 'error' && (
+            {(applyStatus === 'error' || isConflict) && (
               <p className="m3-error" role="alert">
                 {applyError}
               </p>

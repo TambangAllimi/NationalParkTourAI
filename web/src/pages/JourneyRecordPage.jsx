@@ -11,7 +11,7 @@ import {
   saveJourneyRecord,
   uploadJourneyPhotos,
 } from '../api/journeyRecordApi.js'
-import { generateJourneyStory, peekJourneyStory } from '../api/journeyStoryApi.js'
+import { generateJourneyStory, getJourneyStory, peekJourneyStory } from '../api/journeyStoryApi.js'
 import { writeJourneyRecord } from '../mocks/data/journeyRecords.js'
 import { buildProgressEntries, getInitialCompletedKeys } from './manage/progressStatus.js'
 import { getJourneyRuntime } from './manage/journeyRuntimeStore.js'
@@ -102,6 +102,8 @@ function JourneyRecordPage() {
   const [storyGen, setStoryGen] = useState(IDLE) // 'idle' | 'generating' | 'error'
   // 실제 모드 메모 입력값 { journeyId, value }. null이면 서버 memo를 그대로 보여줘요.
   const [memoDraft, setMemoDraft] = useState(null)
+  // 실제 모드: 이 Journey에 AI 여행기가 이미 있는지 (STY-02) { journeyId, story | null }
+  const [serverStory, setServerStory] = useState(null)
   // 저장 중복 요청 막기 (같은 순간 두 번 눌러도 한 번만)
   const savingRef = useRef(false)
   // 'AI 여행기 만들기' 진행 중 (저장 → 생성 → 이동 전체)
@@ -167,7 +169,29 @@ function JourneyRecordPage() {
   const isSaving = save.status === 'saving'
   const isGenerating = storyGen.status === 'generating'
   // 이미 만든 여행기가 있으면 다시 만들지 않고 R-2로 가요(사용자가 고친 본문을 덮어쓰지 않게)
-  const existingStory = peekJourneyStory(journeyId)
+  // 실제 모드는 종료된 Journey일 때 STY-02로 확인해요. 확인 전에는 버튼을 잠깐 막아요.
+  const storyChecked = !SERVER_MODE || !isCompleted || serverStory?.journeyId === journeyId
+  const existingStory = SERVER_MODE
+    ? serverStory?.journeyId === journeyId
+      ? serverStory.story
+      : null
+    : peekJourneyStory(journeyId)
+
+  useEffect(() => {
+    if (!SERVER_MODE || !isCompleted || serverStory?.journeyId === journeyId) return undefined
+    let ignore = false
+    getJourneyStory(journeyId)
+      .then((story) => {
+        if (!ignore) setServerStory({ journeyId, story })
+      })
+      .catch(() => {
+        // 확인에 실패해도 만들기는 할 수 있어요. 이미 있으면 STY-01이 409 → 기존 여행기로 열어요.
+        if (!ignore) setServerStory({ journeyId, story: null })
+      })
+    return () => {
+      ignore = true
+    }
+  }, [isCompleted, journeyId, serverStory])
 
   const updatePhotos = (updater) => setRecord((prev) => ({ ...prev, photos: updater(prev.photos) }))
 
@@ -331,11 +355,18 @@ function JourneyRecordPage() {
     setRecord((prev) => ({ ...prev, storyInput }))
     setStoryGen({ status: 'generating', error: '' })
     try {
-      await generateJourneyStory(journeyId, storyInput, { scenario: storyScenario })
+      // 실제 모드: STY-01 (본문 없음). 409 DUPLICATE_STORY면 기존 여행기(STY-02)를 받아 와요.
+      const story = await generateJourneyStory(journeyId, storyInput, { scenario: storyScenario })
+      if (SERVER_MODE) setServerStory({ journeyId, story })
       setStoryGen(IDLE)
       openStory()
-    } catch {
-      setStoryGen({ status: 'error', error: '여행기를 만들지 못했어요. 기록은 그대로 있어요. 다시 시도해 주세요.' })
+    } catch (error) {
+      const fallback = '여행기를 만들지 못했어요. 기록은 그대로 있어요. 다시 시도해 주세요.'
+      // 502 LLM_CALL_FAILED는 서버 연결 문제가 아니라 AI 생성 실패예요(아무것도 저장되지 않음 → 다시 시도)
+      setStoryGen({
+        status: 'error',
+        error: error?.code === 'LLM_CALL_FAILED' ? fallback : getErrorMessage(error, fallback),
+      })
     }
   }
 
@@ -421,7 +452,7 @@ function JourneyRecordPage() {
                     type="button"
                     className="r1-cta"
                     onClick={handleCreateStory}
-                    disabled={(!storyReady && !existingStory) || isSaving || isGenerating}
+                    disabled={(!storyReady && !existingStory) || isSaving || isGenerating || !storyChecked}
                   >
                     {isSaving
                       ? '기록 저장 중…'

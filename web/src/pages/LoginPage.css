@@ -129,6 +129,97 @@
   margin-top: 6px;
 }
 
+/* 폼 제목 · 안내 · 오류 */
+.s1-form-title {
+  margin: 0;
+
+  color: var(--color-text-primary);
+
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.s1-help {
+  margin: 0;
+
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+
+.s1-error {
+  margin: 0;
+
+  color: #B3261E;
+
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+
+.s1-expired {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+/* 회원가입 ↔ 로그인 전환 · 게스트 */
+.s1-alt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.s1-alt-row {
+  margin: 0;
+
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-caption);
+}
+
+.s1-link-button {
+  padding: 4px 2px;
+
+  background: none;
+  border: none;
+
+  color: var(--color-primary);
+
+  font-family: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+
+  cursor: pointer;
+}
+
+.s1-guest-button {
+  padding: 8px 12px;
+
+  background: none;
+  border: none;
+
+  color: var(--s1-text-muted);
+
+  font-family: inherit;
+  font-size: var(--font-size-caption);
+
+  cursor: pointer;
+}
+
+.s1-link-button:disabled,
+.s1-guest-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .s1-notice {
   margin: 0;
 

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 
 import Header from '../components/common/Header.jsx'
+import { USE_MOCK_API, getErrorMessage } from '../api/apiClient.js'
+import { getJourney } from '../api/journeyApi.js'
 import { peekJourneyRecord } from '../api/journeyRecordApi.js'
 import { getJourneyStory, rateJourneyStory, saveJourneyStoryBody } from '../api/journeyStoryApi.js'
 import TempNotice from './journey/TempNotice.jsx'
@@ -33,7 +35,14 @@ import './JourneyStoryPage.css'
   - 사진: R-1 기록에서 읽기만 해요(peekJourneyRecord). R-2는 R-1 기록·M-1 진행 상태를 바꾸지 않아요.
   - 여행기 저장(STY-03)과 평가(STY-04)는 따로예요. 평가를 안 해도 저장한 여행기는 남아요.
 
-  주소 뒤 임시 확인용: ?storySave=ERROR (저장 실패) / ?rating=ERROR (평가 실패)
+  실제 모드 (VITE_USE_MSW=false, 2026-11-13)
+  - 들어오면 STY-02로 서버 여행기를 읽어요(+ 제목·날짜용 JRN-02). 없으면(404·일기만) '아직 만든 여행기가 없어요'.
+    조회 실패(인증·서버 오류)는 오류 문구 + 다시 시도.
+  - '저장' → STY-03 PUT { content }. 서버 저장 성공 응답을 받은 뒤에만 '저장했어요'. 실패하면 고친 글은 입력칸에 그대로.
+  - 평가 '확인' → STY-04 PUT /story/rating.
+  - 사진은 업로드·매칭 API 연결 전이라 보이지 않아요.
+
+  주소 뒤 임시 확인용(mock): ?storySave=ERROR (저장 실패) / ?rating=ERROR (평가 실패)
   (생성 실패 ?story=ERROR 는 R-1에서 확인해요. M-1 주소에 붙이면 R-1 → R-2까지 그대로 넘어가요)
 */
 const IDLE = { status: 'idle', error: '' }
@@ -50,7 +59,11 @@ function JourneyStoryPage() {
   // R-1(만들기)·R-3(목록)에서 들어왔으면 뒤로가기는 그 화면으로
   const cameFromScreen = Boolean(location.state?.from)
 
-  const [loaded, setLoaded] = useState(null) // { journeyId, story | null }
+  const [loaded, setLoaded] = useState(null) // { journeyId, story | null, journey?, error? }
+  const [reloadCount, setReloadCount] = useState(0)
+  // 저장·평가 연타 막기 (state는 다음 그리기 전까지 바뀌지 않아서 ref로 막아요)
+  const savingRef = useRef(false)
+  const ratingRef = useRef(false)
   const [viewMode, setViewMode] = useState(location.state?.viewMode ?? STORY_VIEW_MODE.EDITABLE)
   const [isEditing, setIsEditing] = useState(false)
   const [draft, setDraft] = useState('')
@@ -67,18 +80,32 @@ function JourneyStoryPage() {
 
   useEffect(() => {
     let ignore = false
-    getJourneyStory(journeyId).then((story) => {
-      if (!ignore) setLoaded({ journeyId, story })
-    })
+    // 실제 모드: 여행기에는 제목·날짜가 없어서 Journey(JRN-02)도 같이 읽어요. Journey 실패는 제목만 빠져요.
+    const journeyRequest = USE_MOCK_API ? Promise.resolve(null) : getJourney(journeyId).catch(() => null)
+    Promise.all([getJourneyStory(journeyId), journeyRequest])
+      .then(([story, journey]) => {
+        if (!ignore) setLoaded({ journeyId, story, journey, error: null })
+      })
+      .catch((error) => {
+        if (!ignore) setLoaded({ journeyId, story: null, journey: null, error })
+      })
     return () => {
       ignore = true
     }
-  }, [journeyId])
+  }, [journeyId, reloadCount])
 
-  const story = loaded?.journeyId === journeyId ? loaded.story : null
-  const isLoading = !loaded || loaded.journeyId !== journeyId
+  const current = loaded?.journeyId === journeyId ? loaded : null
+  const story = current?.story ?? null
+  const loadError = current?.error ?? null
+  const isLoading = !current
   const isReadOnly = viewMode === STORY_VIEW_MODE.READ_ONLY
-  const setStory = (next) => setLoaded({ journeyId, story: next })
+  const setStory = (next) => setLoaded((prev) => ({ ...prev, journeyId, story: next, error: null }))
+  const storyTitle = story?.storyInput?.title ?? current?.journey?.title ?? ''
+  const storyDate = story?.storyInput?.tripDate ?? current?.journey?.startDate ?? null
+  const retryLoad = () => {
+    setLoaded(null)
+    setReloadCount((count) => count + 1)
+  }
 
   // R-1 기록은 읽기만 (사진 미리보기 주소 재사용)
   const recordPhotos = peekJourneyRecord(journeyId)?.photos ?? []
@@ -109,6 +136,8 @@ function JourneyStoryPage() {
   }
 
   const handleSave = async () => {
+    if (savingRef.current) return
+    savingRef.current = true
     const content = isEditing ? draft : story.body
     setSave({ status: 'saving', error: '' })
     try {
@@ -117,9 +146,14 @@ function JourneyStoryPage() {
       setIsEditing(false)
       setDraft('')
       setSave(IDLE)
-    } catch {
+    } catch (error) {
       // 고친 내용(draft)은 그대로 두고 다시 저장할 수 있게 해요
-      setSave({ status: 'error', error: '여행기를 저장하지 못했어요. 고친 내용은 그대로 있어요. 다시 시도해 주세요.' })
+      setSave({
+        status: 'error',
+        error: `${getErrorMessage(error, '여행기를 저장하지 못했어요.')} 고친 내용은 그대로 있어요. 다시 시도해 주세요.`,
+      })
+    } finally {
+      savingRef.current = false
     }
   }
 
@@ -146,10 +180,16 @@ function JourneyStoryPage() {
     if (rate.status === 'error') setRate(IDLE)
   }
   const handleSubmitRating = async () => {
+    if (ratingRef.current) return
+    ratingRef.current = true
     setRate({ status: 'saving', error: '' })
     try {
-      // 프론트 mock 필드: { rating, reuseIntent } (설계서 StoryRatingRequestDto와 같은 이름)
-      const rated = await rateJourneyStory(journeyId, { rating, reuseIntent }, { scenario: ratingScenario })
+      // { rating, reuseIntent } (계약 story.rating.json과 같은 이름)
+      const rated = await rateJourneyStory(
+        journeyId,
+        { rating, reuseIntent },
+        { scenario: ratingScenario, saved: Boolean(story?.saved && story.body === story.savedBody) },
+      )
       setStory(rated)
       setChoice(null)
       setRate({ status: 'done', error: '' })
@@ -158,8 +198,13 @@ function JourneyStoryPage() {
       moveTimerRef.current = setTimeout(() => {
         navigate('/journeys', { state: { tab: 'COMPLETED' } })
       }, RATING_DONE_DELAY_MS)
-    } catch {
-      setRate({ status: 'error', error: '평가를 저장하지 못했어요. 고른 값은 그대로 있어요. 다시 시도해 주세요.' })
+    } catch (error) {
+      setRate({
+        status: 'error',
+        error: `${getErrorMessage(error, '평가를 저장하지 못했어요.')} 고른 값은 그대로 있어요. 다시 시도해 주세요.`,
+      })
+    } finally {
+      ratingRef.current = false
     }
   }
   const ratingStatus = rate.status === 'idle' && story?.evaluated ? 'done' : rate.status
@@ -171,7 +216,16 @@ function JourneyStoryPage() {
       <main className="b1-content r2-content">
         {isLoading && <p className="b1-status">여행기를 불러오는 중이에요.</p>}
 
-        {!isLoading && !story && (
+        {!isLoading && loadError && (
+          <div className="r2-missing" role="alert">
+            <p>{getErrorMessage(loadError, '여행기를 불러오지 못했어요.')}</p>
+            <button type="button" className="r2-action" onClick={retryLoad}>
+              다시 시도
+            </button>
+          </div>
+        )}
+
+        {!isLoading && !loadError && !story && (
           <div className="r2-missing">
             <p>아직 만든 여행기가 없어요.</p>
             <p className="r2-empty">여행 기록 화면에서 'AI 여행기 만들기'를 눌러 주세요.</p>
@@ -185,10 +239,10 @@ function JourneyStoryPage() {
           <>
             <section className="r2-title-block">
               <p className="r2-eyebrow">{STORY_COPY.draftLabel}</p>
-              <h1 className="r2-title">{story.storyInput?.title}</h1>
+              <h1 className="r2-title">{storyTitle}</h1>
               <p className="r2-date">
-                {tripDateText(story.storyInput?.tripDate)}
-                {story.storyInput?.tripDate ? ' · ' : ''}
+                {tripDateText(storyDate)}
+                {storyDate ? ' · ' : ''}
                 {STORY_COPY.draftHint}
               </p>
             </section>

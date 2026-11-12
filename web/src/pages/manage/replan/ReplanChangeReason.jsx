@@ -9,10 +9,12 @@ import { requestSummary } from './replanCompare.js'
   props
   - request: 보낸 ReplanRequestDto { reasonCodes, reasonText }
   - proposalReason: 변경안 reasonText (줄바꿈 \n 으로 여러 줄)
+  - interpretedCodes: (실제 모드) 칩 없이 글만 보냈을 때 서버가 해석한 사유 코드 (EDT-05 reasonCodes)
 */
-function ReplanChangeReason({ request, proposalReason }) {
+function ReplanChangeReason({ request, proposalReason, interpretedCodes }) {
   const chips = requestSummary(request)
   const userText = request?.reasonText
+  const interpreted = !chips ? requestSummary({ reasonCodes: interpretedCodes }) : ''
 
   return (
     <section className="m4-reason" aria-labelledby="m4-reason-title">
@@ -25,6 +27,7 @@ function ReplanChangeReason({ request, proposalReason }) {
           <div className="m4-reason-value">
             {chips && <span>{chips}</span>}
             {userText && <span className="m4-reason-quote">“{userText}”</span>}
+            {interpreted && <span>→ 이렇게 이해했어요: {interpreted}</span>}
           </div>
         </div>
       )}

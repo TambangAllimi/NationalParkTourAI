@@ -51,8 +51,9 @@ export function buildJourneyRoute(journey) {
     item: null,
   }
 
+  // viewKey: M-4 재계획 비교에서만 붙이는 표시용 키 (서버 새 항목은 itemId가 null이라서). 서버로 보내지 않아요.
   const placeStops = items.map((item, index) => ({
-    key: `item-${item.itemId}`,
+    key: item.viewKey ?? `item-${item.itemId}`,
     kind: 'PLACE',
     markerNo: index + 2,
     name: item.placeName,

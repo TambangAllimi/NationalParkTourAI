@@ -3,7 +3,7 @@ import { ApiError, USE_MOCK_API, apiRequest } from './apiClient.js'
 import { ensureGuestSession } from './authApi.js'
 import { readJourneyStory } from '../mocks/data/journeyStories.js'
 import { peekJourneyRecord } from './journeyRecordApi.js'
-import { getMyJourneys } from './journeyListApi.js'
+import { getJourneySummariesFromServer, getMyJourneys, getMyJourneysWithStories } from './journeyListApi.js'
 import { getJourney } from './journeyApi.js'
 import { getJourneyRuntime } from '../pages/manage/journeyRuntimeStore.js'
 import { computeSuggestions } from '../pages/profile/profileHelpers.js'
@@ -13,7 +13,7 @@ import { getStoryPhotos, splitParagraphs } from '../pages/story/storyHelpers.js'
 /*
   R-4 내 여행 프로필 API
   - 취향 조회·저장(getMyProfile, saveMyProfile)은 VITE_USE_MSW=false면 실제 Spring Boot(USR-02/03)를 불러요.
-  - 과거 여정·추천(getProfileHistory), 저장한 AI 여행기(getSavedStories)는 아직 mock이에요.
+  - 저장한 AI 여행기(getSavedStories) 실제 모드: JRN-03 + 종료 Journey마다 STY-02, AI 본문(content)이 있는 것만 (2026-11-13)
 
   실제 모드 (백엔드 docs/contracts/user.profile.get.json / user.profile.put.json)
   - userId: ensureGuestSession()이 준 게스트 userId (토큰의 본인). 없으면 오류 → 화면의 '다시 시도'
@@ -197,7 +197,8 @@ function withDetail(summary, detail) {
 }
 
 async function getProfileHistoryFromServer() {
-  const summaries = await getMyJourneys()
+  // 여행기(STY-02)는 AI 여행기 탭에서만 불러요(같은 화면에서 중복 조회하지 않게).
+  const summaries = await getJourneySummariesFromServer()
   const completedIds = summaries.filter((summary) => summary.status === 'COMPLETED').map((summary) => summary.journeyId)
   const results = await Promise.allSettled(completedIds.map((journeyId) => getJourney(journeyId)))
   const detailById = new Map()
@@ -250,6 +251,26 @@ export async function getProfileHistory() {
                      목록 API를 만들지, JRN-03 + STY-02(N+1)로 할지 팀 결정 필요(AT-09).
 */
 export async function getSavedStories({ scenario } = {}) {
+  if (!USE_MOCK_API) {
+    const journeys = await getMyJourneysWithStories()
+    return journeys
+      .filter((journey) => journey.story)
+      .map(({ story, ...journey }) => {
+        const [firstParagraph] = splitParagraphs(story.body)
+        return {
+          journeyId: journey.journeyId,
+          title: journey.title,
+          tripDate: journey.startDate,
+          region: journey.region,
+          rating: story.rating ?? null,
+          excerpt: firstParagraph ?? '',
+          coverPhoto: null, // 사진 업로드·매칭 API는 아직 연결 전
+          generatedAt: story.generatedAt ?? null,
+        }
+      })
+      .sort((a, b) => String(b.generatedAt ?? b.tripDate).localeCompare(String(a.generatedAt ?? a.tripDate)))
+  }
+
   const summaries = await getMyJourneys()
   if (isScenario(scenario, 'ERROR')) throw new Error('SAVED_STORIES_FAILED')
   if (isScenario(scenario, 'EMPTY')) return []

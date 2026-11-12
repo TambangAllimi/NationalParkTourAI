@@ -72,7 +72,8 @@ function ReplanScheduleComparison({ title, rows, dayCount, side }) {
                   )}
                 </div>
                 <span className={`m4-status is-${row.status.toLowerCase()}`}>
-                  {row.status === PROGRESS_STATUS.PLANNED ? '예정' : PROGRESS_LABELS[row.status]}
+                  {row.statusLabel ??
+                    (row.status === PROGRESS_STATUS.PLANNED ? '예정' : PROGRESS_LABELS[row.status])}
                 </span>
               </div>
             </li>

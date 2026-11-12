@@ -20,7 +20,7 @@ import ProgressChecklist from './manage/ProgressChecklist.jsx'
 import ReplanEntry from './manage/ReplanEntry.jsx'
 import ReplanCompareSheet from './manage/replan/ReplanCompareSheet.jsx'
 import ReplanRequestSheet from './manage/replan/ReplanRequestSheet.jsx'
-import { compareJourneys } from './manage/replan/replanCompare.js'
+import { compareReplanProposal, frozenCountOf } from './manage/replan/replanCompare.js'
 import { REPLAN_STEP, useReplanFlow } from './manage/replan/useReplanFlow.js'
 import { useJourneyLive } from './manage/useJourneyLive.js'
 import WeatherSummary from './manage/WeatherSummary.jsx'
@@ -52,8 +52,13 @@ import './JourneyProgressPage.css'
   - R-1로 갈 때 서버 기준 값을 넘겨 두지만, R-1 실제 모드는 JRN-02를 직접 읽어서 이 값을 쓰지 않아요(2026-11-11).
     지금은 M-1로 돌아왔을 때 귀가 체크를 이어받는 용도로만 남아 있어요.
 
-  재계획(M-3·M-4)은 아직 mock이라 실제 모드에서는 변경안 '적용'을 막고 안내만 보여줘요.
-  TODO(EDT-05/06 연동): 적용 성공 후 live를 다시 받아요.
+  재계획(M-3·M-4): EDT-05 제안 → M-4 비교 → EDT-06 적용 (2026-11-12 연결)
+  - 비교는 EDT-05 응답(before·after·timing)으로 그려요. 서버 동결 구간(마지막 완료 항목까지)은 고정이에요.
+  - 적용 중에는 주기 갱신과 완료 체크를 멈춰요(beginMutation · pending 'replan').
+  - 적용 성공 → EDT-06 Journey로 화면을 먼저 바꾸고 JRN-06을 다시 받아요.
+      다시 받기만 실패하면 기존 '갱신 실패' 안내만 나와요(적용은 된 상태).
+  - 409 → 일정을 다시 받아요. M-4는 적용 버튼을 막고 '다시 요청'을 안내해요.
+  - 동결 구간 뒤에 남은 항목이 없으면 재계획 버튼을 숨겨요(서버가 400을 줘요).
 */
 const MAP_STATUS_NOW = MAP_STATUS.FALLBACK
 const RETURN_KEY = 'return'
@@ -208,11 +213,34 @@ function JourneyProgressLivePage() {
     }
   }
 
-  // 재계획: M-3·M-4는 열어 볼 수 있지만 변경안 적용은 막아요 (mock 결과가 서버와 달라지지 않게)
-  const replan = useReplanFlow({ journeyId, onApplied: () => {} })
-  const lockedKeys = entries
-    .filter((stop) => progress.statusByKey[stop.key] !== PROGRESS_STATUS.PLANNED)
-    .map((stop) => stop.key)
+  // 재계획 적용: 다른 저장(완료 체크·종료)과 겹치지 않게 pending으로 막고, 주기 갱신을 멈춰요.
+  const replan = useReplanFlow({
+    journeyId,
+    onApplyStart: () => {
+      pendingRef.current = true
+      setPending('replan')
+      live.beginMutation()
+    },
+    onApplyEnd: () => {
+      live.endMutation()
+      pendingRef.current = false
+      setPending(null)
+    },
+    onApplied: (appliedJourney) => {
+      // EDT-06 응답으로 먼저 맞추고, 현재·다음 일정은 JRN-06을 다시 받아 맞춰요.
+      if (appliedJourney) live.updateLive((prev) => ({ ...prev, journey: appliedJourney }))
+      setNotice('변경안을 적용했어요. 바뀐 남은 일정을 확인해 주세요.')
+      live.refresh()
+    },
+    onApplyError: (error) => {
+      if (error?.status !== 409) return
+      live.refresh()
+      if (error.code === 'INVALID_STATUS_TRANSITION') {
+        setNotice(getErrorMessage(error, '종료된 여행은 수정할 수 없어요.'))
+      }
+    },
+  })
+  const hasReplanTarget = journey ? frozenCountOf(journey.items) < journey.items.length : false
   const replanSummary = {
     current: progress.current,
     next: progress.next,
@@ -224,14 +252,10 @@ function JourneyProgressLivePage() {
   const comparison = useMemo(
     () =>
       replan.proposal && journey
-        ? compareJourneys({ before: journey, after: replan.proposal.proposedJourney, statusByKey: progress.statusByKey })
+        ? compareReplanProposal({ journey, proposal: replan.proposal, statusByKey: progress.statusByKey })
         : null,
     [replan.proposal, journey, progress.statusByKey],
   )
-  const handleBlockedApply = () => {
-    replan.cancel()
-    setNotice('실제 서버 연결에서는 변경안 적용이 아직 연결되지 않았어요. 일정은 바뀌지 않았어요.')
-  }
 
   const goList = () => navigate('/journeys', { state: { tab: isEnded ? 'COMPLETED' : 'IN_PROGRESS' } })
   const recordPhotos = journey ? peekJourneyRecord(journey.journeyId)?.photos ?? [] : []
@@ -357,7 +381,7 @@ function JourneyProgressLivePage() {
 
             {canEdit && (
               <>
-                <ReplanEntry onReplan={() => replan.open()} />
+                {hasReplanTarget && <ReplanEntry onReplan={() => replan.open()} />}
                 <button
                   type="button"
                   className="b1-plain-button"
@@ -378,7 +402,7 @@ function JourneyProgressLivePage() {
           draft={replan.draft}
           status={replan.request.status}
           error={replan.request.error}
-          onSubmit={() => replan.submitRequest({ journey, lockedKeys })}
+          onSubmit={() => replan.submitRequest()}
           onClose={replan.cancel}
         />
       )}
@@ -390,7 +414,8 @@ function JourneyProgressLivePage() {
           comparison={comparison}
           applyStatus={replan.apply.status}
           applyError={replan.apply.error}
-          onApply={handleBlockedApply}
+          lockedNotice="✓ 마지막으로 완료한 일정까지는 그대로 유지해요. 그 뒤 남은 일정만 새로 짰어요."
+          onApply={replan.applyProposal}
           onRequestAgain={replan.requestAgain}
           onCancel={replan.cancel}
         />

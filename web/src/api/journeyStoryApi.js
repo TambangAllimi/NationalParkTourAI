@@ -1,8 +1,22 @@
 import { readJourneyStory, writeJourneyStory } from '../mocks/data/journeyStories.js'
 import { buildMockStory } from '../pages/story/storyHelpers.js'
+import { USE_MOCK_API, apiRequest } from './apiClient.js'
+import { ensureGuestSession } from './authApi.js'
 
 /*
-  R-2 AI 여행기·평가 API 자리 (지금은 mock. LLM·서버를 부르지 않아요)
+  R-2 AI 여행기·평가 API (VITE_USE_MSW로 mock / 실제 전환, 2026-11-13)
+
+  실제 모드 — 백엔드 PR #14 feature/ai-travel-story, docs/contracts/story.*.json
+  - STY-01 POST /story   본문 없음 → 201 여행기. 409 DUPLICATE_STORY면 STY-02로 기존 여행기를 열어요.
+                         LLM이 동기라 10~30초 걸릴 수 있어요(화면은 로딩). 502 LLM_CALL_FAILED는 저장 안 됨 → 다시 시도.
+  - STY-02 GET  /story   404 TRAVEL_STORY_NOT_FOUND 또는 content null(일기만 있음) → '여행기 없음'(null)
+  - STY-03 PUT  /story   { content } → 여행기
+  - STY-04 PUT  /story/rating { rating, reuseIntent } → 여행기
+  응답 TravelStory { storyId, journeyId, content, diaryContent, rating, reuseIntent, createdAt, updatedAt }
+  → toStoryView()로 화면 모양(body, saved, rating …)으로 바꿔요. storyInput(제목·사진)은 서버에 없어서 null.
+  saved: 서버 저장(PUT)에 성공한 응답만 true예요. 생성·조회 직후에는 false라 '저장' 버튼이 켜져 있어요.
+
+  아래 설명은 mock 모드 기준이에요.
 
   API 설계서 v1.2 기준
   - STY-01 AI 여행기 생성   POST /api/v1/journeys/{id}/story          body StoryGenerateRequestDto { journeyId }   → 201
@@ -30,8 +44,67 @@ const SAVE_DELAY_MS = 600
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const isError = (scenario) => scenario?.toUpperCase() === 'ERROR'
 
+const storyPath = (journeyId, suffix = '') => `/api/v1/journeys/${encodeURIComponent(journeyId)}/story${suffix}`
+
+// 서버 여행기 → 화면 모양 (mock 보관함과 같은 키). AI 본문이 없으면 null(여행기 없음)
+export function toStoryView(dto, { saved = false } = {}) {
+  if (!dto || dto.content == null) return null
+  return {
+    storyId: dto.storyId ?? null,
+    journeyId: dto.journeyId ?? null,
+    body: dto.content,
+    savedBody: saved ? dto.content : null,
+    saved,
+    editedByUser: false,
+    rating: dto.rating ?? null,
+    reuseIntent: dto.reuseIntent ?? null,
+    evaluated: dto.rating != null || dto.reuseIntent != null,
+    generatedAt: dto.createdAt ?? null,
+    updatedAt: dto.updatedAt ?? null,
+    diaryContent: dto.diaryContent ?? null,
+    storyInput: null,
+  }
+}
+
+// STY-02 실제: 없으면 null. 인증·서버 오류는 ApiError를 그대로 던져요(화면의 오류 UI).
+async function fetchServerStory(journeyId, { signal } = {}) {
+  await ensureGuestSession()
+  try {
+    const dto = await apiRequest(storyPath(journeyId), { signal })
+    return toStoryView(dto)
+  } catch (error) {
+    if (error?.status === 404 && error.code === 'TRAVEL_STORY_NOT_FOUND') return null
+    throw error
+  }
+}
+
+/*
+  여러 Journey의 여행기를 한 번씩만 조회해요 (R-3 목록 · R-4 AI 여행기 탭, 실제 모드 전용)
+  같은 journeyId가 여러 번 와도 요청은 1번. 결과 Map<journeyId, story | null>
+  하나라도 인증·서버 오류면 그 오류를 던져요(화면은 기존 오류 UI).
+*/
+export async function getStoriesByJourneyIds(journeyIds) {
+  const ids = [...new Set(journeyIds.filter(Boolean))]
+  const stories = await Promise.all(ids.map((journeyId) => fetchServerStory(journeyId)))
+  return new Map(ids.map((journeyId, index) => [journeyId, stories[index]]))
+}
+
 // STY-01 자리: R-1에서 확인한 기록(storyInput)만으로 mock 초안을 만들어요.
 export async function generateJourneyStory(journeyId, storyInput, { scenario } = {}) {
+  if (!USE_MOCK_API) {
+    await ensureGuestSession()
+    try {
+      const dto = await apiRequest(storyPath(journeyId), { method: 'POST' })
+      return toStoryView(dto)
+    } catch (error) {
+      // 이미 AI 본문이 있어요 → 새로 만들지 않고 기존 여행기를 열어요.
+      if (error?.status === 409 && error.code === 'DUPLICATE_STORY') {
+        const existing = await fetchServerStory(journeyId)
+        if (existing) return existing
+      }
+      throw error
+    }
+  }
   // TODO(STY-01): const response = await fetch(`/api/v1/journeys/${journeyId}/story`,
   //   { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ journeyId }) })
   await wait(GENERATE_DELAY_MS)
@@ -59,18 +132,25 @@ export async function generateJourneyStory(journeyId, storyInput, { scenario } =
 }
 
 // STY-02 자리: 없으면 null (서버는 404 TRAVEL_STORY_NOT_FOUND 예정)
-export async function getJourneyStory(journeyId) {
+export async function getJourneyStory(journeyId, { signal } = {}) {
+  if (!USE_MOCK_API) return fetchServerStory(journeyId, { signal })
   // TODO(STY-02): GET /api/v1/journeys/{id}/story
   return readJourneyStory(journeyId)
 }
 
-// R-1 버튼 문구용 동기 조회 (mock 전용). TODO(STY-02): 실제 연동 땐 R-1에서도 비동기로 확인
+// R-1 버튼 문구용 동기 조회 (mock 전용). 실제 모드는 R-1이 getJourneyStory로 따로 확인해요.
 export function peekJourneyStory(journeyId) {
+  if (!USE_MOCK_API) return null
   return readJourneyStory(journeyId)
 }
 
 // STY-03 자리: 본문 저장. 저장해도 R-3/R-5로 이동하지 않아요.
 export async function saveJourneyStoryBody(journeyId, content, { scenario } = {}) {
+  if (!USE_MOCK_API) {
+    await ensureGuestSession()
+    const dto = await apiRequest(storyPath(journeyId), { method: 'PUT', body: { content } })
+    return toStoryView(dto, { saved: true })
+  }
   // TODO(STY-03): PUT /api/v1/journeys/{id}/story { content }
   // TODO(R-5): 저장 성공 후 R-5 저장된 여행기 목록을 다시 불러오는 자리
   await wait(SAVE_DELAY_MS)
@@ -91,7 +171,13 @@ export async function saveJourneyStoryBody(journeyId, content, { scenario } = {}
 }
 
 // STY-04 자리: 별점·재사용 의향. 여행기 저장과 따로예요(평가 안 해도 여행기는 남아요).
-export async function rateJourneyStory(journeyId, { rating, reuseIntent }, { scenario } = {}) {
+export async function rateJourneyStory(journeyId, { rating, reuseIntent }, { scenario, saved = false } = {}) {
+  if (!USE_MOCK_API) {
+    await ensureGuestSession()
+    const dto = await apiRequest(storyPath(journeyId, '/rating'), { method: 'PUT', body: { rating, reuseIntent } })
+    // 평가는 본문 저장 상태를 바꾸지 않아요(화면의 '저장했어요' 표시는 그대로)
+    return toStoryView(dto, { saved })
+  }
   // TODO(STY-04): PUT /api/v1/journeys/{id}/story/rating { rating, reuseIntent }
   // TODO(EVT-01): story_rated 이벤트도 남길지 팀 확인 필요(09_이벤트카탈로그 '제안')
   await wait(SAVE_DELAY_MS)

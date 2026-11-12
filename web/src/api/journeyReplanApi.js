@@ -1,7 +1,19 @@
 import { buildReplanProposal } from '../pages/manage/replan/replanProposalMock.js'
+import { ApiError, USE_MOCK_API, apiRequest } from './apiClient.js'
+import { ensureGuestSession } from './authApi.js'
 
 /*
-  M-3 / M-4 재계획 API 자리 (지금은 둘 다 mock)
+  M-3 / M-4 재계획 API (VITE_USE_MSW로 mock / 실제 전환, 2026-11-12)
+
+  실제 모드 (백엔드 docs/contracts/replan.propose.json · replan.confirm.json 기준)
+  - EDT-05 응답: { before, after, beforeTiming, afterTiming, reasonText, reasonCodes }
+      읽기 전용이에요. 새 항목은 itemId가 null이에요(여러 개일 수 있어요).
+      reasonText는 서버가 만든 '변경 이유' 문장, reasonCodes는 서버가 실제로 쓴 사유 코드예요.
+  - EDT-06 body: EDT-05 응답의 reasonCodes + 처음 보낸 사용자 reasonText + 제안 때와 같은 currentTime·좌표
+      (서버는 제안을 보관하지 않고 같은 입력으로 다시 계산해요) → 응답은 JRN-02 모양 Journey
+  - 409: INVALID_STATUS_TRANSITION(종료된 여행) / EDIT_CONFLICT(다른 요청이 먼저 일정을 바꿈)
+
+  아래 설명은 mock 모드 기준이에요.
 
   1) EDT-05 POST /api/v1/journeys/{journeyId}/replan            ← M-3 '변경안 확인'
      body: ReplanRequestDto { reasonCodes, targetItemId, reasonText, currentTime, currentLat, currentLng }
@@ -31,15 +43,9 @@ const MOCK_DELAY_MS = 800
 
 // mockContext: 서버가 없어서 mock 계산에만 쓰는 값 { journey, lockedKeys }. 실제 API에는 보내지 않아요.
 export async function requestReplanProposal(journeyId, request, { scenario, mockContext } = {}) {
-  const result = await fetchReplanMock(request, scenario, mockContext)
+  if (!USE_MOCK_API) return postReplan(journeyId, '/replan', request)
 
-  // API 연결 시 위 한 줄 대신:
-  // const response = await fetch(`/api/v1/journeys/${journeyId}/replan`, {
-  //   method: 'POST',
-  //   headers: { 'Content-Type': 'application/json' },
-  //   body: JSON.stringify(request),
-  // })
-  // const result = await response.json()
+  const result = await fetchReplanMock(request, scenario, mockContext)
 
   if (!result.success) {
     throw new Error(result.error?.code ?? 'UNKNOWN_ERROR')
@@ -49,20 +55,21 @@ export async function requestReplanProposal(journeyId, request, { scenario, mock
 
 // mockJourney: M-4에서 본 변경안 Journey. 실제 API에서는 서버 응답 Journey를 써요.
 export async function confirmReplan(journeyId, request, { scenario, mockJourney } = {}) {
-  const result = await fetchConfirmMock(scenario, mockJourney)
+  if (!USE_MOCK_API) return postReplan(journeyId, '/replan/confirm', request)
 
-  // API 연결 시 위 한 줄 대신:
-  // const response = await fetch(`/api/v1/journeys/${journeyId}/replan/confirm`, {
-  //   method: 'POST',
-  //   headers: { 'Content-Type': 'application/json' },
-  //   body: JSON.stringify(request),
-  // })
-  // const result = await response.json()
+  const result = await fetchConfirmMock(scenario, mockJourney)
 
   if (!result.success) {
     throw new Error(result.error?.code ?? 'UNKNOWN_ERROR')
   }
   return result.data
+}
+
+// 실제 모드: 오류는 ApiError로 던져요 (화면은 getErrorMessage로 서버 문구를 보여줘요)
+async function postReplan(journeyId, suffix, body) {
+  if (!journeyId) throw new ApiError('Journey id가 없어요.', { code: 'JOURNEY_ID_REQUIRED' })
+  await ensureGuestSession()
+  return apiRequest(`/api/v1/journeys/${encodeURIComponent(journeyId)}${suffix}`, { method: 'POST', body })
 }
 
 function fetchReplanMock(request, scenario, mockContext) {

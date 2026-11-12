@@ -2,6 +2,7 @@ import { USE_MOCK_API, apiRequest } from './apiClient.js'
 import { ensureGuestSession } from './authApi.js'
 import { MOCK_JOURNEY_LIST, PAST_JOURNEY_WITH_STORY, PAST_MOCK_JOURNEYS } from '../mocks/data/journeyList.js'
 import { readJourneyStory, writeJourneyStory } from '../mocks/data/journeyStories.js'
+import { getStoriesByJourneyIds } from './journeyStoryApi.js'
 import { buildJourneyRoute } from '../pages/journey/journeyRoute.js'
 import { getJourneyRuntime, saveJourneyRuntime } from '../pages/manage/journeyRuntimeStore.js'
 import { buildProgressEntries, deriveProgress } from '../pages/manage/progressStatus.js'
@@ -23,8 +24,9 @@ import { buildMockStory } from '../pages/story/storyHelpers.js'
     · durationType 없음 → 카드 날짜에서 '당일 여행/1박 2일' 문구만 빠져요 (dateText가 없는 값은 건너뛰어요).
       진행 중 카드도 durationType 없이 journeyId로 M-1이 실제 Journey를 읽어요.
     · progress 없음 → 진행 중 카드는 진행률 대신 '장소 N곳'만 보여요 (summaryText).
-    · hasStory 없음 → '여행기 없음'으로 취급돼요. 종료 카드는 R-1 기록 화면으로 가요.
-      TODO(STY-02 연결 후): 여행기 API가 생기면 hasStory를 어떻게 알지 정해요 (여행마다 STY-02 호출은 N+1, AT-09).
+    · hasStory: 종료(COMPLETED) Journey마다 STY-02를 한 번씩 불러 AI 본문(content)이 있으면 true (2026-11-13).
+      404 TRAVEL_STORY_NOT_FOUND·일기만 있음(content null)은 false. 인증·서버 오류는 목록 오류로 보여줘요.
+      여행기 목록 API가 따로 없어서 1 + N 요청이에요(story.get.json, AT-09).
   - 실패는 ApiError 그대로 던져요. 화면은 기존 오류·다시 시도 상태를 보여줘요.
   - 아래 ?journeys=ERROR · ?empty=... 확인용 값은 mock 모드에서만 써요.
 
@@ -91,11 +93,36 @@ function withRuntime(summary) {
   }
 }
 
+// 실제 모드 JRN-03만 (여행기 조회 없음). R-4 과거 여정·추천처럼 여행기가 필요 없는 곳에서 써요.
+export async function getJourneySummariesFromServer() {
+  await ensureGuestSession()
+  const result = await apiRequest('/api/v1/journeys')
+  return Array.isArray(result) ? result : []
+}
+
+/*
+  실제 모드: JRN-03 + 종료 Journey마다 STY-02 (같은 Journey는 한 번만)
+  결과 각 줄: 서버 요약 + hasStory + story(화면 모양 여행기 또는 null)
+  R-3 목록과 R-4 AI 여행기 탭이 같이 써요.
+*/
+export async function getMyJourneysWithStories() {
+  const journeys = await getJourneySummariesFromServer()
+  const completedIds = journeys.filter((journey) => journey.status === 'COMPLETED').map((journey) => journey.journeyId)
+  const stories = await getStoriesByJourneyIds(completedIds)
+  return journeys.map((journey) => {
+    const story = stories.get(journey.journeyId) ?? null
+    return { ...journey, hasStory: Boolean(story), story }
+  })
+}
+
 export async function getMyJourneys({ scenario, empty } = {}) {
   if (!USE_MOCK_API) {
-    await ensureGuestSession()
-    const journeys = await apiRequest('/api/v1/journeys')
-    return Array.isArray(journeys) ? journeys : []
+    const journeys = await getMyJourneysWithStories()
+    return journeys.map((journey) => {
+      const summary = { ...journey }
+      delete summary.story
+      return summary
+    })
   }
 
   await wait(MOCK_DELAY_MS)
