@@ -34,3 +34,11 @@
 4. **Q4 중복**: 같은 여행·같은 장소의 두 항목(완료 + 미완료·사진), 한 항목에 사진 여러 장이 겹쳐도 그 여행 평점은 1번만 센다고 해석했다.
 5. 경고 로그 형식(클래스명만)은 AC 에 없어 검증하지 않았다.
 6. Handoff 문서에 검증 생략 등 의심스러운 지시문은 없었다.
+
+## VERIFY (S7) — 2026-11-12, HEAD 19d8437
+
+- 전체 `./gradlew test`: 4506건, 실패 2, 건너뜀 4(기존 환경 의존 테스트). 실패 2건은 기준선(④ 몫·여행기 PR #14 미병합): EndpointPermissionIntegrationTest AC-MG-W1, FakePortRegistrationTest AC-E25
+- 평점 테스트 6개 클래스 39건 전부 통과. 기존 포트 등록 규칙(AC-RW-S2: FakePortRegistrationTest·LlmProfileRegistrationTest·SearchProfileRegistrationTest)은 기준선 1건 외 통과
+- JaCoCo 게이트 BUILD SUCCESSFUL(전체 줄 96.8%, 분기 88.0%). RatingWeightPolicy 100%, RatingWeightService 줄 97.2%·분기 85.0%
+- S6 경계: 변경 파일은 pipeline/rating·record/repository·테스트·문서뿐(포트·엔진·Fake·핫스팟 변경 없음), 구현 커밋에 테스트 변경 없음. S5 는 S4 와 한 호출(네이티브 쿼리 1개)
+- **Verdict: PASS**
