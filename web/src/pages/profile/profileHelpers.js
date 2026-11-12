@@ -73,32 +73,41 @@ export function getProfileBandali(profile, representativeStyle = null) {
   지난 여행 → 추천 취향 (자동 저장 안 해요. 사용자가 눌러야 고른 값에 들어가요)
   completedJourneys: [{ journeyId, transport, visitedCategories: [] }]  (종료한 여행만)
 
-  규칙 (데이터로 설명할 수 있는 것만)
-  - 이동 선호: 마친 여행이 2번 이상이고 모두 같은 이동수단(자차/대중교통) → 그 값
-  - 여행 성향 '자연 위주': 마친 여행 2번 이상에서 탐방·자연 장소를 실제로 방문
-  - 여행 성향 '체험': 마친 여행 2번 이상에서 체험 장소를 실제로 방문
+  규칙 (데이터로 설명할 수 있는 것만) — 마친 여행 1번부터 보여줘요 (2026-11-12, 예전엔 2번)
+  - 이동 선호: 마친 여행이 모두 같은 이동수단(자차/대중교통) → 그 값
+  - 여행 성향 '자연 위주': 마친 여행에서 탐방·자연 장소(TRAIL)를 실제로 방문 (MIN_JOURNEYS번 이상)
+  - 여행 성향 '체험': 마친 여행에서 체험 장소(EXPERIENCE)를 실제로 방문 (MIN_JOURNEYS번 이상)
+  이유 문구: 여행 1번이면 '지난 여행에서 …', 여러 번이면 '마친 여행 N번 …'
+  missingCount(실제 모드): 상세를 못 읽은 마친 여행 수. 1 이상이면 전체 이력을 안 본 셈이라
+    - 이동 선호('모두 ~로 이동') 추천은 만들지 않고
+    - 장소 추천은 '마친 여행 중 N번 …'처럼 확인한 횟수만 말해요.
+  서버의 자동 반영(ADR-0082, 같은 조건 3회 → user_profile 승격)과는 별개예요. 여기서는 [넣기]만 하고 저장은 사용자가 해요.
   체력·음식·관심사는 지금 데이터로 판단할 근거가 없어 추천하지 않아요(보행량 데이터 없음, 음식 장소 종류 모름).
 */
-const MIN_JOURNEYS = 2
+const MIN_JOURNEYS = 1
 const MOBILITY_TEXT = { PRIVATE_CAR: '자차로', PUBLIC_TRANSPORT: '대중교통으로' }
 const CATEGORY_STYLE_RULES = [
   { category: 'TRAIL', value: '자연 위주', placeText: '탐방·자연 장소' },
   { category: 'EXPERIENCE', value: '체험', placeText: '체험 장소' },
 ]
 
-export function computeSuggestions(completedJourneys) {
+export function computeSuggestions(completedJourneys, { missingCount = 0 } = {}) {
   const journeys = completedJourneys ?? []
   const suggestions = []
   if (journeys.length < MIN_JOURNEYS) return suggestions
+  const isPartial = missingCount > 0
 
   const transports = new Set(journeys.map((journey) => journey.transport))
   const [onlyTransport] = transports
-  if (transports.size === 1 && MOBILITY_TEXT[onlyTransport]) {
+  if (!isPartial && transports.size === 1 && MOBILITY_TEXT[onlyTransport]) {
     suggestions.push({
       id: `mobilityPref-${onlyTransport}`,
       field: 'mobilityPref',
       value: onlyTransport,
-      reason: `마친 여행 ${journeys.length}번 모두 ${MOBILITY_TEXT[onlyTransport]} 이동했어요`,
+      reason:
+        journeys.length === 1
+          ? `지난 여행에서 ${MOBILITY_TEXT[onlyTransport]} 이동했어요`
+          : `마친 여행 ${journeys.length}번 모두 ${MOBILITY_TEXT[onlyTransport]} 이동했어요`,
     })
   }
 
@@ -109,7 +118,11 @@ export function computeSuggestions(completedJourneys) {
         id: `travelStyle-${rule.value}`,
         field: 'travelStyle',
         value: rule.value,
-        reason: `마친 여행 ${journeys.length}번 중 ${count}번 ${rule.placeText}에 들렀어요`,
+        reason: isPartial
+          ? `마친 여행 중 ${count}번 ${rule.placeText}에 들렀어요`
+          : journeys.length === 1
+            ? `지난 여행에서 ${rule.placeText}에 들렀어요`
+            : `마친 여행 ${journeys.length}번 중 ${count}번 ${rule.placeText}에 들렀어요`,
       })
     }
   }

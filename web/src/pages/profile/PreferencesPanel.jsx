@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { getMyProfile, getProfileHistory, keepProfileDraft, saveMyProfile } from '../../api/userProfileApi.js'
 import BandaliProfileCard from './BandaliProfileCard.jsx'
@@ -25,12 +25,15 @@ import { PREFERENCE_SECTIONS, PROFILE_COPY } from './profileOptions.js'
   - draftProfile: 화면에서 고치는 중인 값 (저장 전엔 어디에도 반영 안 돼요)
   - suggestions: 지난 여행으로 계산한 추천 (눌러야 draft에 들어가요, 자동 저장 없음)
   저장은 R-4에 그대로 머물러요(D-3로 이동하지 않아요). 실패해도 draft는 그대로예요.
+  저장 성공 뒤에는 서버 응답(실제 모드 USR-03)으로 saved·draft를 함께 맞춰요.
 */
 function PreferencesPanel({ hidden, loadScenario, saveScenario, onNotice, onOpenJourney }) {
   const [profileState, setProfileState] = useState({ status: PROFILE_VIEW.LOADING })
   const [history, setHistory] = useState({ status: PROFILE_VIEW.LOADING, journeys: [], suggestions: [] })
   const [saveStatus, setSaveStatus] = useState('idle') // idle | saving | error
   const [reloadCount, setReloadCount] = useState(0)
+  // 같은 순간 두 번 눌러도 저장 요청은 한 번만
+  const savingRef = useRef(false)
 
   useEffect(() => {
     let ignore = false
@@ -97,19 +100,26 @@ function PreferencesPanel({ hidden, loadScenario, saveScenario, onNotice, onOpen
   const handleStyleChange = (style) => updateDraft(draftProfile, style)
 
   const handleSave = () => {
+    if (savingRef.current) return
+    savingRef.current = true
     setSaveStatus('saving')
     saveMyProfile(draftProfile, { representativeStyle: draftRepresentativeStyle, scenario: saveScenario })
       .then((result) => {
         setProfileState((prev) => ({
           ...prev,
           savedProfile: result.savedProfile,
+          draftProfile: result.savedProfile,
           representativeStyle: result.representativeStyle,
+          draftRepresentativeStyle: result.representativeStyle,
           savedAt: result.savedAt,
         }))
         setSaveStatus('idle')
         onNotice(PROFILE_COPY.saved)
       })
-      .catch(() => setSaveStatus('error'))
+      .catch(() => setSaveStatus('error')) // 고른 값(draft)은 그대로 → 다시 저장 가능
+      .finally(() => {
+        savingRef.current = false
+      })
   }
 
   return (
