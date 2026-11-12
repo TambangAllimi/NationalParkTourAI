@@ -59,6 +59,16 @@ class LocalPoiMapRepositoryDatabaseTest {
         assertThat(repository.search(query(null,0,100),null,null).totalElements()).isEqualTo(3);
     }
 
+    @Test void mapShowsDescriptionsFirstAndKeepsOtherPlacesInLaterPages() {
+        var first = repository.searchForMap(query(null, 0, 1));
+        assertThat(first.items().getFirst().poiId()).isEqualTo(2L);
+        assertThat(first.items().getFirst().description()).isEqualTo("설명");
+        assertThat(first.totalElements()).isEqualTo(3);
+        assertThat(first.hasNext()).isTrue();
+        assertThat(repository.searchForMap(query(null, 1, 1)).items().getFirst().poiId()).isEqualTo(1L);
+        assertThat(repository.searchForMap(query(null, 2, 1)).items().getFirst().poiId()).isEqualTo(3L);
+    }
+
     @Test void stablePagesExposeTotalAndNextPage() {
         var middle=repository.search(query(null,1,1),null,null);
         assertThat(middle.items().getFirst().poiId()).isEqualTo(2L);

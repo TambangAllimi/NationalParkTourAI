@@ -20,7 +20,16 @@ import org.springframework.stereotype.Repository;
 public class LocalPoiMapRepository {
     private final NamedParameterJdbcTemplate jdbc;
 
+    public MapPlacePageDto searchForMap(PlaceQuery query) {
+        return search(query, null, null, true);
+    }
+
     public MapPlacePageDto search(PlaceQuery query, Double anchorLat, Double anchorLng) {
+        return search(query, anchorLat, anchorLng, false);
+    }
+
+    private MapPlacePageDto search(PlaceQuery query, Double anchorLat, Double anchorLng,
+                                 boolean descriptionsFirst) {
         StringBuilder where = new StringBuilder(" WHERE lat BETWEEN -90 AND 90 AND lng BETWEEN -180 AND 180 AND NOT (lat=0 AND lng=0)");
         Map<String,Object> args = new HashMap<>();
         if (query.region() != null) { where.append(" AND region=:region"); args.put("region",query.region().dbValue()); }
@@ -36,7 +45,9 @@ public class LocalPoiMapRepository {
         }
         Long total = jdbc.queryForObject("SELECT count(*) FROM local_poi" + where, args, Long.class);
         args.put("size",query.size()); args.put("offset",(long)query.page()*query.size());
-        String order = "poi_id ASC";
+        String order = descriptionsFirst
+                ? "(NULLIF(BTRIM(description), '') IS NULL) ASC, poi_id ASC"
+                : "poi_id ASC";
         if (anchorLat != null && anchorLng != null) {
             args.put("anchorLat",anchorLat); args.put("anchorLng",anchorLng);
             order = "((lat-:anchorLat)*(lat-:anchorLat)+(lng-:anchorLng)*(lng-:anchorLng)*:scale) ASC, poi_id ASC";

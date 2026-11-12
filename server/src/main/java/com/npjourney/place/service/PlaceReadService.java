@@ -31,7 +31,7 @@ public class PlaceReadService {
     private final JourneyRepository journeys;
     private final CurrentUserProvider currentUser;
 
-    public MapPlacePageDto map(PlaceQuery query) { return mapRepository.search(query,null,null); }
+    public MapPlacePageDto map(PlaceQuery query) { return mapRepository.searchForMap(query); }
 
     /** PLC-01: owner check before reading private journey coordinates. No fabricated anchor. */
     public List<LocalPoiResponseDto> nearby(UUID journeyId, String category, int page, int size) {
