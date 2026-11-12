@@ -21,7 +21,8 @@ public final class PublicEndpoints {
             new Endpoint(HttpMethod.GET, "/api/v1/themes/*"),
             new Endpoint(HttpMethod.GET, "/api/v1/places/*/*"),
             new Endpoint(HttpMethod.GET, "/actuator/health"),
-            new Endpoint(HttpMethod.GET, "/actuator/health/**"));
+            new Endpoint(HttpMethod.GET, "/actuator/health/**"),
+            new Endpoint(HttpMethod.GET, "/uploads/photos/**"));
 
     /** 공개이지만 토큰이 있으면 검증하는 경로(검증 실패는 401). AUTH-01 하나뿐이다. */
     public static final List<Endpoint> TOKEN_OPTIONAL = List.of(
