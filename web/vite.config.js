@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import process from 'node:process'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -9,7 +10,7 @@ export default defineConfig({
     // 화면 코드는 계속 '/api/v1/...' 상대경로만 써요.
     proxy: {
       '/api': {
-        target: 'http://localhost:8080',
+        target: process.env.NPJ_API_ORIGIN || 'http://localhost:8080',
         changeOrigin: true,
       },
     },

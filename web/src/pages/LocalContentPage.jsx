@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
 import Header from '../components/common/Header.jsx'
+import { USE_MOCK_API } from '../api/apiClient.js'
+import NearbyPlaceMap from './local-content/NearbyPlaceMap.jsx'
 import { getLocalContents } from '../api/localContentApi.js'
 import { REGION_META } from './journey/journeyOptions.js'
 import TempNotice from './journey/TempNotice.jsx'
@@ -28,7 +30,7 @@ import './LocalContentPage.css'
     B-3 열림 상태: selectedContent  (null이면 닫힘, 값이 있으면 그 콘텐츠로 시트가 열림)
     B-3 안의 상태(미리보기·추가 진행)는 LocalContentSheet가 따로 들고 있어요.
 */
-function LocalContentPage() {
+function MockLocalContentPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const journeyId = location.state?.journeyId ?? null
@@ -131,4 +133,19 @@ function LocalContentPage() {
   )
 }
 
-export default LocalContentPage
+export default function LocalContentPage() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const region = location.state?.region ?? 'NAEJANGSAN'
+
+  if (USE_MOCK_API) return <MockLocalContentPage />
+
+  return (
+    <div className="b2-page">
+      <Header title="주변 지역 콘텐츠" onBack={() => navigate(-1)} />
+      <main className="b2-content">
+        <NearbyPlaceMap key={region} region={region} />
+      </main>
+    </div>
+  )
+}
