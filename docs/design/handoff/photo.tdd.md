@@ -35,3 +35,14 @@
 5. D2: 같은 사용자의 다른 Journey 항목도 404 `JOURNEY_ITEM_NOT_FOUND` 다.
 6. A1: 응답 본문에 좌표 문자열(35.49·126.88)과 원본 파일명이 없어야 한다(5. 보안).
 7. U1: `photoId` 는 IDENTITY 키라 공개 경로가 없어서 테스트 준비 단계에서만 `ReflectionTestUtils.setField` 로 넣었다. 검증은 공개 getter 로만 한다.
+
+## VERIFY (S7) — 2026-11-12, HEAD 09b4f7f (+ PhotoFileStoreTest)
+
+- 전체 `./gradlew test`: 4616건, 실패 2, 건너뜀 4(기존 환경 의존 테스트). 실패 2건은 기준선:
+  1. `EndpointPermissionIntegrationTest` AC-MG-W1 — 표에 없는 엔드포인트 5개(여행기 3개는 PR #14, weather·enrichment 는 ④). 사진 4행은 모두 등록·통과
+  2. `FakePortRegistrationTest` AC-E25 — `FakeWeatherClient` 프로필 `fake & !live-weather`
+- 사진 테스트 9개 클래스 전부 통과. JaCoCo 게이트 BUILD SUCCESSFUL(전체 줄 96.2%, 분기 87.4%). PhotoMatcher·Photo 100%, PhotoService 줄 89.7%·분기 88.5%, PhotoImageProcessor 줄 89.1%
+- 보강(오케스트레이터): `PhotoFileStore` 줄 36%(삭제 경로 검사 미검증) → `PhotoFileStoreTest` 4건 추가(UUID 저장, 삭제, `../` 경로 차단, null·다른 접두사·없는 파일). 4/4 통과
+- S6 경계: 범위 밖 변경은 사용자 승인 핫스팟 3개(build.gradle 의존성, application.yml 멀티파트, PublicEndpoints `/uploads/photos/**`)뿐. 구현 커밋에 테스트 변경 없음, PhotoMatcher 에 JPA·Spring import 없음, 엔티티 setter 없음
+- S5 는 S4 와 한 호출로 진행(엔티티 도메인 메서드 3개뿐)
+- **Verdict: PASS**
