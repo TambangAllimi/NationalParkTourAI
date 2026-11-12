@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.npjourney.common.exception.ErrorCode;
+import com.npjourney.record.support.PhotoImages;
 import com.npjourney.session.support.SessionFixtures;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockPart;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
@@ -28,9 +30,13 @@ final class EndpointPermissionTable {
 	private static final String JOURNEYS = API + "/journeys";
 	private static final String USERS = API + "/users";
 	private static final String SESSIONS = API + "/sessions";
+	private static final String PHOTOS = API + "/photos";
 	private static final String MALFORMED_ID = "abc";
 	private static final long MISSING_THEME_ID = 999_999_999L;
 	private static final long MISSING_ITEM_ID = 987_654_321_012L;
+	private static final long MISSING_PHOTO_ID = 987_654_321_013L;
+	/** PHO-01 본인 정상(201)용 8×8 PNG. */
+	private static final byte[] UPLOAD_PNG = PhotoImages.png();
 	private static final String VALID_REPLAN_BODY = "{\"reasonCodes\":[\"DELAY\"],\"currentTime\":\"2026-10-17T09:00:00+09:00\","
 			+ "\"currentLat\":35.8123,\"currentLng\":127.1456}";
 
@@ -90,24 +96,26 @@ final class EndpointPermissionTable {
 	}
 
 	/** 요청 한 건을 만들 때 쓰는 대상 값. 모두 문자열이라 경로·본문에 그대로 쓴다. */
-	record Ctx(String userId, String sessionId, String createSessionId, String journeyId, String itemId, long themeId,
-			String loginId, String password) {
+	record Ctx(String userId, String sessionId, String createSessionId, String journeyId, String itemId,
+			String photoId, long themeId, String loginId, String password) {
 
-		/** 존재하지 않는 userId·sessionId·journeyId·themeId 로 바꾼 값(항목 id 는 그대로). */
+		/** 존재하지 않는 userId·sessionId·journeyId·photoId·themeId 로 바꾼 값(항목 id 는 그대로). */
 		Ctx withMissingPrimaryTarget() {
 			return new Ctx(UUID.randomUUID().toString(), UUID.randomUUID().toString(), UUID.randomUUID().toString(),
-					UUID.randomUUID().toString(), itemId, MISSING_THEME_ID, loginId, password);
+					UUID.randomUUID().toString(), itemId, Long.toString(MISSING_PHOTO_ID), MISSING_THEME_ID, loginId,
+					password);
 		}
 
 		/** Journey 는 그대로, 항목 id 만 존재하지 않는 값으로 바꾼다. */
 		Ctx withMissingItem() {
-			return new Ctx(userId, sessionId, createSessionId, journeyId, Long.toString(MISSING_ITEM_ID), themeId,
-					loginId, password);
+			return new Ctx(userId, sessionId, createSessionId, journeyId, Long.toString(MISSING_ITEM_ID), photoId,
+					themeId, loginId, password);
 		}
 
 		/** 같은 값에서 항목 id 만 바꾼다(다른 Journey 의 항목을 끼워 넣는 용). */
 		Ctx withItemId(String otherItemId) {
-			return new Ctx(userId, sessionId, createSessionId, journeyId, otherItemId, themeId, loginId, password);
+			return new Ctx(userId, sessionId, createSessionId, journeyId, otherItemId, photoId, themeId, loginId,
+					password);
 		}
 
 		String freshLoginId() {
@@ -120,6 +128,10 @@ final class EndpointPermissionTable {
 
 		String item(Shape shape) {
 			return shape == Shape.MALFORMED ? MALFORMED_ID : itemId;
+		}
+
+		String photo(Shape shape) {
+			return shape == Shape.MALFORMED ? MALFORMED_ID : photoId;
 		}
 	}
 
@@ -256,6 +268,24 @@ final class EndpointPermissionTable {
 		return shape == Shape.MALFORMED ? "{}" : VALID_REPLAN_BODY;
 	}
 
+	/**
+	 * PHO-01 multipart. 표의 요청 타입(MockHttpServletRequestBuilder)에 맞추려고 multipart() 빌더 대신 POST 에 file 파트를
+	 * 직접 붙인다(StandardServletMultipartResolver 가 getParts() 로 읽는다). 형식 오류는 경로가 UUID 가 아니고 파트도 없다.
+	 */
+	private static MockHttpServletRequestBuilder photoUpload(Ctx ctx, Shape shape) {
+		MockHttpServletRequestBuilder request = post(JOURNEYS + "/" + ctx.journey(shape) + "/photos")
+				.contentType(MediaType.MULTIPART_FORM_DATA);
+		if (shape == Shape.MALFORMED) {
+			return request;
+		}
+		return request.with(servletRequest -> {
+			MockPart part = new MockPart("file", "permission.png", UPLOAD_PNG);
+			part.getHeaders().setContentType(MediaType.IMAGE_PNG);
+			servletRequest.addPart(part);
+			return servletRequest;
+		});
+	}
+
 	private static String credentials(Ctx ctx, String loginId) {
 		return "{\"loginId\":\"" + loginId + "\",\"password\":\"" + ctx.password() + "\"}";
 	}
@@ -386,6 +416,21 @@ final class EndpointPermissionTable {
 		rows.add(protectedRow("GET /api/v1/journeys/{journeyId}/live")
 				.forbiddenForOthers().missing(ErrorCode.JOURNEY_NOT_FOUND).self(200)
 				.build((ctx, shape) -> get(JOURNEYS + "/" + ctx.journey(shape) + "/live")));
+		rows.add(protectedRow("POST /api/v1/journeys/{journeyId}/photos")
+				.forbiddenForOthers().missing(ErrorCode.JOURNEY_NOT_FOUND).self(201)
+				.build(EndpointPermissionTable::photoUpload));
+		rows.add(protectedRow("POST /api/v1/journeys/{journeyId}/photos/auto-match")
+				.forbiddenForOthers().missing(ErrorCode.JOURNEY_NOT_FOUND).self(200)
+				.build((ctx, shape) -> post(JOURNEYS + "/" + ctx.journey(shape) + "/photos/auto-match")));
+		rows.add(protectedRow("PUT /api/v1/photos/{photoId}/match")
+				.forbiddenForOthers().missing(ErrorCode.PHOTO_NOT_FOUND).missingItem(ErrorCode.JOURNEY_ITEM_NOT_FOUND)
+				.self(200)
+				.build((ctx, shape) -> json(put(PHOTOS + "/" + ctx.photo(shape) + "/match"),
+						shape == Shape.MALFORMED ? "{}" : "{\"journeyItemId\":" + ctx.itemId() + "}")));
+		rows.add(protectedRow("PATCH /api/v1/photos/{photoId}/memo")
+				.forbiddenForOthers().missing(ErrorCode.PHOTO_NOT_FOUND).self(200)
+				.build((ctx, shape) -> json(patch(PHOTOS + "/" + ctx.photo(shape) + "/memo"),
+						shape == Shape.MALFORMED ? "not-json" : "{\"memo\":\"권한 표 메모\"}")));
 
 		return List.copyOf(rows);
 	}

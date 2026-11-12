@@ -92,7 +92,7 @@ class EndpointPermissionIntegrationTest extends PermissionScenarioSupport {
 
 	private static Ctx ctxOf(World world) {
 		return new Ctx(world.ownerUserId(), world.sessionId(), world.createSessionId(), world.journeyId(),
-				world.itemId(), world.themeId(), world.memberLoginId(), PASSWORD);
+				world.itemId(), world.photoId(), world.themeId(), world.memberLoginId(), PASSWORD);
 	}
 
 	private static String tokenOf(Actor actor, World world) {

@@ -4,3 +4,6 @@ app:
   jwt:
     # 실제 비밀이 아닌 테스트 전용 더미 값(UTF-8 32바이트 이상). 테스트 코드의 JwtTestSupport.SECRET 과 같아야 한다.
     secret: test-only-dummy-secret-not-a-real-key-0123456789
+  photo:
+    # 통합 테스트의 업로드 파일은 저장소가 아니라 시스템 임시 폴더에 쓴다(PHO-01, 모든 컨텍스트 공통이라 캐시를 쪼개지 않는다).
+    upload-dir: ${java.io.tmpdir}/npjourney-test/uploads/photos
