@@ -72,6 +72,50 @@ export function deriveProgress(entries, completedKeys) {
   return { statusByKey, current, next, lastDone, allDone, todayDayNo }
 }
 
+/*
+  실제 모드(JRN-06) 진행 상태 — deriveProgress(첫 미완료 = 진행 중)와 섞지 않아요.
+
+  - 장소: 서버 items[].completed가 기준. completed면 완료, 서버 currentItem이면 진행 중, 나머지는 예정
+  - 현재/다음 카드: 서버 currentItem / nextItem을 itemId로 찾은 stop (없으면 null — 정상)
+  - 출발지: 여행을 시작(IN_PROGRESS)했거나 종료했으면 완료로 보여요(화면 표시용, 서버 기록 아님)
+  - 귀가: journey_item이 아니라서 서버에 남지 않아요. localDoneKeys(화면 상태)로만 완료 표시해요.
+  '오늘'은 진행 중 → 다음 → 첫 미완료 장소의 일자 순으로 정해요. 모두 끝났으면 마지막 날.
+*/
+export function deriveLiveProgress(entries, { journeyStatus, currentItemId, nextItemId, localDoneKeys = [] }) {
+  const localDone = new Set(localDoneKeys)
+  const started = journeyStatus === 'IN_PROGRESS' || journeyStatus === 'COMPLETED'
+
+  const statusByKey = {}
+  entries.forEach((stop) => {
+    let done
+    if (stop.kind === 'PLACE') done = Boolean(stop.item?.completed)
+    else if (stop.kind === 'ORIGIN') done = started
+    else done = localDone.has(stop.key)
+
+    if (done) statusByKey[stop.key] = PROGRESS_STATUS.DONE
+    else if (stop.kind === 'PLACE' && currentItemId != null && stop.item.itemId === currentItemId)
+      statusByKey[stop.key] = PROGRESS_STATUS.IN_PROGRESS
+    else statusByKey[stop.key] = PROGRESS_STATUS.PLANNED
+  })
+
+  const findPlace = (itemId) =>
+    itemId == null ? null : entries.find((stop) => stop.kind === 'PLACE' && stop.item.itemId === itemId) ?? null
+  // 서버가 준 currentItem이 이미 완료로 바뀐 직후(다시 불러오기 전)에는 진행 중 카드로 보여주지 않아요.
+  const currentStop = findPlace(currentItemId)
+  const current = currentStop && statusByKey[currentStop.key] !== PROGRESS_STATUS.DONE ? currentStop : null
+  const nextStop = findPlace(nextItemId)
+  const next = nextStop && statusByKey[nextStop.key] !== PROGRESS_STATUS.DONE ? nextStop : null
+
+  const firstOpenPlace = entries.find(
+    (stop) => stop.kind === 'PLACE' && statusByKey[stop.key] !== PROGRESS_STATUS.DONE,
+  )
+  const todayDayNo =
+    current?.dayNo ?? next?.dayNo ?? firstOpenPlace?.dayNo ?? entries[entries.length - 1]?.dayNo ?? 1
+  const remainingCount = entries.filter((stop) => statusByKey[stop.key] !== PROGRESS_STATUS.DONE).length
+
+  return { statusByKey, current, next, todayDayNo, remainingCount }
+}
+
 // 카드·체크리스트에 쓰는 이름: 출발지는 '전주 출발', 귀가는 '전주 귀가'
 export function entryName(stop) {
   if (stop.kind === 'ORIGIN') return `${stop.name} 출발`

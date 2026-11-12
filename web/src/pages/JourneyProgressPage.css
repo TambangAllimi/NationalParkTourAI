@@ -568,3 +568,63 @@
   color: var(--color-on-primary);
   border: 1px solid var(--color-primary);
 }
+
+/* =========================
+   실제 모드(JRN-06) 추가 상태
+========================= */
+/* 저장·종료 요청 중 잠긴 버튼 */
+.m1-complete-button:disabled,
+.m1-check-mark.is-button:disabled,
+.m1-confirm-cancel:disabled,
+.m1-confirm-ok:disabled,
+.m1-page .b1-plain-button:disabled {
+  opacity: 0.5;
+
+  cursor: not-allowed;
+}
+
+.m1-confirm-error {
+  margin: 0;
+
+  color: #A0522D;
+  font-size: var(--font-size-caption);
+}
+
+/* weather=null(정상): 큰 카드 대신 한 줄 */
+.m1-weather.is-none {
+  min-height: 0;
+  padding: 10px 14px;
+}
+
+/* 1박 2일 전체 목록의 'N일차' */
+.m1-check-day {
+  color: var(--b1-muted);
+  font-size: 12px;
+}
+
+/* 안내 카드: journeyId 없음 · 불러오기 실패 · 시작 전 · 갱신 실패 */
+.m1-live-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  padding: 14px 16px;
+
+  background-color: var(--b1-endpoint-bg);
+  border: 1px solid var(--b1-endpoint-line);
+  border-radius: var(--card-radius);
+}
+
+.m1-live-notice-text {
+  margin: 0;
+
+  color: var(--b1-label);
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+
+.m1-live-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -3,7 +3,8 @@ import { useLocation, useNavigate, useParams } from 'react-router'
 
 import Badge from '../components/common/Badge.jsx'
 import Header from '../components/common/Header.jsx'
-import { getJourney } from '../api/journeyApi.js'
+import { USE_MOCK_API, getErrorMessage } from '../api/apiClient.js'
+import { getJourney, saveJourneyMemo } from '../api/journeyApi.js'
 import {
   getJourneyRecord,
   matchJourneyPhoto,
@@ -51,10 +52,24 @@ import './JourneyRecordPage.css'
   - 사진·메모: journeyRecordApi (지금은 journeyId 기준 in-memory mock). 바꾸면 바로 임시 보관돼서
     M-1에 갔다 와도 남아 있어요. '저장' 버튼은 서버 저장 자리(mock)예요.
 
+  실제 API 모드 (VITE_USE_MSW=false) — 여행 메모와 방문 완료 표시만 서버를 써요
+  - Journey: 들어올 때마다 getJourney(JRN-02)로 다시 받아요. M-1 보관함 값이 있어도 쓰지 않아요.
+    (M-1 종료 직후 · R-3 종료 탭 재진입 · 새로고침 모두 같은 경로)
+  - 방문 장소: data.items[].completed / 모드(여행 중·종료): data.status (COMPLETED면 종료, 그 밖은 여행 중)
+  - 메모: data.memo로 입력칸을 채우고, 저장은 JRN-05 PUT .../memo (빈 입력은 null로 지움)
+      '기록 저장 후 여행으로 돌아가기'(여행 중) · 'AI 여행기 만들기'(종료: 메모 저장 성공 → 여행기 생성 → R-2)
+      종료 화면에는 따로 '메모 저장' 버튼이 없어요(실제·mock 모두). 메모는 'AI 여행기 만들기' 때 한 번 저장돼요.
+      이미 여행기가 있으면('AI 여행기 보기') 저장할 길이 없으니 메모 칸은 읽기 전용이에요.
+      저장 중엔 버튼·입력칸을 잠그고, 실패하면 입력한 글과 화면을 그대로 두고 다시 시도할 수 있어요.
+  - 처음 조회 실패: 메모 칸을 그리지 않고 '다시 시도'만 보여줘요 → 빈 값으로 서버 메모를 덮어쓰지 않아요.
+  - 사진 업로드·연결과 AI 여행기는 아직 mock 그대로예요.
+
   주소 뒤 임시 확인용: ?photoUpload=ERROR / ?recordSave=ERROR / ?story=ERROR (여행기 생성 실패)
   (M-1 주소에 붙이면 M-1 → R-1 → R-2까지 그대로 넘어가요)
 */
 const IDLE = { status: 'idle', error: '' }
+// 실제 API 모드: Journey·방문 완료·여행 상태·메모를 서버(JRN-02/05) 기준으로 써요
+const SERVER_MODE = !USE_MOCK_API
 
 // 화면 state의 record에서 journeyId 표시값을 뺀 저장용 모양
 function toStoredRecord(record) {
@@ -72,10 +87,8 @@ function JourneyRecordPage() {
   const saveScenario = searchParams.get('recordSave')
   const storyScenario = searchParams.get('story')
 
-  // M-1이 맡겨 둔 진행 상태 (없으면 null)
-  const runtime = getJourneyRuntime(journeyId)
-  const mode = location.state?.mode ?? (runtime?.journeyStatus === 'COMPLETED' ? 'COMPLETED' : 'IN_PROGRESS')
-  const isCompleted = mode === 'COMPLETED'
+  // M-1이 맡겨 둔 진행 상태 (없으면 null). 실제 모드에서는 서버 조회가 기준이라 읽지 않아요.
+  const runtime = SERVER_MODE ? null : getJourneyRuntime(journeyId)
   // M-1(사진 추가·여행 종료) 또는 R-3(종료 여행 '기록 정리하기')에서 들어왔으면 뒤로가기는 그 화면으로
   const cameFromProgress = Boolean(location.state?.from)
 
@@ -87,10 +100,17 @@ function JourneyRecordPage() {
   const [save, setSave] = useState(IDLE)
   const [matchTargetId, setMatchTargetId] = useState(null)
   const [storyGen, setStoryGen] = useState(IDLE) // 'idle' | 'generating' | 'error'
+  // 실제 모드 메모 입력값 { journeyId, value }. null이면 서버 memo를 그대로 보여줘요.
+  const [memoDraft, setMemoDraft] = useState(null)
+  // 저장 중복 요청 막기 (같은 순간 두 번 눌러도 한 번만)
+  const savingRef = useRef(false)
+  // 'AI 여행기 만들기' 진행 중 (저장 → 생성 → 이동 전체)
+  const creatingRef = useRef(false)
   // 업로드 다시 시도용 원본 파일 (화면 실행 중에만)
   const filesRef = useRef(new Map())
 
-  // Journey: 보관함에 없을 때만 불러와요
+  // Journey: 보관함에 없을 때만 불러와요 (실제 모드는 보관함을 안 쓰니 항상 서버 조회)
+  // 실제 모드: completedKeys는 서버 items[].completed 기준(getInitialCompletedKeys)이에요.
   useEffect(() => {
     if (loaded?.journeyId === journeyId) return undefined
     let ignore = false
@@ -126,11 +146,22 @@ function JourneyRecordPage() {
   }, [record, journeyId])
 
   const journey = loaded?.journeyId === journeyId ? loaded.journey : null
+  const mode = SERVER_MODE
+    ? journey?.status === 'COMPLETED'
+      ? 'COMPLETED'
+      : 'IN_PROGRESS'
+    : location.state?.mode ?? (runtime?.journeyStatus === 'COMPLETED' ? 'COMPLETED' : 'IN_PROGRESS')
+  const isCompleted = mode === 'COMPLETED'
   const completedKeys = useMemo(() => loaded?.completedKeys ?? [], [loaded])
   const visitedStops = useMemo(() => getVisitedStops(journey, completedKeys), [journey, completedKeys])
   const photos = useMemo(() => record?.photos ?? [], [record])
   const { groups, unlinked, resolved } = useMemo(() => groupPhotos(photos, visitedStops), [photos, visitedStops])
-  const memo = record?.memo ?? ''
+  const serverMemo = journey?.memo ?? ''
+  const memo = SERVER_MODE
+    ? memoDraft?.journeyId === journeyId
+      ? memoDraft.value
+      : serverMemo
+    : record?.memo ?? ''
   const storyReady = canCreateStory({ visitedStops, resolvedPhotos: resolved, memo })
   const matchTarget = resolved.find((photo) => photo.id === matchTargetId) ?? null
   const isSaving = save.status === 'saving'
@@ -206,7 +237,12 @@ function JourneyRecordPage() {
     )
   }
 
-  const handleMemoChange = (value) => setRecord((prev) => ({ ...prev, memo: value }))
+  const handleMemoChange = (value) => {
+    if (save.status === 'error') setSave(IDLE)
+    if (SERVER_MODE) setMemoDraft({ journeyId, value })
+    else setRecord((prev) => ({ ...prev, memo: value }))
+  }
+  const retryLoad = () => setLoaded(null)
   const handleIntroConfirm = () => setRecord((prev) => ({ ...prev, introSeen: true }))
 
   const goBackToProgress = () => {
@@ -214,7 +250,37 @@ function JourneyRecordPage() {
     else navigate('/journey/progress', { state: { journeyId }, replace: true })
   }
 
+  // 실제 모드 저장: JRN-05 메모만. 성공 응답(Journey 상세)으로 화면을 맞춰요.
+  // 돌려주는 값은 mock saveRecord와 같은 모양 { memo }, 실패하면 null (입력값·화면은 그대로)
+  const saveServerMemo = async () => {
+    if (savingRef.current || !journey) return null
+    savingRef.current = true
+    setSave({ status: 'saving', error: '' })
+    try {
+      const updated = await saveJourneyMemo(journeyId, memo)
+      const nextJourney = updated?.journeyId ? updated : { ...journey, memo: memo === '' ? null : memo }
+      setLoaded({
+        journeyId,
+        journey: nextJourney,
+        completedKeys: getInitialCompletedKeys(buildProgressEntries(buildJourneyRoute(nextJourney))),
+        error: null,
+      })
+      setMemoDraft(null)
+      setSave(IDLE)
+      return { memo: nextJourney.memo ?? '' }
+    } catch (error) {
+      setSave({
+        status: 'error',
+        error: getErrorMessage(error, '메모를 저장하지 못했어요. 입력한 내용은 그대로 있어요. 다시 시도해 주세요.'),
+      })
+      return null
+    } finally {
+      savingRef.current = false
+    }
+  }
+
   const saveRecord = async () => {
+    if (SERVER_MODE) return saveServerMemo()
     setSave({ status: 'saving', error: '' })
     try {
       const saved = await saveJourneyRecord(journeyId, toStoredRecord(record), { scenario: saveScenario })
@@ -247,7 +313,17 @@ function JourneyRecordPage() {
       openStory()
       return
     }
-    if (!storyReady) return
+    // 한 번 누르면 저장(메모 PUT 1회) → 생성 → 이동이 끝날 때까지 다시 시작하지 않아요(연타 방지)
+    if (!storyReady || creatingRef.current) return
+    creatingRef.current = true
+    try {
+      await createStoryOnce()
+    } finally {
+      creatingRef.current = false
+    }
+  }
+
+  const createStoryOnce = async () => {
     setStoryGen(IDLE)
     const saved = await saveRecord()
     if (!saved) return
@@ -263,6 +339,9 @@ function JourneyRecordPage() {
     }
   }
 
+  // 종료 + 이미 여행기 있음: 'AI 여행기 보기'만 있고 메모를 저장할 길이 없어서 편집을 막아요
+  const memoLocked = isCompleted && Boolean(existingStory)
+
   const isLoading = !loaded || loaded.journeyId !== journeyId || !record || record.journeyId !== journeyId
 
   return (
@@ -271,7 +350,20 @@ function JourneyRecordPage() {
 
       <main className="b1-content r1-content">
         {isLoading && !loaded?.error && <p className="b1-status">여행 기록을 불러오는 중이에요.</p>}
-        {loaded?.error && <p className="b1-status">여행 정보를 불러오지 못했어요.</p>}
+        {loaded?.error && (
+          <div className="r1-load-error">
+            <p className="b1-status">
+              {SERVER_MODE
+                ? getErrorMessage(loaded.error, '여행 정보를 불러오지 못했어요.')
+                : '여행 정보를 불러오지 못했어요.'}
+            </p>
+            {SERVER_MODE && (
+              <button type="button" className="b1-plain-button" onClick={retryLoad}>
+                다시 시도
+              </button>
+            )}
+          </div>
+        )}
 
         {!isLoading && journey && (
           <>
@@ -299,7 +391,12 @@ function JourneyRecordPage() {
 
             <VisitReview visitedStops={visitedStops} resolvedPhotos={resolved} />
 
-            <MemoryNote value={memo} onChange={handleMemoChange} />
+            <MemoryNote
+              value={memo}
+              onChange={handleMemoChange}
+              disabled={isSaving || isGenerating || memoLocked}
+              hint={memoLocked ? '이미 만든 여행기가 있어서 메모는 여기서 고칠 수 없어요.' : ''}
+            />
 
             <div className="r1-cta-area">
               {save.status === 'error' && (

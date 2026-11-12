@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
 import Header from '../components/common/Header.jsx'
-import { getJourney } from '../api/journeyApi.js'
+import { getErrorMessage } from '../api/apiClient.js'
+import { changeJourneyStatus, getJourney } from '../api/journeyApi.js'
 import { MOCK_JOURNEY_CONDITIONS } from '../mocks/data/journeys.js'
 
 import { buildJourneyRoute, buildDayRows } from './journey/journeyRoute.js'
@@ -14,7 +15,6 @@ import ConditionSummary from './journey/ConditionSummary.jsx'
 import DaySelector from './journey/DaySelector.jsx'
 import JourneyTimeline from './journey/JourneyTimeline.jsx'
 import JourneyMapArea from './journey/JourneyMapArea.jsx'
-import { MAP_STATUS } from './journey/journeyMapFallback.js'
 import JourneyActions from './journey/JourneyActions.jsx'
 import TempNotice from './journey/TempNotice.jsx'
 
@@ -27,7 +27,8 @@ import './JourneyPage.css'
   화면 순서 (탭 없이 한 화면)
     Journey 요약 → 반달이 안내 → 조건 요약 → 지도 영역 → (1박 2일) 일자 선택
     → 시간순 일정표 → 주변 지역 콘텐츠 → 하단 버튼
-  지도 영역(JourneyMapArea)은 MAP_STATUS로 정상 지도(지금은 안내 자리) / B-5 fallback을 골라요.
+  지도 영역(JourneyMapArea)은 네이버 지도 SDK를 불러오면 실제 지도, 설정이 없거나 실패하면 B-5 대체 지도를 보여줘요.
+  (Client ID: 로컬 환경 변수 VITE_NAVER_MAP_CLIENT_ID, journey/naverMapLoader.js)
 
   D-4에서 넘어온 값: location.state = { journeyId, conditions, quickAnswers }
     - journeyId: JRN-01 응답 id → getJourney(journeyId)로 JRN-02 상세를 읽어요.
@@ -38,10 +39,6 @@ import './JourneyPage.css'
   데이터: api/journeyApi.js getJourney() (mock/실제 전환은 그 파일 안, VITE_USE_MSW)
   일정 순서·이동 정보: journey/journeyRoute.js (B-5 지도와 같이 써요)
 */
-// 지금은 지도 SDK도 실제 좌표도 없어서 B-5 fallback을 보여줘요.
-// TODO(지도 담당): 실제 지도를 붙이면 로딩 결과에 따라 READY / FALLBACK을 정해요.
-const MAP_STATUS_NOW = MAP_STATUS.FALLBACK
-
 function JourneyPage() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -56,6 +53,11 @@ function JourneyPage() {
   const [result, setResult] = useState({ key: null, journey: null, error: null })
   const [dayNo, setDayNo] = useState(1)
   const [notice, setNotice] = useState('')
+  // '여행 시작' 요청 중(JRN-04). ref는 같은 순간 두 번 누르는 것까지 막아요.
+  const [starting, setStarting] = useState(false)
+  const startingRef = useRef(false)
+  // 409(상태 충돌) 뒤 서버 상태로 버튼을 다시 맞추려고 Journey를 다시 불러올 때 올려요.
+  const [reloadCount, setReloadCount] = useState(0)
 
   useEffect(() => {
     let ignore = false
@@ -72,7 +74,7 @@ function JourneyPage() {
     return () => {
       ignore = true
     }
-  }, [journeyId, durationType, requestKey])
+  }, [journeyId, durationType, requestKey, reloadCount])
 
   const isLoading = result.key !== requestKey
   const { journey, error } = result
@@ -106,11 +108,34 @@ function JourneyPage() {
     })
   }
   // M-1 여행 진행 화면으로 이동. M-1은 journeyId로 같은 Journey 데이터를 다시 불러와요.
-  // TODO: 이동 전에 JRN-04 PATCH /api/v1/journeys/{journeyId}/status { status: 'IN_PROGRESS' } 호출
-  const handleStart = () => {
+  const goProgress = () => {
     navigate('/journey/progress', {
       state: { journeyId: journey?.journeyId ?? null, durationType: journey?.durationType },
     })
+  }
+  // '여행 시작' = JRN-04 PATCH { status: 'IN_PROGRESS' } 성공 후에만 M-1로 가요.
+  // - 이미 진행 중(IN_PROGRESS)이면 PATCH 없이 바로 이동 (같은 상태 변경은 409라서)
+  // - 실패(409 '이미 진행 중인 여행이 있습니다.' 포함)면 이동하지 않고 안내 + Journey 다시 조회
+  const journeyStatus = journey?.status ?? null
+  const handleStart = async () => {
+    if (!journey || startingRef.current) return
+    if (journeyStatus === 'IN_PROGRESS') {
+      goProgress()
+      return
+    }
+    startingRef.current = true
+    setStarting(true)
+    try {
+      await changeJourneyStatus(journey.journeyId, 'IN_PROGRESS')
+      goProgress()
+    } catch (error) {
+      setNotice(getErrorMessage(error, '여행을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.'))
+      // 상태 충돌이면 서버의 지금 상태로 버튼을 다시 맞춰요
+      if (error?.status === 409) setReloadCount((count) => count + 1)
+    } finally {
+      startingRef.current = false
+      setStarting(false)
+    }
   }
   // TODO: Journey 저장 API·내 여행(R-3) 연결 방식 확인 필요
   const handleSave = () => setNotice('Journey 저장은 준비 중이에요.')
@@ -150,7 +175,6 @@ function JourneyPage() {
             />
 
             <JourneyMapArea
-              status={MAP_STATUS_NOW}
               stops={dayStops}
               legs={dayLegs}
               dayNo={dayNo}
@@ -170,7 +194,8 @@ function JourneyPage() {
             <JourneyActions
               areaName={REGION_META[journey.region]?.area}
               onNearby={handleNearby}
-              onStart={handleStart}
+              onStart={journeyStatus === 'COMPLETED' ? null : handleStart}
+              startPending={starting}
               onSave={handleSave}
               onEdit={handleEdit}
             />

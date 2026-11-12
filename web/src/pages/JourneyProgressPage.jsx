@@ -3,9 +3,11 @@ import { useLocation, useNavigate } from 'react-router'
 
 import Badge from '../components/common/Badge.jsx'
 import Header from '../components/common/Header.jsx'
+import { USE_MOCK_API } from '../api/apiClient.js'
 import { getJourney } from '../api/journeyApi.js'
 import { getJourneyWeather } from '../api/journeyLiveApi.js'
 import { peekJourneyRecord } from '../api/journeyRecordApi.js'
+import JourneyProgressLivePage from './JourneyProgressLivePage.jsx'
 import JourneyMapArea from './journey/JourneyMapArea.jsx'
 import JourneySummary from './journey/JourneySummary.jsx'
 import TempNotice from './journey/TempNotice.jsx'
@@ -36,6 +38,11 @@ import './JourneyProgressPage.css'
   M-1 여행 중 진행 화면 (Figma node 26:976)
   주소: /journey/progress   (B-1 '여행 시작'에서 들어와요)
 
+  mock / 실제 전환 (VITE_USE_MSW)
+  - mock 모드(true)  : 아래 JourneyProgressMockPage (지금까지의 화면 그대로, 서버 저장 없음)
+  - 실제 모드(false) : JourneyProgressLivePage.jsx (JRN-06 live · EDT-04/07 완료 · JRN-04 종료)
+  아래 설명은 mock 화면 기준이에요.
+
   B-1에서 넘어온 값: location.state = { journeyId, durationType }
     - journeyId로 B-1과 같은 Journey 데이터(getJourney)를 다시 불러와요. 데이터를 따로 만들지 않아요.
     - durationType은 임시 데이터 고르기용이에요. (journeyId가 없을 때만 씀)
@@ -65,6 +72,10 @@ import './JourneyProgressPage.css'
 const MAP_STATUS_NOW = MAP_STATUS.FALLBACK
 
 function JourneyProgressPage() {
+  return USE_MOCK_API ? <JourneyProgressMockPage /> : <JourneyProgressLivePage />
+}
+
+function JourneyProgressMockPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const journeyId = location.state?.journeyId ?? null

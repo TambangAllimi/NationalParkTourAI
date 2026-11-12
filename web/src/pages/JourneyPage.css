@@ -644,6 +644,84 @@
 }
 
 
+/* 실제 지도 (네이버 Maps SDK, JourneyNaverMap)
+   머리말·범례는 B-5와 같은 클래스를 쓰고, 지도 칸·마커·정보창만 따로 정해요. */
+.b1-map-live {
+  --b1-estimated: #A0522D;
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  padding: 12px;
+
+  background-color: var(--b1-avatar-bg);
+  border: 1px solid var(--b1-line);
+  border-radius: var(--card-radius);
+}
+
+.b1-naver-canvas {
+  width: 100%;
+  height: 320px;
+
+  background-color: var(--color-background);
+  border-radius: 6px;
+
+  overflow: hidden;
+}
+
+/* 실제 지도에서는 확정 구간이 실선이에요 (B-5는 모두 점선) */
+.b1-legend-line.is-solid {
+  border-top: 3px solid #2E3D2F;
+}
+
+.b1-naver-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+
+  background-color: var(--color-surface);
+  border: 2px solid #2E3D2F;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+
+  color: #2E3D2F;
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.b1-naver-marker.is-return {
+  border-color: var(--b1-muted);
+  font-size: 12px;
+}
+
+.b1-naver-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  padding: 8px 10px;
+  max-width: 220px;
+
+  color: var(--color-text-primary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.b1-naver-info strong {
+  font-size: 13px;
+}
+
+.b1-naver-info span {
+  color: var(--b1-muted);
+}
+
+
 /* =========================
    주변 지역 콘텐츠 · 하단 버튼
 ========================= */

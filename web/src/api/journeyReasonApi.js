@@ -1,8 +1,20 @@
 import { ITEM_REASON_DETAILS } from '../mocks/data/itemReasons.js'
 import { MOCK_JOURNEYS } from '../mocks/data/journeys.js'
+import { getSourceMeta } from '../pages/journey/journeyOptions.js'
+import { ApiError, USE_MOCK_API } from './apiClient.js'
+import { getJourney } from './journeyApi.js'
 
 /*
-  M-5 추천 이유·정보 출처 조회 API 자리 (지금은 mock)
+  M-5 추천 이유·정보 출처 조회
+
+  [실제 모드 VITE_USE_MSW=false] 설계서대로 별도 API 없이 JRN-02(getJourney)를 재사용해요.
+  - journey.items에서 itemId가 같은 항목을 찾아 recommendReason · source · sourceUrl만 써요.
+  - reasonStatus는 Journey 전체 값(PENDING | DONE | FAILED). PENDING이면 화면이 다시 조회해요(REASON_POLLING).
+  - 서버에 없는 상세 설명(details)·조건 태그(tags)는 빈 배열로 넘겨 화면에서 생략돼요.
+  - 정보 출처는 source(공식정보/참고정보) 하나 + sourceUrl(없으면 '원문 링크 준비 중').
+  - 항목이 없으면 ApiError code 'ITEM_NOT_FOUND'.
+
+  [mock 모드] 아래 기존 mock 그대로예요. (아래 설명은 mock 시절 제안 모양이에요)
 
   GET /api/v1/journeys/{journeyId}/items/{itemId}/reason
   응답 모양(임시 제안, ItemReasonResponseDto):
@@ -26,7 +38,12 @@ import { MOCK_JOURNEYS } from '../mocks/data/journeys.js'
 */
 const MOCK_DELAY_MS = 300
 
+// 실제 모드에서만 PENDING 동안 다시 조회해요 (mock은 기존처럼 한 번만)
+export const REASON_POLLING = !USE_MOCK_API
+
 export async function getItemReason(journeyId, itemId) {
+  if (!USE_MOCK_API) return getItemReasonFromJourney(journeyId, itemId)
+
   const result = await fetchReasonMock(journeyId, itemId)
 
   // API 연결 시 위 한 줄 대신:
@@ -37,6 +54,28 @@ export async function getItemReason(journeyId, itemId) {
     throw new Error(result.error?.code ?? 'UNKNOWN_ERROR')
   }
   return result.data
+}
+
+async function getItemReasonFromJourney(journeyId, itemId) {
+  const journey = await getJourney(journeyId)
+  const item = journey?.items?.find((candidate) => String(candidate.itemId) === String(itemId))
+  if (!item) throw new ApiError('일정에서 이 장소를 찾지 못했어요.', { code: 'ITEM_NOT_FOUND' })
+
+  return {
+    journeyId,
+    itemId: item.itemId,
+    placeName: item.placeName,
+    category: item.category,
+    durationMin: item.durationMin,
+    source: item.source,
+    reasonStatus: journey.reasonStatus,
+    recommendReason: item.recommendReason ?? null,
+    details: [],
+    tags: [],
+    sources: [{ title: getSourceMeta(item.source).label, organization: null, description: null, url: item.sourceUrl ?? null }],
+    // 실제 서버 링크라 '예시 주소' 안내를 띄우지 않아요
+    exampleLinks: false,
+  }
 }
 
 function fetchReasonMock(journeyId, itemId) {
@@ -68,6 +107,7 @@ function fetchReasonMock(journeyId, itemId) {
           details: item.recommendReason ? extra.details : [],
           tags: item.recommendReason ? extra.tags : [],
           sources: extra.sources,
+          exampleLinks: true,
         },
         error: null,
       })

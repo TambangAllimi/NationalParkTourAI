@@ -1,11 +1,13 @@
 /*
   B-1 지도 영역 상태 + B-5 fallback 화면 배치
 
-  지도 영역은 두 상태 중 하나를 보여줘요. (JourneyMapArea가 고름)
-  - READY:    정상 지도. 지금은 JourneyMapPlaceholder(안내 문구)이고, 나중에 실제 지도 컴포넌트로 바꿔요.
+  지도 영역은 세 상태 중 하나를 보여줘요. (JourneyMapArea가 고름)
+  - LOADING:  네이버 지도 SDK 불러오는 중. JourneyMapPlaceholder(안내 문구)
+  - READY:    실제 지도. JourneyNaverMap (네이버 Maps JavaScript SDK)
   - FALLBACK: B-5 지도 Fallback. 지도를 못 쓸 때 방문 순서만 번호 마커·점선으로 보여줘요.
 */
 export const MAP_STATUS = {
+  LOADING: 'LOADING',
   READY: 'READY',
   FALLBACK: 'FALLBACK',
 }

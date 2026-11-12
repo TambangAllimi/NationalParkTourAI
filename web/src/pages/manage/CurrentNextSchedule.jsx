@@ -6,9 +6,21 @@ import { PROGRESS_LABELS, entryName, entryTime, entryTimeRange } from './progres
   props
   - current, next: journeyRoute.js의 stop (없으면 null)
   - dayCount: 1박 2일이면 다른 날 일정에 'N일차'를 붙여요
-  - onComplete: 현재 일정 완료 체크 (여행 종료 후에는 null)
+  - onComplete(stop): 현재 일정 완료 체크 (여행 종료 후에는 null)
+  - 실제 모드(JRN-06)에서만 넘기는 값 (생략하면 mock 화면과 같아요)
+    · emptyCurrentText / emptyNextText: 현재·다음이 없을 때 문구
+      (서버 currentItem=null은 출발 전·이동 중에도 정상이라 '모든 일정을 마쳤어요'로 보이면 안 돼요)
+    · busy: 저장 요청 중이면 완료 버튼을 잠가요
 */
-function CurrentNextSchedule({ current, next, dayCount, onComplete }) {
+function CurrentNextSchedule({
+  current,
+  next,
+  dayCount,
+  onComplete,
+  emptyCurrentText = '모든 일정을 마쳤어요',
+  emptyNextText = '다음 일정 없음',
+  busy = false,
+}) {
   const dayPrefix = (stop) => (dayCount > 1 && stop.dayNo !== current?.dayNo ? `${stop.dayNo}일차 · ` : '')
 
   return (
@@ -23,14 +35,19 @@ function CurrentNextSchedule({ current, next, dayCount, onComplete }) {
             </div>
             <p className="m1-card-time">{entryTimeRange(current)}</p>
             {onComplete && (
-              <button type="button" className="m1-complete-button" onClick={onComplete}>
+              <button
+                type="button"
+                className="m1-complete-button"
+                onClick={() => onComplete(current)}
+                disabled={busy}
+              >
                 ✓ 완료 체크
               </button>
             )}
           </div>
         ) : (
           <div className="m1-card is-empty">
-            <p className="m1-card-empty">모든 일정을 마쳤어요</p>
+            <p className="m1-card-empty">{emptyCurrentText}</p>
           </div>
         )}
       </section>
@@ -50,7 +67,7 @@ function CurrentNextSchedule({ current, next, dayCount, onComplete }) {
           </div>
         ) : (
           <div className="m1-card is-empty">
-            <p className="m1-card-empty">다음 일정 없음</p>
+            <p className="m1-card-empty">{emptyNextText}</p>
           </div>
         )}
       </section>

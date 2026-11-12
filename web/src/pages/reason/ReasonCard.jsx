@@ -12,7 +12,8 @@ function ReasonCard({ reason }) {
   const { recommendReason, reasonStatus, details, tags } = reason
 
   let summary = recommendReason
-  if (!summary) summary = reasonStatus === 'FAILED' ? REASON_COPY.failed : REASON_COPY.pending
+  // 비어 있을 때: 생성 중(PENDING)이면 준비 중, 끝났는데(DONE·FAILED) 비어 있으면 기존 실패 안내
+  if (!summary) summary = reasonStatus === 'PENDING' ? REASON_COPY.pending : REASON_COPY.failed
 
   return (
     <section className="m5-card m5-reason" aria-labelledby="m5-reason-title">

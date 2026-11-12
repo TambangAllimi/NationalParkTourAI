@@ -9,8 +9,9 @@ import { REASON_COPY, sourceCopy } from './reasonCopy.js'
   props
   - source: 장소의 DataSource 코드 (공식정보/참고정보 제목·버튼 문구용)
   - sources: [{ title, organization, description, url }]
+  - exampleLinks: mock 예시 주소면 true → '예시 주소예요' 안내 (실제 서버 sourceUrl이면 false)
 */
-function SourceCard({ source, sources }) {
+function SourceCard({ source, sources, exampleLinks = true }) {
   const copy = sourceCopy(source)
 
   return (
@@ -32,7 +33,7 @@ function SourceCard({ source, sources }) {
           {sources.map((item) => (
             <li key={`${item.title}-${item.url}`} className="m5-source-item">
               <strong className="m5-source-name">{item.title}</strong>
-              <span className="m5-source-org">{item.organization}</span>
+              {item.organization && <span className="m5-source-org">{item.organization}</span>}
               {item.description && <p className="m5-source-desc">{item.description}</p>}
               {item.url ? (
                 <a className="m5-source-link" href={item.url} target="_blank" rel="noreferrer">
@@ -48,7 +49,7 @@ function SourceCard({ source, sources }) {
         </ul>
       )}
       {/* TODO: 실제 원문 URL(journey_item.sourceUrl)이 들어오면 이 안내는 지워요. */}
-      {sources.some((item) => item.url) && <p className="m5-source-note">{REASON_COPY.dummyLinkNote}</p>}
+      {exampleLinks && sources.some((item) => item.url) && <p className="m5-source-note">{REASON_COPY.dummyLinkNote}</p>}
     </section>
   )
 }

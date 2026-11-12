@@ -666,3 +666,10 @@
     transform: rotate(360deg);
   }
 }
+
+/* 실제 API 모드: 처음 조회 실패 + 다시 시도 */
+.r1-load-error {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
