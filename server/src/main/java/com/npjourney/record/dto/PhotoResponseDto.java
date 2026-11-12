@@ -1,6 +1,7 @@
 package com.npjourney.record.dto;
 
 import com.npjourney.common.enums.MatchStatus;
+import com.npjourney.journey.entity.JourneyItem;
 import com.npjourney.record.entity.Photo;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -18,6 +19,9 @@ public record PhotoResponseDto(
         OffsetDateTime createdAt) {
 
     public static PhotoResponseDto from(Photo photo) {
-        throw new UnsupportedOperationException("S4 에서 구현");
+        JourneyItem item = photo.getJourneyItem();
+        return new PhotoResponseDto(photo.getPhotoId(), photo.getJourney().getJourneyId(),
+                item == null ? null : item.getItemId(), photo.getFileUrl(), photo.getTakenAt(), photo.getGps() != null,
+                photo.getMatchStatus(), photo.getMemo(), photo.getCreatedAt());
     }
 }

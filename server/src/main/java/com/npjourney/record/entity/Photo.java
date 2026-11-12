@@ -72,16 +72,21 @@ public class Photo extends BaseCreatedEntity {
 
     /** PHO-02: UNMATCHED 사진만 자동 매칭한다(MANUAL·AUTO 는 그대로). */
     public void matchAutomatically(JourneyItem item) {
-        throw new UnsupportedOperationException("S5 에서 구현");
+        if (matchStatus != MatchStatus.UNMATCHED) {
+            return;
+        }
+        this.journeyItem = item;
+        this.matchStatus = MatchStatus.AUTO;
     }
 
     /** PHO-03: 사용자가 고른 항목에 연결한다. 이후 자동 매칭이 덮어쓰지 않는다. */
     public void matchManually(JourneyItem item) {
-        throw new UnsupportedOperationException("S5 에서 구현");
+        this.journeyItem = item;
+        this.matchStatus = MatchStatus.MANUAL;
     }
 
     /** PHO-04: 메모를 바꾸거나 null 로 지운다. 길이 검사는 요청 경계에서 한다. */
     public void changeMemo(String memo) {
-        throw new UnsupportedOperationException("S5 에서 구현");
+        this.memo = memo;
     }
 }
