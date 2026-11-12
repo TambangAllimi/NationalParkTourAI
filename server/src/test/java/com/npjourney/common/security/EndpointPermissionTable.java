@@ -29,6 +29,8 @@ final class EndpointPermissionTable {
 	private static final String USERS = API + "/users";
 	private static final String SESSIONS = API + "/sessions";
 	private static final String MALFORMED_ID = "abc";
+	/** 성공 응답 data 가 null 인 엔드포인트(EVT-01). W7 이 data 존재 대신 null 을 확인한다. */
+	static final String EVENTS_KEY = "POST /api/v1/events";
 	private static final long MISSING_THEME_ID = 999_999_999L;
 	private static final long MISSING_ITEM_ID = 987_654_321_012L;
 	private static final String VALID_REPLAN_BODY = "{\"reasonCodes\":[\"DELAY\"],\"currentTime\":\"2026-10-17T09:00:00+09:00\","
@@ -256,11 +258,18 @@ final class EndpointPermissionTable {
 		return shape == Shape.MALFORMED ? "{}" : VALID_REPLAN_BODY;
 	}
 
+	/** 본문의 sessionId·journeyId 가 소유권 대상이다(세션 → Journey 순으로 확인). 형식 오류는 eventType 누락. */
+	private static String eventBody(Ctx ctx, Shape shape) {
+		return shape == Shape.MALFORMED ? "{}"
+				: "{\"eventType\":\"local_poi_viewed\",\"sessionId\":\"" + ctx.sessionId() + "\",\"journeyId\":\""
+						+ ctx.journeyId() + "\",\"payload\":{\"poiId\":1234}}";
+	}
+
 	private static String credentials(Ctx ctx, String loginId) {
 		return "{\"loginId\":\"" + loginId + "\",\"password\":\"" + ctx.password() + "\"}";
 	}
 
-	// ---- 표 (부록 B: 공개 3 + 보호 20 = 23행) ----
+	// ---- 표 (부록 B: 공개 3 + 보호 20 = 23행, EVT-01 추가로 24행) ----
 
 	/** 표의 모든 행(정의 순서). 키 중복 검사를 위해 목록으로 둔다. */
 	static final List<Row> ROWS = buildRows();
@@ -386,6 +395,9 @@ final class EndpointPermissionTable {
 		rows.add(protectedRow("GET /api/v1/journeys/{journeyId}/live")
 				.forbiddenForOthers().missing(ErrorCode.JOURNEY_NOT_FOUND).self(200)
 				.build((ctx, shape) -> get(JOURNEYS + "/" + ctx.journey(shape) + "/live")));
+		rows.add(protectedRow(EVENTS_KEY)
+				.forbiddenForOthers().missing(ErrorCode.SESSION_NOT_FOUND).self(201)
+				.build((ctx, shape) -> json(post(API + "/events"), eventBody(ctx, shape))));
 
 		return List.copyOf(rows);
 	}
