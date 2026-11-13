@@ -555,3 +555,236 @@
   color: white;
   font-weight: 700;
 }
+
+
+/* =========================
+   B-2 실제 지도 화면: 상세 카드 · 장소 목록 · 페이지 이동
+   (.b2-page 안에서만 적용돼요)
+========================= */
+
+/* 선택한 장소 상세 카드 */
+.b2-page .b2-place-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  padding: 16px;
+
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--card-radius);
+
+  scroll-margin: 16px;
+}
+
+.b2-page .b2-place-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* 전역 h2 스타일(다크 모드 글자색 등)을 덮어써서 흰 카드에서 또렷하게 */
+.b2-page .b2-place-detail-name {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding-top: 8px;
+
+  color: var(--color-text-primary);
+
+  font-family: var(--font-family-base);
+  font-size: 18px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.35;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+
+.b2-page .b2-place-detail-close {
+  flex-shrink: 0;
+
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 12px;
+
+  background-color: var(--color-surface);
+  color: var(--lc-muted);
+
+  border: 1px solid var(--lc-line);
+  border-radius: var(--button-radius);
+
+  font-family: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+
+  cursor: pointer;
+}
+
+.b2-page .b2-place-detail-address {
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.b2-page .b2-place-detail-description {
+  color: var(--color-text-primary);
+
+  font-size: var(--font-size-body);
+  line-height: 1.65;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.b2-page .b2-place-detail-empty {
+  color: var(--color-text-support);
+
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+
+.b2-page .b2-place-detail-status {
+  flex: 1;
+  min-width: 0;
+  padding-top: 10px;
+
+  color: var(--lc-muted);
+
+  font-size: var(--font-size-body);
+  line-height: 1.5;
+}
+
+.b2-page .b2-place-detail-status.is-error {
+  color: var(--lc-warning);
+}
+
+/* 주변 장소 목록 */
+.b2-page .b2-place-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+}
+
+.b2-page .b2-place-row {
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+
+  border: 1px solid var(--lc-line);
+  border-radius: var(--card-radius);
+
+  font-family: inherit;
+  text-align: left;
+
+  cursor: pointer;
+}
+
+/* 지도 마커와 같은 번호 */
+.b2-page .b2-place-row-no {
+  flex-shrink: 0;
+
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+
+  border-radius: 50%;
+
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+}
+
+.b2-page .b2-place-row-name {
+  flex: 1;
+  min-width: 0;
+
+  font-size: var(--font-size-button);
+  font-weight: var(--font-weight-regular);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* 선택한 행: 배경색 + 두꺼운 테두리 + 굵은 글씨 */
+.b2-page .b2-place-row.is-selected {
+  background-color: var(--color-selected-bg);
+
+  border: 2px solid var(--color-primary);
+  padding: 9px 13px;
+}
+
+.b2-page .b2-place-row.is-selected .b2-place-row-name {
+  color: var(--color-primary);
+
+  font-weight: var(--font-weight-bold);
+}
+
+/* 페이지 이동 */
+.b2-page .b2-pager {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.b2-page .b2-pager-button {
+  min-height: 44px;
+  padding: 0 12px;
+
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+
+  border: 1px solid var(--color-primary);
+  border-radius: var(--button-radius);
+
+  font-family: inherit;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+
+  cursor: pointer;
+}
+
+/* 누를 수 없는 버튼: 회색 배경 · 점선 테두리 · 흐린 글씨 */
+.b2-page .b2-pager-button:disabled {
+  background-color: var(--lc-category-bg);
+  color: var(--color-tab-inactive);
+
+  border: 1px dashed var(--lc-category-line);
+
+  cursor: not-allowed;
+}
+
+.b2-page .b2-pager-current {
+  min-width: 64px;
+
+  color: var(--color-text-primary);
+
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+}
+
+.b2-page .b2-place-detail-close:focus-visible,
+.b2-page .b2-place-row:focus-visible,
+.b2-page .b2-pager-button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
