@@ -538,3 +538,20 @@
     opacity: 1;
   }
 }
+.nearby-map-canvas {
+  height: 280px;
+  border-radius: var(--card-radius);
+  overflow: hidden;
+}
+
+.nearby-map-marker {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: white;
+  font-weight: 700;
+}
