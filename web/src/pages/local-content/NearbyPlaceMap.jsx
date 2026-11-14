@@ -2,10 +2,21 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { apiRequest, getErrorMessage } from '../../api/apiClient.js'
 import { ensureGuestSession } from '../../api/authApi.js'
 import { createPlaceApi, toPlaceMarkers } from '../../api/placeApi.js'
+import Chip from '../../components/common/Chip.jsx'
 import NearbyMapCanvas from './NearbyMapCanvas.jsx'
 
 const places = createPlaceApi(apiRequest)
 const pageSize = 20
+
+// 지도 위 분류 탭. 전체(value '')는 category 파라미터를 보내지 않아요.
+const MAP_CATEGORIES = [
+  { value: '', label: '전체' },
+  { value: 'FOOD', label: '음식' },
+  { value: 'SIGHTSEEING', label: '관광' },
+  { value: 'EXPERIENCE', label: '체험' },
+  { value: 'LODGING', label: '숙박' },
+  { value: 'COMMERCIAL', label: '상권' },
+]
 
 // 값이 없거나 공백뿐이면 '없음'으로 봐요. 보여줄 때는 서버 값을 그대로 써요.
 const hasText = (value) => typeof value === 'string' && value.trim() !== ''
@@ -60,23 +71,34 @@ function NearbyPlaceDetail({ poiId, onClose }) {
 }
 
 export default function NearbyPlaceMap({ region }) {
+  const [category, setCategory] = useState('')
   const [page, setPage] = useState(0)
   const [result, setResult] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
 
+  // 탭을 빠르게 바꾸면 이전 요청은 abort되고, 결과도 지금 탭·페이지와 맞을 때만 써요.
   useEffect(() => {
     const controller = new AbortController()
     ensureGuestSession()
-      .then(() => places.getMapPlaces({ region, page, size: pageSize, signal: controller.signal }))
-      .then((data) => setResult({ page, data }))
+      .then(() => places.getMapPlaces({
+        region,
+        category: category || undefined,
+        page,
+        size: pageSize,
+        signal: controller.signal,
+      }))
+      .then((data) => {
+        if (!controller.signal.aborted) setResult({ category, page, data })
+      })
       .catch((error) => {
-        if (!controller.signal.aborted) setResult({ page, error })
+        if (!controller.signal.aborted) setResult({ category, page, error })
       })
     return () => controller.abort()
-  }, [region, page])
+  }, [region, category, page])
 
-  const data = result?.page === page ? result.data : null
-  const error = result?.page === page ? result.error : null
+  const isCurrent = result?.page === page && result?.category === category
+  const data = isCurrent ? result.data : null
+  const error = isCurrent ? result.error : null
   const stops = useMemo(() => toPlaceMarkers(data?.items ?? []).map((place, index) => ({
     key: place.placeRefId,
     name: place.name,
@@ -90,16 +112,49 @@ export default function NearbyPlaceMap({ region }) {
     setPage(nextPage)
   }
 
-  if (error) return <p className="b2-empty" role="alert">{getErrorMessage(error, '주변 장소를 불러오지 못했어요.')}</p>
-  if (!data) return <p className="b2-empty" role="status">주변 장소를 불러오는 중이에요.</p>
-  if (!stops.length) return <p className="b2-empty">지도에 표시할 장소가 없어요.</p>
+  // 분류를 바꾸면 1페이지부터, 선택(상세 카드·마커·목록 강조)은 해제해요.
+  function changeCategory(nextCategory) {
+    if (nextCategory === category) return
+    setSelectedId(null)
+    setPage(0)
+    setCategory(nextCategory)
+  }
+
+  // 로딩·빈 결과·실패 때도 탭은 항상 보여요.
+  const tabs = (
+    <div className="b2-chips b2-map-categories" role="group" aria-label="장소 분류">
+      {MAP_CATEGORIES.map((option) => (
+        <Chip
+          key={option.value || 'ALL'}
+          selected={category === option.value}
+          onClick={() => changeCategory(option.value)}
+        >
+          {option.label}
+        </Chip>
+      ))}
+    </div>
+  )
+
+  if (error || !data || !stops.length) {
+    let message
+    if (error) message = <p className="b2-empty" role="alert">{getErrorMessage(error, '주변 장소를 불러오지 못했어요.')}</p>
+    else if (!data) message = <p className="b2-empty" role="status">주변 장소를 불러오는 중이에요.</p>
+    else message = <p className="b2-empty">{category ? '이 분류에 표시할 장소가 없어요.' : '지도에 표시할 장소가 없어요.'}</p>
+    return (
+      <>
+        {tabs}
+        {message}
+      </>
+    )
+  }
 
   const isFirstPage = page === 0
   const isLastPage = !data.hasNext
 
   return (
     <>
-      <NearbyMapCanvas key={page} stops={stops} onSelect={setSelectedId} />
+      {tabs}
+      <NearbyMapCanvas key={`${category || 'ALL'}-${page}`} stops={stops} selectedId={selectedId} onSelect={setSelectedId} />
       {selectedId != null && (
         <NearbyPlaceDetail key={selectedId} poiId={selectedId} onClose={() => setSelectedId(null)} />
       )}
