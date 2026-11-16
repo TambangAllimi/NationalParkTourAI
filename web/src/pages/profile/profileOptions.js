@@ -64,11 +64,11 @@ export const PREFERENCE_SECTIONS = [
 
 /*
   나만의 반달이 (미리 만든 이미지 중 하나를 고르기만 해요. 합성·서버 저장 없음)
-  먹거리·사진·자연: web/public/images/characters/bandali/R4_food.png · R4_photograph.png · R4_nature.png (2026-11-16)
-  TODO(디자인 자산): 기본 이미지(web/public/images/profile/bandali-default.png)는 아직 없어서 자리 표시가 보여요.
+  이미지: web/public/images/characters/bandali/R4_default.png · R4_food.png · R4_photograph.png · R4_nature.png (2026-11-16)
+  이미지를 못 불러오면 BandaliProfileCard가 자리 표시를 보여줘요.
 */
 export const BANDALI_STYLES = {
-  DEFAULT: { label: '기본', image: '/images/profile/bandali-default.png', caption: '저장한 취향을 반영한 반달이예요' },
+  DEFAULT: { label: '기본', image: '/images/characters/bandali/R4_default.png', caption: '저장한 취향을 반영한 반달이예요' },
   FOOD: { label: '먹거리', image: '/images/characters/bandali/R4_food.png', caption: '맛있는 지역 음식을 좋아하는 반달이예요' },
   PHOTO: { label: '사진', image: '/images/characters/bandali/R4_photograph.png', caption: '여행 사진 남기기를 좋아하는 반달이예요' },
   NATURE: { label: '자연', image: '/images/characters/bandali/R4_nature.png', caption: '숲길과 자연을 좋아하는 반달이예요' },
