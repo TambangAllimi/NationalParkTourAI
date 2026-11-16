@@ -35,13 +35,14 @@ public abstract class PermissionScenarioSupport extends ManageIntegrationSupport
 	 * @param sessionId 소유자의 세션(조회·보완 대상)
 	 * @param createSessionId 소유자의 또 다른 세션(JRN-01 생성 입력)
 	 * @param journeyId 소유자의 계획중 Journey(항목 5개, 항목 3번 id 는 itemId)
+	 * @param photoId 소유자 Journey 의 사진(UNMATCHED, 메모 없음). PHO-03·04 대상
 	 * @param foreignJourneyId 타인이 소유한 Journey, {@code foreignItemId} 는 그 Journey 의 첫 항목 id(소유자의 경로에 끼워 넣는 용)
 	 * @param secrets 타인에게 보이면 안 되는 문자열(소유자 userId·토큰·세션 id·title·장소명)
 	 */
 	public record World(String ownerUserId, String ownerToken, String strangerUserId, String strangerToken,
 			String strangerMemberUserId, String strangerMemberToken, String ghostToken, String memberLoginId,
 			String sessionId, String createSessionId, long themeId, String journeyId, String itemId,
-			String foreignJourneyId, String foreignItemId, List<String> secrets) {
+			String photoId, String foreignJourneyId, String foreignItemId, List<String> secrets) {
 	}
 
 	protected World newWorld() throws Exception {
@@ -53,6 +54,7 @@ public abstract class PermissionScenarioSupport extends ManageIntegrationSupport
 				.save(AppUser.createMember(UUID.randomUUID().toString(), memberLoginId, memberPasswordHash()));
 		String createSessionId = insertSessionRow(owner.userId(), SessionRow.full());
 		String itemId = Long.toString(editCase.journey().itemId(3));
+		String photoId = insertPhotoRow(editCase.journey().id());
 		UUID foreignJourney = insertJourney(stranger.userId(), null, LABEL_PLANNING);
 		String foreignItemId = Long.toString(itemRows(foreignJourney.toString()).get(0).itemId());
 		List<String> secrets = new ArrayList<>(List.of(owner.userId(), owner.token(), editCase.sessionId(),
@@ -61,8 +63,15 @@ public abstract class PermissionScenarioSupport extends ManageIntegrationSupport
 		return new World(owner.userId(), owner.token(), stranger.userId(), stranger.token(), member.getUserId(),
 				JwtTestSupport.validToken(member.getUserId(), false), JwtTestSupport.validToken(
 						UUID.randomUUID().toString(), true), memberLoginId, editCase.sessionId(), createSessionId,
-				newTheme(), editCase.journey().id(), itemId, foreignJourney.toString(), foreignItemId,
+				newTheme(), editCase.journey().id(), itemId, photoId, foreignJourney.toString(), foreignItemId,
 				List.copyOf(secrets));
+	}
+
+	/** journeyId 에 UNMATCHED 사진 한 행을 넣고 photo_id 를 돌려준다(PHO-01 을 거치지 않는다). */
+	private String insertPhotoRow(String journeyId) {
+		Long photoId = jdbc.queryForObject("insert into photo (journey_id, file_url) values (cast(? as uuid), ?) "
+				+ "returning photo_id", Long.class, journeyId, "/uploads/photos/" + UUID.randomUUID() + ".jpg");
+		return String.valueOf(photoId);
 	}
 
 	/** BCrypt 는 느려서 한 번만 해시하고 모든 회원이 같은 비밀번호 해시를 쓴다. */
@@ -87,6 +96,8 @@ public abstract class PermissionScenarioSupport extends ManageIntegrationSupport
 		state.append(jdbc.queryForList("select journey_id from journey where user_id = ? order by journey_id",
 				world.ownerUserId()));
 		state.append(eventRowsOfUser(world.ownerUserId()));
+		state.append(jdbc.queryForList("select * from photo where journey_id = cast(? as uuid) order by photo_id",
+				world.journeyId()));
 		return state.toString();
 	}
 }
