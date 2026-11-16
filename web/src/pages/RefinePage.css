@@ -136,7 +136,7 @@
   font-weight: var(--font-weight-bold);
 }
 
-/* TODO: Figma는 'KNPS Bandali' 글꼴. 글꼴 파일이 생기면 font-family만 바꿔요. */
+/* 글꼴: JSX의 .bandali-speech (반달이체, styles/character-fonts.css) */
 .d4-bubble-message {
   margin: 0;
 

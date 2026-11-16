@@ -145,7 +145,7 @@ function RefinePage() {
         <div className="d4-bandali-row">
           <div className="d4-bubble">
             <span className="d4-bubble-name">반달이</span>
-            <p className="d4-bubble-message">여행에 대해 조금 더 알려주세요!</p>
+            <p className="d4-bubble-message bandali-speech">여행에 대해 조금 더 알려주세요!</p>
           </div>
 
           <div className="d4-bandali" aria-hidden="true">

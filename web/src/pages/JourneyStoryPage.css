@@ -5,8 +5,8 @@
 */
 
 .r2-page {
-  /* TODO(디자인 자산): 꼬미 전용 글꼴(KNPS Kkomi)을 불러오면 이 값만 바꿔요. 말풍선에만 쓰여요. */
-  --r2-kkomi-font: var(--font-family-base);
+  /* 꼬미 말풍선 글꼴: 꼬미체 (styles/character-fonts.css). 말풍선 대사에만 쓰여요. */
+  --r2-kkomi-font: var(--font-kkomi);
 }
 
 .r2-content {

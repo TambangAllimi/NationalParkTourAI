@@ -150,6 +150,12 @@ fix: 재계획 시 완료 구간이 초기화되는 문제 수정
 
 ---
 
+## 글꼴 출처
+
+- 캐릭터 말풍선의 **KNPS 반달이체**, **KNPS 꼬미체**는 국립공원공단이 제작한 글꼴이에요. (`web/public/fonts/KNPSBandali.otf`, `KNPSKkomi.otf`)
+
+---
+
 ## 설계 문서
 
 - 요구사항 정리서 · SW 개발계획서(SDP)

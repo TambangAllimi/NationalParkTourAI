@@ -3,7 +3,7 @@
 
   꼬미 이미지는 M-5 전용 KKOMI_REASON_IMAGE (pages/record/recordCharacters.js)를 써요.
   이미지를 못 불러오면 자동으로 placeholder로 돌아가요. (M-3 반달이와 같은 방식)
-  TODO(폰트): Figma 말풍선 글꼴은 'KNPS Kkomi'
+  말풍선 글꼴: 꼬미체 .kkomi-speech (styles/character-fonts.css)
 */
 import { useState } from 'react'
 
@@ -16,7 +16,7 @@ function KkomiGuide() {
 
   return (
     <div className="m5-kkomi" aria-hidden="true">
-      <p className="m5-kkomi-bubble">{REASON_COPY.kkomiMessage}</p>
+      <p className="m5-kkomi-bubble kkomi-speech">{REASON_COPY.kkomiMessage}</p>
       <div className="m5-kkomi-figure">
         {showImage ? (
           <img className="m5-kkomi-image" src={KKOMI_REASON_IMAGE} alt="" onError={() => setFailed(true)} />

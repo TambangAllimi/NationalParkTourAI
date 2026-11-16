@@ -15,8 +15,8 @@ function BandaliMessage({ message }) {
 
       <div className="b1-bandali-bubble">
         <span className="b1-bandali-name">반달이</span>
-        {/* TODO: Figma는 'KNPS Bandali' 글꼴 */}
-        <p className="b1-bandali-message">{message}</p>
+        {/* 반달이체: .bandali-speech (styles/character-fonts.css) */}
+        <p className="b1-bandali-message bandali-speech">{message}</p>
       </div>
     </section>
   )

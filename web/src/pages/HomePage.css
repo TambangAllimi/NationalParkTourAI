@@ -150,13 +150,13 @@
   font-weight: var(--font-weight-bold);
 }
 
-/* Figma는 'KNPS Bandali' 글꼴을 써요. 글꼴 파일이 없으면 기본 글꼴로 보여요. */
+/* 반달이체: 공통 변수 --font-bandali (styles/character-fonts.css). 글꼴을 받는 동안·실패 시 기본 글꼴. */
 .d1-bandali-message {
   margin: 0;
 
   color: var(--d1-text-strong);
 
-  font-family: 'KNPS Bandali', var(--font-family-base);
+  font-family: var(--font-bandali);
   font-size: var(--font-size-caption);
   line-height: 1.4;
 }

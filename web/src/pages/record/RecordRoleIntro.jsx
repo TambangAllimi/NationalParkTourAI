@@ -27,13 +27,16 @@ function CharacterAvatar({ image, name }) {
   )
 }
 
-function SpeechRow({ image, name, text }) {
+// 대사 글꼴은 화자로 정해요: 반달이 → 반달이체, 꼬미 → 꼬미체 (styles/character-fonts.css)
+const SPEECH_FONT_CLASS = { BANDALI: 'bandali-speech', KKOMI: 'kkomi-speech' }
+
+function SpeechRow({ speaker, image, name, text }) {
   return (
     <div className="r1-speech-row">
       <CharacterAvatar image={image} name={name} />
       <p className="r1-speech">
         <strong className="r1-speech-name">{name}</strong>
-        <span>{text}</span>
+        <span className={SPEECH_FONT_CLASS[speaker]}>{text}</span>
       </p>
     </div>
   )
@@ -45,7 +48,7 @@ function RecordRoleIntro({ mode, introSeen, onConfirm }) {
   if (mode !== 'COMPLETED') {
     return (
       <section className="r1-intro is-compact" aria-label="꼬미 안내">
-        <SpeechRow image={KKOMI_ICON_IMAGE} name="꼬미" text={RECORD_INTRO.inProgress} />
+        <SpeechRow speaker="KKOMI" image={KKOMI_ICON_IMAGE} name="꼬미" text={RECORD_INTRO.inProgress} />
       </section>
     )
   }
@@ -61,8 +64,8 @@ function RecordRoleIntro({ mode, introSeen, onConfirm }) {
 
   return (
     <section className="r1-intro" aria-label="반달이와 꼬미 안내">
-      <SpeechRow image={BANDALI_IMAGE} name="반달이" text={RECORD_INTRO.bandali} />
-      <SpeechRow image={KKOMI_ICON_IMAGE} name="꼬미" text={RECORD_INTRO.kkomi} />
+      <SpeechRow speaker="BANDALI" image={BANDALI_IMAGE} name="반달이" text={RECORD_INTRO.bandali} />
+      <SpeechRow speaker="KKOMI" image={KKOMI_ICON_IMAGE} name="꼬미" text={RECORD_INTRO.kkomi} />
       <button
         type="button"
         className="r1-intro-confirm"
