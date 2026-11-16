@@ -32,7 +32,7 @@ class LlmStructureTest {
 			.compile("\\bConditionExtraction\\s+\\w+\\s*[;,)]");
 	private static final List<String> EXPECTED_FILES = List.of("ConditionExtractionService.java",
 			"ConditionField.java", "EventLoggingLlmClient.java", "ExtractionPrompts.java",
-			"ExtractionResponseParser.java", "LlmClient.java", "LlmConfig.java", "LlmProperties.java", "LlmStep.java",
+			"ExtractionResponseParser.java", "LlmClient.java", "LlmConfig.java", "LlmProperties.java", "LlmStep.java", "LlmWarmup.java",
 			"ReasonGenerationService.java", "ReasonPrompts.java", "ReasonResponseParser.java", "SpringAiLlmClient.java",
 			"StoryGenerationService.java", "StoryPrompts.java", "StoryResponseParser.java");
 	private static final Path RECORD_SOURCE = Path.of("src/main/java/com/npjourney/record");
@@ -148,7 +148,7 @@ class LlmStructureTest {
 	// ---- H2
 
 	@Test
-	@DisplayName("AC-EX-H2·AC-RE-H2·AC-ST-H2 pipeline/llm 소스는 정확히 16개이고 하위 디렉터리가 없다")
+	@DisplayName("AC-EX-H2·AC-RE-H2·AC-ST-H2 pipeline/llm 소스는 정확히 17개이고 하위 디렉터리가 없다")
 	void exactlySixteenSourcesWithoutSubpackages() throws IOException {
 		assertThat(llmSources()).extracting(LlmStructureTest::fileName).containsExactlyElementsOf(EXPECTED_FILES);
 		try (Stream<Path> entries = Files.list(LLM_SOURCE)) {
