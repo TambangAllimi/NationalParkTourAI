@@ -36,3 +36,11 @@
 - T2·T3 경계: 정확한 5km·20km 지점 대신 구간 안쪽(4.9·5.2·19.9·20.5km)으로 잡아 부동소수 경계를 피하고, ceil 결과가 정수 경계에서 떨어지도록 했다. 대중교통 78km 는 234.0분으로 정확히 정수라 30.5km 로 대체했다. 거리 허용 오차 ±5m(지구 반지름 6371.0 / 6371.0088km 차이 흡수).
 - T4: 손계산 직선 55,243m → 도로 71,815m → 62분. Handoff 의 "직선 60km → 67분" 예시와 달리 실제 좌표 기준 직선은 하한(55km)에 가깝다.
 - M1 은 각 구간 값이 `TravelTimeEstimator.estimate` 와 같은지도 본다(행렬이 공식을 그대로 쓴다는 해석).
+
+## VERIFY (S7) — 2026-11-16, HEAD 2cc7037
+
+- 전체 `./gradlew test`: 5046건, 실패 2, 건너뜀 11(환경 의존 opt-in). 실패 2건은 develop 기준선(④ 몫): EndpointPermissionIntegrationTest AC-MG-W1(장소·날씨 API 행 누락), FakePortRegistrationTest AC-E25(FakeWeatherClient `fake & !live-weather`)
+- 이 슬라이스 테스트 전부 통과, 회귀(CandidateSearch 55건·SearchStructureTest 16건) 통과
+- JaCoCo 게이트 BUILD SUCCESSFUL(전체 줄 95.6%, 분기 85.7%). DbPlaceResolver·TravelTimeEstimator·EstimatedTravelTimeService 줄·분기 100%
+- S6 경계: 변경은 pipeline/search·pipeline/route·테스트·문서뿐(포트·엔진·Fake·핫스팟 변경 없음), 구현 커밋에 테스트 변경 없음. S5 는 S2 에 포함(search 저장소 findById 시그니처 2개)
+- **Verdict: PASS**
