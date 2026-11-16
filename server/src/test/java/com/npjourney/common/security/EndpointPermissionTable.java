@@ -32,6 +32,8 @@ final class EndpointPermissionTable {
 	private static final String SESSIONS = API + "/sessions";
 	private static final String PHOTOS = API + "/photos";
 	private static final String MALFORMED_ID = "abc";
+	/** 성공 응답 data 가 null 인 엔드포인트(EVT-01). W7 이 data 존재 대신 null 을 확인한다. */
+	static final String EVENTS_KEY = "POST /api/v1/events";
 	private static final long MISSING_THEME_ID = 999_999_999L;
 	private static final long MISSING_ITEM_ID = 987_654_321_012L;
 	private static final long MISSING_PHOTO_ID = 987_654_321_013L;
@@ -268,6 +270,13 @@ final class EndpointPermissionTable {
 		return shape == Shape.MALFORMED ? "{}" : VALID_REPLAN_BODY;
 	}
 
+	/** 본문의 sessionId·journeyId 가 소유권 대상이다(세션 → Journey 순으로 확인). 형식 오류는 eventType 누락. */
+	private static String eventBody(Ctx ctx, Shape shape) {
+		return shape == Shape.MALFORMED ? "{}"
+				: "{\"eventType\":\"local_poi_viewed\",\"sessionId\":\"" + ctx.sessionId() + "\",\"journeyId\":\""
+						+ ctx.journeyId() + "\",\"payload\":{\"poiId\":1234}}";
+	}
+
 	/**
 	 * PHO-01 multipart. 표의 요청 타입(MockHttpServletRequestBuilder)에 맞추려고 multipart() 빌더 대신 POST 에 file 파트를
 	 * 직접 붙인다(StandardServletMultipartResolver 가 getParts() 로 읽는다). 형식 오류는 경로가 UUID 가 아니고 파트도 없다.
@@ -290,7 +299,7 @@ final class EndpointPermissionTable {
 		return "{\"loginId\":\"" + loginId + "\",\"password\":\"" + ctx.password() + "\"}";
 	}
 
-	// ---- 표 (부록 B: 공개 3 + 보호 20 + 여행기 5 = 28행) ----
+	// ---- 표 (부록 B: 공개 3 + 보호 20 + 여행기 5 = 28행, 사진 4·EVT-01 1 추가) ----
 
 	/** 표의 모든 행(정의 순서). 키 중복 검사를 위해 목록으로 둔다. */
 	static final List<Row> ROWS = buildRows();
@@ -451,6 +460,11 @@ final class EndpointPermissionTable {
 				.forbiddenForOthers().missing(ErrorCode.JOURNEY_NOT_FOUND).self(200)
 				.build((ctx, shape) -> json(put(JOURNEYS + "/" + ctx.journey(shape) + "/story/diary"),
 						shape == Shape.MALFORMED ? "not-json" : "{\"diaryContent\":\"권한 표 일기\"}")));
+
+		// -- 행동 로그 EVT-01 (event Handoff 5장)
+		rows.add(protectedRow(EVENTS_KEY)
+				.forbiddenForOthers().missing(ErrorCode.SESSION_NOT_FOUND).self(201)
+				.build((ctx, shape) -> json(post(API + "/events"), eventBody(ctx, shape))));
 
 		return List.copyOf(rows);
 	}

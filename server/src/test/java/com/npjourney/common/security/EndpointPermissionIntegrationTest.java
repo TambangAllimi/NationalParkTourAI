@@ -400,7 +400,12 @@ class EndpointPermissionIntegrationTest extends PermissionScenarioSupport {
 		MvcResult result = call(row, ctxOf(world), Shape.VALID, world.ownerToken());
 
 		assertExpect(row.key() + " 본인 정상", result, row.self());
-		assertThat(ApiJson.body(result).get("data").isNull()).as("%s: data 가 있다", row.key()).isFalse();
+		boolean dataIsNull = ApiJson.body(result).get("data").isNull();
+		if (row.key().equals(EndpointPermissionTable.EVENTS_KEY)) {
+			assertThat(dataIsNull).as("%s: 계약상 data 는 null", row.key()).isTrue();
+			return;
+		}
+		assertThat(dataIsNull).as("%s: data 가 있다", row.key()).isFalse();
 	}
 
 	/**
