@@ -3,9 +3,14 @@ package com.npjourney.pipeline.route;
 import com.npjourney.common.enums.TransportType;
 import com.npjourney.common.dto.GeoPointDto;
 import com.npjourney.pipeline.dto.PlaceCandidateDto;
+import com.npjourney.pipeline.dto.RouteResultDto;
 import com.npjourney.pipeline.dto.TravelTimeMatrix;
+import com.npjourney.pipeline.dto.TravelTimeMatrix.Leg;
 import com.npjourney.pipeline.port.TravelTimeService;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
@@ -19,6 +24,27 @@ public class EstimatedTravelTimeService implements TravelTimeService {
 
     @Override
     public TravelTimeMatrix buildMatrix(GeoPointDto origin, List<PlaceCandidateDto> candidates, TransportType transport) {
-        throw new UnsupportedOperationException("S4 에서 구현");
+        Objects.requireNonNull(origin, "origin");
+        Objects.requireNonNull(candidates, "candidates");
+        Objects.requireNonNull(transport, "transport");
+        if (candidates.isEmpty()) {
+            return TravelTimeMatrix.empty();
+        }
+        Map<Leg, RouteResultDto> legs = new HashMap<>();
+        for (PlaceCandidateDto from : candidates) {
+            putLeg(legs, origin, from.point(), transport);
+            putLeg(legs, from.point(), origin, transport);
+            for (PlaceCandidateDto to : candidates) {
+                if (from != to) {
+                    putLeg(legs, from.point(), to.point(), transport);
+                }
+            }
+        }
+        return new TravelTimeMatrix(legs);
+    }
+
+    private static void putLeg(Map<Leg, RouteResultDto> legs, GeoPointDto from, GeoPointDto to,
+            TransportType transport) {
+        legs.put(new Leg(from, to), TravelTimeEstimator.estimate(from, to, transport));
     }
 }
