@@ -83,10 +83,7 @@ class LocalApiIntegrationTest {
                 String path = "/api/v1/journeys/" + journeyId + "/story";
                 JsonNode saved = json(request("PUT",path + "/diary",token,"{\"diaryContent\":\"직접 쓴 일기\"}"),200).path("data");
                 assertThat(saved.path("diaryContent").asText()).isEqualTo("직접 쓴 일기");
-                assertThat(saved.path("generatedContent").isNull()).isTrue();
-                JsonNode input = json(request("GET",path + "/context",token,null),200).path("data");
-                assertThat(input.path("currentProfile").path("foodPref").asText()).isEqualTo("한식");
-                assertThat(input.path("completedPlaces").isEmpty()).isTrue();
+                assertThat(saved.path("content").isNull()).isTrue();
                 assertThat(request("GET",path,null,null).statusCode()).isEqualTo(401);
                 String otherToken = json(request("POST","/api/v1/users/guest",null,null),201).path("data").path("accessToken").asText();
                 assertThat(request("GET",path,otherToken,null).statusCode()).isEqualTo(403);

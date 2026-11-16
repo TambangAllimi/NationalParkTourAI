@@ -33,7 +33,7 @@ class EndpointPermissionTableTest {
 	private static final Set<String> PUBLIC_KEYS = Set.of("POST /api/v1/auth/signup", "POST /api/v1/auth/login",
 			"POST /api/v1/users/guest");
 	private static final Set<Integer> SUCCESS_STATUSES = Set.of(200, 201);
-	private static final Ctx SAMPLE = new Ctx("user-1", "session-1", "session-2", "journey-1", "77", 5L, "login1",
+	private static final Ctx SAMPLE = new Ctx("user-1", "session-1", "session-2", "journey-1", "77", "88", 5L, "login1",
 			"Passw0rd!");
 
 	static Stream<Row> rows() {

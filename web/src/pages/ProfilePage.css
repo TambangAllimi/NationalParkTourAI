@@ -1,0 +1,583 @@
+/*
+  R-4 내 여행 프로필 전용 스타일 (Figma 4015:822 / 4015:915 / 4015:982)
+  바탕·탭·빈 상태·오류·하단 탭바는 B-1(.b1-page)과 R-3(.r3-*)을 같이 써요.
+*/
+.r4-content {
+  flex: 1;
+
+  padding: 20px var(--header-padding-x) 32px;
+}
+
+.r4-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.r4-panel[hidden] {
+  display: none;
+}
+
+.r4-section-title {
+  margin: 0;
+
+  color: var(--color-text-primary);
+  font-size: 17px;
+  font-weight: var(--font-weight-bold);
+}
+
+.r4-section-sub {
+  margin: 4px 0 0;
+
+  color: var(--color-text-support);
+  font-size: 12px;
+}
+
+/* =========================
+   상단 안내
+========================= */
+.r4-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  padding: 14px 16px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--b1-line);
+  border-radius: 12px;
+
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+
+.r4-info strong {
+  color: var(--color-primary);
+  font-size: var(--font-size-body);
+}
+
+/* =========================
+   나만의 반달이
+========================= */
+.r4-bandali {
+  display: flex;
+  flex-direction: column;
+}
+
+.r4-preview-note {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+
+  background-color: #FFF8EC;
+  color: #6B5A3A;
+  border: 1px solid #F0DDB8;
+  border-radius: 8px;
+
+  font-size: 12px;
+}
+
+.r4-bandali-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  margin-top: 12px;
+  aspect-ratio: 350 / 262;
+
+  background-color: var(--b1-category-bg);
+  border: 2px solid var(--color-primary);
+  border-radius: 12px;
+
+  overflow: hidden;
+}
+
+.r4-bandali-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* 반달이 이미지가 없을 때 자리 표시 (TODO: 디자인 이미지로 교체) */
+.r4-bandali-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+
+  width: 140px;
+  height: 140px;
+
+  background-color: var(--b1-avatar-bg);
+  color: var(--b1-muted);
+  border: 2px dashed var(--b1-chip-line);
+  border-radius: 50%;
+
+  font-size: 13px;
+}
+
+.r4-bandali-placeholder strong {
+  font-size: 16px;
+}
+
+.r4-style-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+
+  margin-top: 10px;
+}
+
+.r4-style-label {
+  margin-right: 2px;
+
+  color: var(--b1-muted);
+  font-size: 12px;
+}
+
+.r4-style-chip {
+  height: 28px;
+  padding: 0 10px;
+
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 14px;
+
+  font-family: var(--font-family-base);
+  font-size: 12px;
+
+  cursor: pointer;
+}
+
+.r4-style-chip.is-active {
+  background-color: var(--color-selected-bg);
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  font-weight: var(--font-weight-bold);
+}
+
+/* =========================
+   취향 섹션
+========================= */
+.r4-pref {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.r4-pref-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+
+  margin: 0;
+
+  color: var(--color-text-primary);
+  font-size: 15px;
+  font-weight: var(--font-weight-bold);
+}
+
+.r4-pref-hint,
+.r4-pref-empty {
+  color: var(--b1-faint);
+  font-size: 11px;
+  font-weight: var(--font-weight-regular);
+}
+
+.r4-pref-empty {
+  padding: 1px 6px;
+
+  background-color: #ECECEC;
+  color: #5E5E5E;
+  border-radius: 6px;
+}
+
+.r4-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* =========================
+   추천 취향
+========================= */
+.r4-suggest {
+  padding: 14px 16px;
+
+  background-color: var(--color-selected-bg);
+  border: 1px dashed var(--b1-chip-line);
+  border-radius: 12px;
+}
+
+.r4-suggest-title {
+  margin: 0;
+
+  color: var(--color-primary);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.r4-suggest-text {
+  margin: 4px 0 10px;
+
+  color: var(--b1-muted);
+  font-size: 12px;
+}
+
+.r4-suggest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+}
+
+.r4-suggest-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  padding: 10px 12px;
+
+  background-color: var(--color-surface);
+  border-radius: 10px;
+}
+
+.r4-suggest-badge {
+  flex-shrink: 0;
+
+  padding: 2px 6px;
+
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border-radius: 6px;
+
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+}
+
+.r4-suggest-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  color: var(--b1-muted);
+  font-size: 12px;
+}
+
+.r4-suggest-body strong {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-caption);
+}
+
+.r4-suggest-apply {
+  flex-shrink: 0;
+
+  height: 32px;
+  padding: 0 12px;
+
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: 8px;
+
+  font-family: var(--font-family-base);
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+
+  cursor: pointer;
+}
+
+/* =========================
+   과거 여정 한눈에 보기
+========================= */
+.r4-history {
+  padding: 16px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--b1-line);
+  border-radius: 12px;
+}
+
+.r4-history-title {
+  margin: 0 0 8px;
+
+  color: var(--color-text-primary);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.r4-history-line,
+.r4-history-stats {
+  margin: 0;
+
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.r4-history-stats {
+  padding: 0;
+
+  list-style: none;
+}
+
+.r4-history-pending {
+  color: var(--b1-faint);
+}
+
+.r4-history-list {
+  display: flex;
+  flex-direction: column;
+
+  margin: 10px 0 0;
+  padding: 0;
+
+  border-top: 1px solid var(--b1-line);
+
+  list-style: none;
+}
+
+.r4-history-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  width: 100%;
+  padding: 10px 0;
+
+  background: none;
+  color: inherit;
+  border: none;
+  border-bottom: 1px solid var(--b1-line);
+
+  font-family: var(--font-family-base);
+  text-align: left;
+
+  cursor: pointer;
+}
+
+.r4-history-link > span:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  color: var(--b1-muted);
+  font-size: 12px;
+}
+
+.r4-history-link strong {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-caption);
+}
+
+.r4-history-go {
+  flex-shrink: 0;
+
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+}
+
+/* =========================
+   저장 버튼
+========================= */
+.r4-save {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  padding-top: 4px;
+}
+
+.r4-save-button {
+  width: 100%;
+  height: var(--button-height);
+
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border: none;
+  border-radius: 8px;
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-button);
+  font-weight: var(--font-weight-bold);
+
+  cursor: pointer;
+}
+
+.r4-save-button:disabled {
+  background-color: #C9D3C4;
+  cursor: default;
+}
+
+.r4-save-hint {
+  margin: 0;
+
+  color: var(--b1-faint);
+  font-size: 12px;
+  text-align: center;
+}
+
+.r4-save-error {
+  margin: 0;
+  padding: 10px 12px;
+
+  background-color: #FDF0EE;
+  color: #A23B2A;
+  border: 1px solid #F1C9C1;
+  border-radius: 8px;
+
+  font-size: 12px;
+}
+
+/* =========================
+   AI 여행기 탭
+========================= */
+.r4-story-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+}
+
+.r4-story-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--b1-line);
+  border-radius: 16px;
+
+  overflow: hidden;
+}
+
+.r4-story-cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  aspect-ratio: 350 / 148;
+
+  background-color: var(--b1-category-bg);
+}
+
+.r4-story-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.r4-story-cover-empty {
+  color: var(--b1-faint);
+  font-size: 12px;
+}
+
+.r4-story-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  padding: 16px;
+}
+
+.r4-story-title {
+  color: var(--color-text-primary);
+  font-size: 17px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.r4-story-meta {
+  color: var(--color-text-support);
+  font-size: 12px;
+}
+
+.r4-story-rating {
+  color: #E7A33E;
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+
+.r4-story-rating-off {
+  color: #DADADA;
+}
+
+/* Figma: 본문 앞부분 두 줄 */
+.r4-story-excerpt {
+  display: -webkit-box;
+  margin: 2px 0 6px;
+
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: 1.6;
+
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* R-4 상단 계정 줄 (로그인 / 로그아웃) — 두 탭 위에 같이 보여요 */
+.r4-page .r4-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 10px var(--header-padding-x);
+
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-divider-header);
+}
+
+.r4-page .r4-account-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.r4-page .r4-account-name {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-bold);
+}
+
+.r4-page .r4-account-button {
+  flex-shrink: 0;
+
+  min-width: 76px;
+  min-height: 36px;
+  padding: 0 14px;
+
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--button-radius);
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+
+  cursor: pointer;
+}
+
+.r4-page .r4-account-button.is-primary {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}

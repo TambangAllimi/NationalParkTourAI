@@ -92,7 +92,7 @@ class EndpointPermissionIntegrationTest extends PermissionScenarioSupport {
 
 	private static Ctx ctxOf(World world) {
 		return new Ctx(world.ownerUserId(), world.sessionId(), world.createSessionId(), world.journeyId(),
-				world.itemId(), world.themeId(), world.memberLoginId(), PASSWORD);
+				world.itemId(), world.photoId(), world.themeId(), world.memberLoginId(), PASSWORD);
 	}
 
 	private static String tokenOf(Actor actor, World world) {
@@ -393,6 +393,9 @@ class EndpointPermissionIntegrationTest extends PermissionScenarioSupport {
 		if (row.path().contains("/replan")) {
 			usePool(richPool());
 		}
+		if (row.path().endsWith("/story") || row.path().contains("/story/")) {
+			seedStoryPrecondition(row, world);
+		}
 
 		MvcResult result = call(row, ctxOf(world), Shape.VALID, world.ownerToken());
 
@@ -403,5 +406,19 @@ class EndpointPermissionIntegrationTest extends PermissionScenarioSupport {
 			return;
 		}
 		assertThat(dataIsNull).as("%s: data 가 있다", row.key()).isFalse();
+	}
+
+	/**
+	 * 여행기 API 의 본인 정상 응답에 필요한 상태(story Handoff 2.1): STY-01 은 근거(여행 메모)가 있고 여행기가 없어야 201,
+	 * STY-02·03·04 는 AI 본문이 있는 여행기가 있어야 200 이다(STY-05 는 어느 쪽이든 200).
+	 */
+	private void seedStoryPrecondition(Row row, World world) {
+		if (row.method().equals("POST")) {
+			jdbc.update("update journey set memo = ? where journey_id = cast(? as uuid)", "권한 표 여행 메모",
+					world.journeyId());
+			return;
+		}
+		jdbc.update("insert into travel_story (journey_id, content) values (cast(? as uuid), ?)", world.journeyId(),
+				"권한 표 여행기 본문");
 	}
 }

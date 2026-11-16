@@ -1,8 +1,8 @@
 import './Badge.css'
 
-function Badge({ children }) {
+function Badge({ children, className = '' }) {
   return (
-    <span className="common-badge">
+    <span className={`common-badge ${className}`}>
       {children}
     </span>
   )

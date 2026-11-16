@@ -1,0 +1,30 @@
+/*
+  캐릭터 말풍선 전용 글꼴 (반달이체 · 꼬미체)
+  출처: 국립공원공단(KNPS) 제작 'KNPS 반달이체', 'KNPS 꼬미체' (web/public/fonts/KNPSBandali.otf, KNPSKkomi.otf)
+  font-display: swap → 글꼴을 받는 동안에는 기본 글꼴(--font-family-base)로 먼저 보여요.
+  쓰는 곳: 대사 요소에 .bandali-speech / .kkomi-speech 를 붙이거나, CSS에서 var(--font-bandali) / var(--font-kkomi)
+*/
+@font-face {
+  font-family: 'KNPS Bandali';
+  src: url('/fonts/KNPSBandali.otf') format('opentype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'KNPS Kkomi';
+  src: url('/fonts/KNPSKkomi.otf') format('opentype');
+  font-display: swap;
+}
+
+:root {
+  --font-bandali: 'KNPS Bandali', var(--font-family-base);
+  --font-kkomi: 'KNPS Kkomi', var(--font-family-base);
+}
+
+.bandali-speech {
+  font-family: var(--font-bandali);
+}
+
+.kkomi-speech {
+  font-family: var(--font-kkomi);
+}

@@ -14,3 +14,17 @@
 
   cursor: pointer;
 }
+
+.common-button.secondary {
+  background-color: var(--color-surface);
+  color: #3D6B35;
+
+  border-color: #3D6B35;
+
+  font-weight: var(--font-weight-semibold);
+}
+
+.common-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

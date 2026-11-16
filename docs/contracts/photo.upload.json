@@ -15,7 +15,7 @@
     },
     "validation": {
       "journeyId": "필수. UUID 형식. 존재하고 본인 소유인 Journey",
-      "file": "필수. 확장자 jpg·jpeg·png·heic(제안), 최대 10MB(제안). 빈 파일 불가",
+      "file": "필수. 확장자 jpg·jpeg·png(HEIC 미지원, 2026-11-12 결정), 최대 10MB(제안). 빈 파일 불가",
       "memo": "선택. 최대 255자",
       "takenAtOverride": "선택. ISO-8601 오프셋 포함(예: 2026-10-17T10:15:00+09:00). 있으면 EXIF 촬영시간보다 우선"
     }
@@ -50,7 +50,7 @@
         "data": null,
         "error": {
           "code": "INVALID_REQUEST",
-          "message": "file: jpg, jpeg, png, heic 파일만 올릴 수 있습니다."
+          "message": "file: jpg, jpeg, png 파일만 올릴 수 있습니다."
         }
       },
       "tooLarge": {

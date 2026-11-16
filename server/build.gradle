@@ -30,6 +30,7 @@ dependencies {
 	implementation 'io.github.cdimascio:dotenv-java:3.1.0'
 	implementation platform('org.springframework.ai:spring-ai-bom:2.0.1')
 	implementation 'org.springframework.ai:spring-ai-starter-model-ollama'
+	implementation 'org.apache.commons:commons-imaging:1.0.0-alpha6'
 	compileOnly 'org.projectlombok:lombok'
 	implementation 'org.postgresql:postgresql'
 	annotationProcessor 'org.projectlombok:lombok'

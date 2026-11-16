@@ -52,4 +52,17 @@ public class TravelStory extends BaseTimeEntity {
 
     public void updateDiary(String diaryContent) { this.diaryContent = diaryContent; }
 
+    public void updateContent(String content) { this.content = content; }
+
+    public void rate(Short rating, Boolean reuseIntent) {
+        this.rating = rating;
+        this.reuseIntent = reuseIntent;
+    }
+
+    /** AI 본문이 있다(STY-01 중복 판정, STY-03 대상). */
+    public boolean hasContent() { return content != null; }
+
+    /** 본문·일기가 모두 없는 행은 "여행기 없음"으로 본다(일기를 지워서 남은 빈 행). */
+    public boolean isEmpty() { return content == null && diaryContent == null; }
+
 }
