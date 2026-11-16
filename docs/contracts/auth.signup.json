@@ -1,0 +1,37 @@
+{
+  "id": "AUTH-01",
+  "description": "회원가입. 게스트 토큰을 Authorization 에 붙이면 같은 userId 를 회원으로 승격하고(기존 Journey 유지), 토큰이 없으면 새 회원을 만든다. 만료·위조 토큰이 붙어 있으면 401.",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/auth/signup",
+    "headers": {
+      "Authorization": "Bearer <게스트 accessToken (선택)>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "loginId": "alice01",
+      "password": "Passw0rd!"
+    },
+    "validation": {
+      "loginId": "영문·숫자·밑줄 4~20자. 서버가 소문자로 정규화해 저장",
+      "password": "공백 없는 ASCII 출력 문자 8~64자, 영문·숫자 각 1자 이상"
+    }
+  },
+  "responses": {
+    "201": {
+      "success": true,
+      "data": {
+        "userId": "0b9f1c3e-6d52-4f0e-9c1a-2f6e8b7a41d3",
+        "guest": false,
+        "loginId": "alice01",
+        "accessToken": "<JWT HS256: sub=userId, guest=false>"
+      },
+      "error": null
+    },
+    "400": { "success": false, "data": null, "error": { "code": "INVALID_REQUEST", "message": "loginId: ..." } },
+    "401": { "success": false, "data": null, "error": { "code": "UNAUTHORIZED", "message": "인증이 필요합니다." } },
+    "403": { "success": false, "data": null, "error": { "code": "FORBIDDEN", "message": "이미 회원으로 로그인된 상태입니다." } },
+    "404": { "success": false, "data": null, "error": { "code": "USER_NOT_FOUND", "message": "사용자를 찾을 수 없습니다." } },
+    "409": { "success": false, "data": null, "error": { "code": "DUPLICATE_LOGIN_ID", "message": "이미 사용 중인 아이디입니다." } }
+  }
+}

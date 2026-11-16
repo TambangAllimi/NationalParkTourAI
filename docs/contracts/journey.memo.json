@@ -1,0 +1,188 @@
+{
+  "id": "JRN-05",
+  "description": "여행 메모 저장(R-1 '오늘 기억하고 싶은 순간'). 메모 전체를 교체한다(PUT). memo 가 null 이거나 키가 없으면 메모를 지운다. 길이는 500자 이하(UTF-16 단위, 이모지는 2)이며 넘으면 400 이다. 공백·줄바꿈은 그대로 저장되고 이 값은 AI 여행기(Step F)의 입력으로 전달된다. 화면은 메모를 텍스트로만 렌더링해야 한다(HTML 해석 금지). 응답은 JRN-02 와 같은 Journey 상세(17필드)이고 updatedAt 이 갱신된다. 남의 Journey 는 403, 없는 Journey 는 404 이다. 값은 예시이며 키 집합이 계약이다.",
+  "request": {
+    "method": "PUT",
+    "path": "/api/v1/journeys/{journeyId}/memo",
+    "headers": {
+      "Authorization": "Bearer <accessToken (Journey 소유자)>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "memo": "오늘 단풍이 좋았다"
+    },
+    "validation": {
+      "journeyId": "필수. UUID 형식. 존재하고 본인 소유인 Journey",
+      "memo": "null 허용(메모 지우기). 최대 500자"
+    }
+  },
+  "responses": {
+    "200": {
+      "success": true,
+      "data": {
+        "journeyId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "title": "내장산 국립공원 당일여행",
+        "region": "NAEJANGSAN",
+        "status": "COMPLETED",
+        "durationType": "DAY_TRIP",
+        "transport": "PRIVATE_CAR",
+        "startDate": "2026-10-17",
+        "items": [
+          {
+            "itemId": 101,
+            "seqNo": 1,
+            "placeType": "PARK_COURSE",
+            "placeRefId": 900001,
+            "placeName": "내장산 단풍길 탐방로(샘플)",
+            "category": "TRAIL",
+            "lat": 35.489,
+            "lng": 126.889,
+            "arrivalTime": "2026-10-17T09:09:00+09:00",
+            "departureTime": "2026-10-17T10:39:00+09:00",
+            "durationMin": 90,
+            "travelTimeToNextMin": 3,
+            "travelEstimated": true,
+            "completed": true,
+            "recommendReason": "내장산 단풍길 탐방로(샘플) — 단풍 절정기에 가볍게 걷기 좋은 대표 코스예요.",
+            "source": "PLAN_A_OFFICIAL",
+            "sourceUrl": null,
+            "addedVia": "INITIAL"
+          },
+          {
+            "itemId": 102,
+            "seqNo": 2,
+            "placeType": "LOCAL_POI",
+            "placeRefId": 900002,
+            "placeName": "정읍 한식당(샘플)",
+            "category": "FOOD",
+            "lat": 35.5,
+            "lng": 126.88,
+            "arrivalTime": "2026-10-17T10:42:00+09:00",
+            "departureTime": "2026-10-17T11:42:00+09:00",
+            "durationMin": 60,
+            "travelTimeToNextMin": 4,
+            "travelEstimated": true,
+            "completed": true,
+            "recommendReason": "정읍 한식당(샘플) — 탐방 직후 점심으로 들르기 좋은 가까운 식당이에요.",
+            "source": "PLAN_B_TEAM",
+            "sourceUrl": null,
+            "addedVia": "INITIAL"
+          },
+          {
+            "itemId": 103,
+            "seqNo": 3,
+            "placeType": "LOCAL_POI",
+            "placeRefId": 900003,
+            "placeName": "내장호 전망대(샘플)",
+            "category": "SIGHTSEEING",
+            "lat": 35.485,
+            "lng": 126.895,
+            "arrivalTime": "2026-10-17T11:46:00+09:00",
+            "departureTime": "2026-10-17T12:26:00+09:00",
+            "durationMin": 40,
+            "travelTimeToNextMin": null,
+            "travelEstimated": false,
+            "completed": true,
+            "recommendReason": "내장호 전망대(샘플) — 귀가 전에 호수와 단풍을 한눈에 볼 수 있어요.",
+            "source": "PLAN_B_PUBLIC",
+            "sourceUrl": null,
+            "addedVia": "INITIAL"
+          }
+        ],
+        "origin": {
+          "name": "전주시 덕진구",
+          "point": {
+            "lat": 35.847,
+            "lng": 127.13
+          }
+        },
+        "timing": {
+          "departureTime": "2026-10-17T08:00:00+09:00",
+          "originTravelMin": 69,
+          "originTravelEstimated": true,
+          "returnTravelMin": 69,
+          "returnTravelEstimated": true,
+          "returnArrivalTime": "2026-10-17T13:35:00+09:00"
+        },
+        "segments": [
+          {
+            "fromSeqNo": 0,
+            "toSeqNo": 1,
+            "durationMin": 69,
+            "estimated": true
+          },
+          {
+            "fromSeqNo": 1,
+            "toSeqNo": 2,
+            "durationMin": 3,
+            "estimated": true
+          },
+          {
+            "fromSeqNo": 2,
+            "toSeqNo": 3,
+            "durationMin": 4,
+            "estimated": true
+          }
+        ],
+        "routeEstimated": true,
+        "reasonStatus": "DONE",
+        "memo": "오늘 단풍이 좋았다",
+        "mapRoute": [
+          {
+            "lat": 35.847,
+            "lng": 127.13
+          },
+          {
+            "lat": 35.489,
+            "lng": 126.889
+          },
+          {
+            "lat": 35.5,
+            "lng": 126.88
+          },
+          {
+            "lat": 35.485,
+            "lng": 126.895
+          }
+        ],
+        "createdAt": "2026-10-16T21:30:00+09:00",
+        "updatedAt": "2026-10-17T14:05:00+09:00"
+      },
+      "error": null
+    },
+    "400": {
+      "tooLong": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "memo: 메모는 500자 이하여야 합니다."
+        }
+      }
+    },
+    "401": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "UNAUTHORIZED",
+        "message": "인증이 필요합니다."
+      }
+    },
+    "403": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "접근 권한이 없습니다."
+      }
+    },
+    "404": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "JOURNEY_NOT_FOUND",
+        "message": "Journey 를 찾을 수 없습니다."
+      }
+    }
+  }
+}

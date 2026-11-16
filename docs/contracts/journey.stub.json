@@ -1,0 +1,125 @@
+{
+  "id": "JRN-01",
+  "description": "Journey 생성 2주차 스텁. 세션이 있고 본인 것인지만 확인한 뒤 고정된 내장산 당일 예시를 201 로 돌려준다. DB 에 저장하지 않으며 세션의 조건 값은 반영하지 않는다(어느 세션이든 같은 data). journeyId·itemId·createdAt·updatedAt 도 고정값이고, 이 journeyId 로 JRN-02 를 호출할 수 없다. 장소 이름은 실재하는 지명이지만 좌표는 대략값이며 시드 데이터와 무관하다(placeRefId 990001~990003 은 DB 에 없다). 3주차 orchestration 이 실제 흐름으로 바꾸면 모양은 그대로이고 값이 바뀌며, reasonStatus 가 PENDING 이고 items[].recommendReason 이 null 인 응답도 온다.",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/journeys",
+    "headers": {
+      "Authorization": "Bearer <accessToken (세션 소유자)>",
+      "Content-Type": "application/json"
+    },
+    "body": { "sessionId": "3f6c2a1e-8b4d-4c7a-9e2f-5d1b7a9c0e34" },
+    "validation": {
+      "sessionId": "필수. 공백 불가. 존재하고 본인 소유인 세션"
+    }
+  },
+  "responses": {
+    "201": {
+      "success": true,
+      "data": {
+        "journeyId": "00000000-0000-4000-8000-000000000001",
+        "title": "내장산 국립공원 당일여행 (예시)",
+        "region": "NAEJANGSAN",
+        "status": "PLANNING",
+        "durationType": "DAY_TRIP",
+        "transport": "PRIVATE_CAR",
+        "startDate": "2026-10-17",
+        "items": [
+          {
+            "itemId": 1,
+            "seqNo": 1,
+            "placeType": "PARK_COURSE",
+            "placeRefId": 990001,
+            "placeName": "일주문~내장사 단풍길",
+            "category": "TRAIL",
+            "lat": 35.4905,
+            "lng": 126.8893,
+            "arrivalTime": "2026-10-17T09:10:00+09:00",
+            "departureTime": "2026-10-17T11:10:00+09:00",
+            "durationMin": 120,
+            "travelTimeToNextMin": 5,
+            "travelEstimated": true,
+            "completed": false,
+            "recommendReason": "단풍 터널을 따라 걷는 완만한 길이라 첫 일정으로 부담이 적어요. (예시 문구)",
+            "source": "PLAN_A_OFFICIAL",
+            "sourceUrl": "https://www.knps.or.kr",
+            "addedVia": "INITIAL"
+          },
+          {
+            "itemId": 2,
+            "seqNo": 2,
+            "placeType": "LOCAL_POI",
+            "placeRefId": 990002,
+            "placeName": "우화정",
+            "category": "SIGHTSEEING",
+            "lat": 35.4866,
+            "lng": 126.8935,
+            "arrivalTime": "2026-10-17T11:15:00+09:00",
+            "departureTime": "2026-10-17T11:45:00+09:00",
+            "durationMin": 30,
+            "travelTimeToNextMin": 25,
+            "travelEstimated": false,
+            "completed": false,
+            "recommendReason": "연못에 비친 정자와 단풍을 함께 담을 수 있는 사진 명소예요. (예시 문구)",
+            "source": "PLAN_B_PUBLIC",
+            "sourceUrl": null,
+            "addedVia": "INITIAL"
+          },
+          {
+            "itemId": 3,
+            "seqNo": 3,
+            "placeType": "LOCAL_POI",
+            "placeRefId": 990003,
+            "placeName": "정읍 쌍화차거리",
+            "category": "FOOD",
+            "lat": 35.5704,
+            "lng": 126.856,
+            "arrivalTime": "2026-10-17T12:10:00+09:00",
+            "departureTime": "2026-10-17T13:10:00+09:00",
+            "durationMin": 60,
+            "travelTimeToNextMin": null,
+            "travelEstimated": false,
+            "completed": false,
+            "recommendReason": "돌아가는 길에 따뜻한 쌍화차로 쉬어 가기 좋아요. (예시 문구)",
+            "source": "PLAN_B_TEAM",
+            "sourceUrl": null,
+            "addedVia": "INITIAL"
+          }
+        ],
+        "origin": {
+          "name": "전주시 덕진구",
+          "point": { "lat": 35.847, "lng": 127.13 }
+        },
+        "timing": {
+          "departureTime": "2026-10-17T08:00:00+09:00",
+          "originTravelMin": 70,
+          "originTravelEstimated": false,
+          "returnTravelMin": 60,
+          "returnTravelEstimated": false,
+          "returnArrivalTime": "2026-10-17T14:10:00+09:00"
+        },
+        "segments": [
+          { "fromSeqNo": 0, "toSeqNo": 1, "durationMin": 70, "estimated": false },
+          { "fromSeqNo": 1, "toSeqNo": 2, "durationMin": 5, "estimated": true },
+          { "fromSeqNo": 2, "toSeqNo": 3, "durationMin": 25, "estimated": false }
+        ],
+        "routeEstimated": true,
+        "reasonStatus": "DONE",
+        "memo": null,
+        "mapRoute": [
+          { "lat": 35.847, "lng": 127.13 },
+          { "lat": 35.4905, "lng": 126.8893 },
+          { "lat": 35.4866, "lng": 126.8935 },
+          { "lat": 35.5704, "lng": 126.856 }
+        ],
+        "createdAt": "2026-10-08T09:00:00+09:00",
+        "updatedAt": "2026-10-08T09:00:00+09:00"
+      },
+      "error": null
+    },
+    "400": { "success": false, "data": null, "error": { "code": "INVALID_REQUEST", "message": "sessionId: ..." } },
+    "401": { "success": false, "data": null, "error": { "code": "UNAUTHORIZED", "message": "인증이 필요합니다." } },
+    "403": { "success": false, "data": null, "error": { "code": "FORBIDDEN", "message": "접근 권한이 없습니다." } },
+    "404": { "success": false, "data": null, "error": { "code": "SESSION_NOT_FOUND", "message": "조건 세션을 찾을 수 없습니다." } }
+  }
+}

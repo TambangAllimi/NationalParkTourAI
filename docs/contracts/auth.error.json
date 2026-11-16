@@ -1,0 +1,13 @@
+{
+  "id": "AUTH-ERROR",
+  "description": "인증·인가 오류 공통 형식. 토큰 없음·만료·위조·형식 오류는 모두 같은 401(원인을 구분하지 않는다). 401 응답에는 WWW-Authenticate: Bearer 헤더가 붙는다.",
+  "responses": {
+    "401": {
+      "headers": { "WWW-Authenticate": "Bearer" },
+      "body": { "success": false, "data": null, "error": { "code": "UNAUTHORIZED", "message": "인증이 필요합니다." } }
+    },
+    "403": {
+      "body": { "success": false, "data": null, "error": { "code": "FORBIDDEN", "message": "접근 권한이 없습니다." } }
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "id": "EDT-04",
+  "description": "일정 항목 완료 처리. 본문 없이 PATCH 한다. 멱등: 이미 완료인 항목을 다시 호출해도 200 이다. 계획중·진행중 Journey 에서 허용하고 종료(COMPLETED)된 Journey 는 409 이다. 완료한 항목과 그보다 앞선 구간은 이후 편집(EDT-01·02)에서 순서·시각이 고정된다. 응답은 JourneyItemResponseDto 18키(completed=true)이다. 값은 예시이며 키 집합이 계약이다.",
+  "request": {
+    "method": "PATCH",
+    "path": "/api/v1/journeys/{journeyId}/items/{itemId}/complete",
+    "headers": {
+      "Authorization": "Bearer <accessToken (Journey 소유자)>"
+    },
+    "validation": {
+      "journeyId": "필수. UUID 형식. 존재하고 본인 소유인 Journey. 종료(COMPLETED)된 Journey 는 409",
+      "itemId": "필수. 양수 정수. 이 Journey 에 속한 항목(다른 Journey 의 항목이면 404)",
+      "body": "없음(보내도 읽지 않는다)"
+    }
+  },
+  "responses": {
+    "200": {
+      "success": true,
+      "data": {
+        "itemId": 101,
+        "seqNo": 1,
+        "placeType": "PARK_COURSE",
+        "placeRefId": 900001,
+        "placeName": "내장산 단풍길 탐방로(샘플)",
+        "category": "TRAIL",
+        "lat": 35.489,
+        "lng": 126.889,
+        "arrivalTime": "2026-10-17T09:09:00+09:00",
+        "departureTime": "2026-10-17T10:39:00+09:00",
+        "durationMin": 90,
+        "travelTimeToNextMin": 3,
+        "travelEstimated": true,
+        "completed": true,
+        "recommendReason": "내장산 단풍길 탐방로(샘플) — 단풍 절정기에 가볍게 걷기 좋은 대표 코스예요.",
+        "source": "PLAN_A_OFFICIAL",
+        "sourceUrl": null,
+        "addedVia": "INITIAL"
+      },
+      "error": null
+    },
+    "400": {
+      "invalidId": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "요청 값이 올바르지 않습니다."
+        }
+      }
+    },
+    "401": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "UNAUTHORIZED",
+        "message": "인증이 필요합니다."
+      }
+    },
+    "403": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "접근 권한이 없습니다."
+      }
+    },
+    "404": {
+      "journey": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "JOURNEY_NOT_FOUND",
+          "message": "Journey 를 찾을 수 없습니다."
+        }
+      },
+      "item": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "JOURNEY_ITEM_NOT_FOUND",
+          "message": "일정 항목을 찾을 수 없습니다."
+        }
+      }
+    },
+    "409": {
+      "closedJourney": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_STATUS_TRANSITION",
+          "message": "종료된 여행은 수정할 수 없습니다."
+        }
+      }
+    }
+  }
+}

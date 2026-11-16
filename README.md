@@ -81,7 +81,11 @@ ollama pull exaone3.5:7.8b
 API 키와 DB 비밀번호는 커밋하지 않습니다. 예시 파일을 복사해서 각자 값을 채워주세요.
 
 ```bash
-# 서버
+# DB (저장소 루트에서). .env 의 POSTGRES_PASSWORD 를 원하는 값으로 채운 뒤 DB 를 띄운다
+cp .env.example .env
+docker compose up -d
+
+# 서버 (application-local.yml 의 password 를 위 POSTGRES_PASSWORD 와 같게 채운다)
 cp server/src/main/resources/application-local.example.yml \
    server/src/main/resources/application-local.yml
 

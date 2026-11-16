@@ -1,0 +1,92 @@
+{
+  "id": "EVT-01",
+  "description": "행동·평가 이벤트 기록(전 화면). 화면이 이벤트 카탈로그(API 설계서 10장)의 사용자 행동을 event_log 에 남긴다. 게스트 토큰도 쓸 수 있고 userId 는 토큰에서 정한다(본문으로 받지 않는다). eventType 은 화면이 보낼 수 있는 목록 안의 값만 받는다: journey_saved, local_poi_viewed, replan_requested, story_rated. 서버가 스스로 남기는 이벤트(llm_call, journey_item_removed, condition_conflict, journey_completed 등)를 보내면 400 이다. payload 는 이벤트별 부가 데이터(JSON 객체)이며 권장 형식은 카탈로그를 따르고 4KB 이하이다. sessionId·journeyId 는 선택이며, 보내면 본인 것이어야 한다(남의 것은 403, 없으면 404). 기록은 분석용이므로 화면은 실패해도 사용자 흐름을 막지 않는다(재시도·오류 표시 불필요). 응답 data 는 null 이다. 값은 예시이며 키 집합이 계약이다.",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/events",
+    "headers": {
+      "Authorization": "Bearer <accessToken (게스트 포함)>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "eventType": "local_poi_viewed",
+      "sessionId": "c0a8012e-9b1d-4c7f-8e2a-3f4b5c6d7e8f",
+      "journeyId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+      "payload": {
+        "poiId": 1234,
+        "category": "FOOD"
+      }
+    },
+    "validation": {
+      "eventType": "필수. journey_saved | local_poi_viewed | replan_requested | story_rated",
+      "sessionId": "선택. 존재하고 본인 소유인 조건 세션",
+      "journeyId": "선택. UUID 형식. 존재하고 본인 소유인 Journey",
+      "payload": "선택. JSON 객체(배열·문자열 불가), 직렬화 4KB 이하"
+    },
+    "payloadByEventType": {
+      "journey_saved": { "journeyId": "UUID" },
+      "local_poi_viewed": { "poiId": "Long", "category": "FOOD | SIGHTSEEING | EXPERIENCE | LODGING | COMMERCIAL" },
+      "replan_requested": { "journeyId": "UUID", "reasonCodes": ["REDUCE_WALK | ADD_REST | PREFER_TRANSIT | DELAY | WEATHER | UNAVAILABLE"] },
+      "story_rated": { "journeyId": "UUID", "rating": "1~5 | null", "reuseIntent": "true | false | null" }
+    }
+  },
+  "responses": {
+    "201": {
+      "success": true,
+      "data": null,
+      "error": null
+    },
+    "400": {
+      "unknownEventType": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "eventType: 허용되지 않은 이벤트입니다."
+        }
+      },
+      "payloadTooLarge": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "payload: 4KB 이하여야 합니다."
+        }
+      }
+    },
+    "401": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "UNAUTHORIZED",
+        "message": "인증이 필요합니다."
+      }
+    },
+    "403": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "접근 권한이 없습니다."
+      }
+    },
+    "404": {
+      "journeyNotFound": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "JOURNEY_NOT_FOUND",
+          "message": "Journey 를 찾을 수 없습니다."
+        }
+      },
+      "sessionNotFound": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "SESSION_NOT_FOUND",
+          "message": "조건 세션을 찾을 수 없습니다."
+        }
+      }
+    }
+  }
+}

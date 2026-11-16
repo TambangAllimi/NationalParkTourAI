@@ -1,0 +1,2356 @@
+{
+  "info": {
+    "_postman_id": "2b28dcbf-89e2-5051-a286-80ae28e2663f",
+    "name": "NP Journey API",
+    "description": "국립공원 여행 매니저 서버(feature/server-init) API 전체 흐름 확인용 컬렉션.\n서버를 --spring.profiles.active=local,fake 로 띄운 뒤 위에서 아래로 순서대로 실행한다(폴더 단위 실행 가능).\nFake 포트(후보·이동시간·날씨·추천 이유)를 쓰므로 내용은 샘플이고 요청·응답의 모양과 규칙을 확인하는 용도다.\n토큰·journeyId 등은 컬렉션 변수에 자동 저장되어 다음 요청으로 넘어간다. 계약: docs/contracts/*.json",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1 인증·사용자",
+      "description": "게스트 생성 → 회원 승격 → 로그인 → 내 정보 → 프로필",
+      "item": [
+        {
+          "name": "01 게스트 생성 (USR-01)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users/guest",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "guest"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const b = pm.response.json();",
+                  "pm.test('data 키 = userId, guest, accessToken', () => {",
+                  "  pm.expect(b.success).to.eql(true);",
+                  "  pm.expect(Object.keys(b.data).sort()).to.eql(['accessToken', 'guest', 'userId']);",
+                  "  pm.expect(b.data.guest).to.eql(true);",
+                  "});",
+                  "pm.collectionVariables.set('accessToken', b.data.accessToken);",
+                  "pm.collectionVariables.set('userId', b.data.userId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 회원가입 - 게스트 승격 (AUTH-01)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/signup",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "signup"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"loginId\": \"{{loginId}}\",\n  \"password\": \"Passw0rd!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('loginId', 'pm' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const b = pm.response.json();",
+                  "pm.test('같은 userId 로 회원 승격(guest=false)', () => {",
+                  "  pm.expect(b.data.guest).to.eql(false);",
+                  "  pm.expect(b.data.userId).to.eql(pm.collectionVariables.get('userId'));",
+                  "  pm.expect(b.data.loginId).to.eql(pm.collectionVariables.get('loginId'));",
+                  "});",
+                  "pm.collectionVariables.set('accessToken', b.data.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 로그인 (AUTH-02)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"loginId\": \"{{loginId}}\",\n  \"password\": \"Passw0rd!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('토큰 발급', () => pm.expect(b.data.accessToken).to.be.a('string').and.not.empty);",
+                  "pm.collectionVariables.set('accessToken', b.data.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 내 정보 (AUTH-03)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('내 userId', () => pm.expect(pm.response.json().data.userId).to.eql(pm.collectionVariables.get('userId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 프로필 수정 (USR-03)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users/{{userId}}/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "{{userId}}",
+                "profile"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"staminaLevel\": \"LIGHT\",\n  \"travelStyle\": \"힐링,사진\",\n  \"foodPref\": \"한식\",\n  \"mobilityPref\": \"PRIVATE_CAR\",\n  \"interests\": \"역사,문화,사진\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('저장한 값 반영', () => {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.staminaLevel).to.eql('LIGHT');",
+                  "  pm.expect(d.travelStyle).to.eql('힐링,사진');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 프로필 조회 (USR-02)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users/{{userId}}/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "{{userId}}",
+                "profile"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('프로필 7필드', () => pm.expect(Object.keys(pm.response.json().data).length).to.eql(7));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 재방문 프리필 (USR-04)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users/{{userId}}/prefill",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "{{userId}}",
+                "prefill"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 세션",
+      "description": "조건 입력 폼 저장 → 조회 → 대화형 보완(Fake LLM)",
+      "item": [
+        {
+          "name": "01 세션 생성 (SES-01)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/sessions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"region\": \"NAEJANGSAN\",\n  \"purpose\": \"단풍 구경\",\n  \"companion\": \"부모님\",\n  \"foodPref\": \"한식\",\n  \"date\": \"{{trip_date}}\",\n  \"durationType\": \"DAY_TRIP\",\n  \"departurePoint\": \"전주시 덕진구\",\n  \"departureLat\": 35.847,\n  \"departureLng\": 127.13,\n  \"availableTimeStart\": \"08:00\",\n  \"availableTimeEnd\": \"18:00\",\n  \"transport\": \"PRIVATE_CAR\",\n  \"maxWalkLevel\": \"NORMAL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function toKst(date) {",
+                  "  const k = new Date(date.getTime() + 9 * 3600 * 1000);",
+                  "  const p = (n) => String(n).padStart(2, '0');",
+                  "  return k.getUTCFullYear() + '-' + p(k.getUTCMonth() + 1) + '-' + p(k.getUTCDate()) + 'T' +",
+                  "    p(k.getUTCHours()) + ':' + p(k.getUTCMinutes()) + ':' + p(k.getUTCSeconds()) + '+09:00';",
+                  "}",
+                  "pm.collectionVariables.set('trip_date', toKst(new Date()).substring(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('sessionId 발급, travelStyle·restLevel 은 null', () => {",
+                  "  pm.expect(d.sessionId).to.be.a('string');",
+                  "  pm.expect(d.travelStyle).to.eql(null);",
+                  "  pm.expect(d.restLevel).to.eql(null);",
+                  "});",
+                  "pm.collectionVariables.set('sessionId', d.sessionId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 세션 조회 (SES-03)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/sessions/{{sessionId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions",
+                "{{sessionId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('방금 만든 세션', () => pm.expect(pm.response.json().data.sessionId).to.eql(pm.collectionVariables.get('sessionId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 대화형 보완 입력 (SES-02)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/sessions/extract",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions",
+                "extract"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"userText\": \"사진 찍기 좋은 곳으로, 중간중간 자주 쉬고 싶어요\",\n  \"quickAnswers\": [\"PHOTO_FOCUS\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('세션 반환', () => pm.expect(pm.response.json().data.sessionId).to.eql(pm.collectionVariables.get('sessionId')));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 Journey 생성·조회",
+      "description": "Journey 생성 → 추천 이유(Step E) 폴링 → 목록·진행 화면·메모",
+      "item": [
+        {
+          "name": "01 Journey 생성 (JRN-01)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessionId\": \"{{sessionId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "201 응답 시점에는 추천 이유가 아직 없다(Step E 는 커밋 후 비동기)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const timeKeys = ['arrivalTime', 'departureTime'];",
+                  "function everyKst(items) {",
+                  "  return items.every((it) => timeKeys.every((k) => /\\+09:00$/.test(it[k])));",
+                  "}",
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('PLANNING, reasonStatus=PENDING, 추천 이유는 아직 null', () => {",
+                  "  pm.expect(d.status).to.eql('PLANNING');",
+                  "  pm.expect(d.reasonStatus).to.eql('PENDING');",
+                  "  pm.expect(d.items.length).to.be.above(0);",
+                  "  d.items.forEach((it) => pm.expect(it.recommendReason).to.eql(null));",
+                  "});",
+                  "pm.test('모든 시각이 +09:00', () => pm.expect(everyKst(d.items)).to.eql(true));",
+                  "pm.test('방문 사이 휴식 = 도착 - 출발 - 이동 >= 0', () => {",
+                  "  for (let i = 0; i + 1 < d.items.length; i++) {",
+                  "    const gap = (Date.parse(d.items[i + 1].arrivalTime) - Date.parse(d.items[i].departureTime)) / 60000 - d.items[i].travelTimeToNextMin;",
+                  "    pm.expect(gap).to.be.at.least(0);",
+                  "  }",
+                  "});",
+                  "pm.collectionVariables.set('journeyId', d.journeyId);",
+                  "pm.collectionVariables.set('item_count', String(d.items.length));",
+                  "pm.collectionVariables.set('item_1_id', String(d.items[0].itemId));",
+                  "pm.collectionVariables.set('item_2_id', String(d.items[Math.min(1, d.items.length - 1)].itemId));",
+                  "pm.collectionVariables.set('last_item_id', String(d.items[d.items.length - 1].itemId));",
+                  "pm.collectionVariables.set('last_seq_no', String(d.items[d.items.length - 1].seqNo));",
+                  "pm.collectionVariables.set('item_1_departure', d.items[0].departureTime);",
+                  "pm.collectionVariables.set('item_1_place', d.items[0].placeType + ':' + d.items[0].placeRefId);",
+                  "pm.collectionVariables.set('item_1_lat', String(d.items[0].lat));",
+                  "pm.collectionVariables.set('item_1_lng', String(d.items[0].lng));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Journey 조회 - 추천 이유 확인 (JRN-02)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Step E(추천 이유)가 끝날 시간을 준다.",
+                  "await new Promise((resolve) => setTimeout(resolve, 3000));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const timeKeys = ['arrivalTime', 'departureTime'];",
+                  "function everyKst(items) {",
+                  "  return items.every((it) => timeKeys.every((k) => /\\+09:00$/.test(it[k])));",
+                  "}",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('reasonStatus 가 PENDING 을 벗어남(DONE 또는 FAILED)', () => pm.expect(['DONE', 'FAILED']).to.include(d.reasonStatus));",
+                  "pm.test('DONE 이면 모든 항목에 추천 이유', () => {",
+                  "  if (d.reasonStatus === 'DONE') { d.items.forEach((it) => pm.expect(it.recommendReason).to.be.a('string').and.not.empty); }",
+                  "});",
+                  "pm.test('모든 시각이 +09:00', () => pm.expect(everyKst(d.items)).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 내 여행 목록 (JRN-03)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('방금 만든 Journey 가 목록에 있음', () => {",
+                  "  const ids = pm.response.json().data.map((j) => j.journeyId);",
+                  "  pm.expect(ids).to.include(pm.collectionVariables.get('journeyId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 상태별 목록 PLANNING (JRN-03)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys?status=PLANNING",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "PLANNING"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('모두 PLANNING', () => pm.response.json().data.forEach((j) => pm.expect(j.status).to.eql('PLANNING')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 여행 메모 저장 (JRN-05)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId}}/memo",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId}}",
+                "memo"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memo\": \"오늘 단풍이 좋았다\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('메모 반영', () => pm.expect(pm.response.json().data.memo).to.eql('오늘 단풍이 좋았다'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4 일정 편집",
+      "description": "대체 후보 → 미리보기(저장 없음) → 적용(저장)",
+      "item": [
+        {
+          "name": "01 대체 후보 (EDT-03)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId}}/items/{{item_2_id}}/candidates",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId}}",
+                "items",
+                "{{item_2_id}}",
+                "candidates"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('0~4곳', () => pm.expect(pm.response.json().data.length).to.be.within(0, 4));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 편집 미리보기 - 마지막 항목 삭제 (EDT-01)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId}}/edit/preview",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId}}",
+                "edit",
+                "preview"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operations\": [\n    { \"type\": \"REMOVE\", \"itemId\": {{last_item_id}} }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "저장하지 않는다. 다음 요청에서 일정이 그대로인지 확인한다."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const timeKeys = ['arrivalTime', 'departureTime'];",
+                  "function everyKst(items) {",
+                  "  return items.every((it) => timeKeys.every((k) => /\\+09:00$/.test(it[k])));",
+                  "}",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('저장 없이 계산 결과만: 항목이 하나 줄어듦', () => {",
+                  "  pm.expect(d.items.length).to.eql(parseInt(pm.collectionVariables.get('item_count'), 10) - 1);",
+                  "});",
+                  "pm.test('모든 시각이 +09:00', () => pm.expect(everyKst(d.items)).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 미리보기 후 일정 불변 확인 (JRN-02)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('미리보기는 저장하지 않음(항목 수 그대로)', () => {",
+                  "  pm.expect(pm.response.json().data.items.length).to.eql(parseInt(pm.collectionVariables.get('item_count'), 10));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 편집 적용 - 지역 콘텐츠 추가 (EDT-02)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId}}/edit/apply",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId}}",
+                "edit",
+                "apply"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operations\": [\n    { \"type\": \"ADD\", \"add\": { \"placeType\": \"LOCAL_POI\", \"placeRefId\": 900102, \"afterSeqNo\": {{last_seq_no}} } }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "값이 실제로 저장된다. 변경 항목만 추천 이유를 다시 만든다(비동기). Fake 장소 6곳 중 이 일정에 없는 900102(무주 향토식당)를 추가한다."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const timeKeys = ['arrivalTime', 'departureTime'];",
+                  "function everyKst(items) {",
+                  "  return items.every((it) => timeKeys.every((k) => /\\+09:00$/.test(it[k])));",
+                  "}",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('항목이 하나 늘어남, 새 항목은 LOCAL_ADD', () => {",
+                  "  const before = parseInt(pm.collectionVariables.get('item_count'), 10);",
+                  "  pm.expect(d.items.length).to.eql(before + 1);",
+                  "  pm.expect(d.items[d.items.length - 1].addedVia).to.eql('LOCAL_ADD');",
+                  "});",
+                  "pm.test('모든 시각이 +09:00', () => pm.expect(everyKst(d.items)).to.eql(true));",
+                  "pm.collectionVariables.set('item_count', String(d.items.length));",
+                  "pm.collectionVariables.set('last_item_id', String(d.items[d.items.length - 1].itemId));",
+                  "pm.collectionVariables.set('last_seq_no', String(d.items[d.items.length - 1].seqNo));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5 진행·재계획",
+      "description": "첫 항목 완료 → 재계획 제안(저장 없음) → 확정 → 완료 해제",
+      "item": [
+        {
+          "name": "01 첫 항목 완료 (EDT-04)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId}}/items/{{item_1_id}}/complete",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId}}",
+                "items",
+                "{{item_1_id}}",
+                "complete"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 진행 화면 (JRN-06)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId}}/live",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId}}",
+                "live"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('응답 본문 있음', () => pm.expect(pm.response.json().data).to.be.an('object'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 일정 스냅샷 (JRN-02)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const ids = pm.response.json().data.items.map((it) => it.itemId).join(',');",
+                  "pm.collectionVariables.set('snapshot_ids', ids);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 재계획 제안 - 휴식 추가 (EDT-05)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId}}/replan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId}}",
+                "replan"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reasonCodes\": [\"ADD_REST\"],\n  \"targetItemId\": null,\n  \"reasonText\": null,\n  \"currentTime\": \"{{replan_time}}\",\n  \"currentLat\": {{item_1_lat}},\n  \"currentLng\": {{item_1_lng}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "저장하지 않는다(EDT-06 확정 전까지 일정은 그대로)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function toKst(date) {",
+                  "  const k = new Date(date.getTime() + 9 * 3600 * 1000);",
+                  "  const p = (n) => String(n).padStart(2, '0');",
+                  "  return k.getUTCFullYear() + '-' + p(k.getUTCMonth() + 1) + '-' + p(k.getUTCDate()) + 'T' +",
+                  "    p(k.getUTCHours()) + ':' + p(k.getUTCMinutes()) + ':' + p(k.getUTCSeconds()) + '+09:00';",
+                  "}",
+                  "// 첫 항목 출발 + 10분 = 현재 시각(완료 구간 직후). 같은 값으로 제안과 확정을 보내야 결과가 같다.",
+                  "pm.collectionVariables.set('replan_time', toKst(new Date(Date.parse(pm.collectionVariables.get('item_1_departure')) + 10 * 60000)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('before/after/beforeTiming/afterTiming/reasonText/reasonCodes', () => {",
+                  "  ['before', 'after', 'beforeTiming', 'afterTiming', 'reasonText', 'reasonCodes'].forEach((k) => pm.expect(d).to.have.property(k));",
+                  "  pm.expect(d.reasonCodes).to.eql(['ADD_REST']);",
+                  "  pm.expect(d.reasonText).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.test('완료 구간(첫 항목)은 그대로 유지', () => {",
+                  "  pm.expect(String(d.after[0].itemId)).to.eql(pm.collectionVariables.get('item_1_id'));",
+                  "  pm.expect(d.after[0].completed).to.eql(true);",
+                  "});",
+                  "pm.test('완료한 장소가 새 구간에 다시 나오지 않음', () => {",
+                  "  const done = pm.collectionVariables.get('item_1_place');",
+                  "  d.after.slice(1).forEach((it) => pm.expect(it.placeType + ':' + it.placeRefId).to.not.eql(done));",
+                  "});",
+                  "pm.collectionVariables.set('propose_after_count', String(d.after.length));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 제안 후 일정 불변 확인 (JRN-02)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('제안은 저장하지 않음(itemId 목록 동일)', () => {",
+                  "  const ids = pm.response.json().data.items.map((it) => it.itemId).join(',');",
+                  "  pm.expect(ids).to.eql(pm.collectionVariables.get('snapshot_ids'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 재계획 확정 (EDT-06)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId}}/replan/confirm",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId}}",
+                "replan",
+                "confirm"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reasonCodes\": [\"ADD_REST\"],\n  \"targetItemId\": null,\n  \"reasonText\": null,\n  \"currentTime\": \"{{replan_time}}\",\n  \"currentLat\": {{item_1_lat}},\n  \"currentLng\": {{item_1_lng}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "한 트랜잭션으로 저장하고 journey_edit_log(replan)를 남긴다. 변경 항목만 추천 이유를 다시 만든다."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const timeKeys = ['arrivalTime', 'departureTime'];",
+                  "function everyKst(items) {",
+                  "  return items.every((it) => timeKeys.every((k) => /\\+09:00$/.test(it[k])));",
+                  "}",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('완료 항목은 유지, 남은 구간은 새 항목(REPLAN)', () => {",
+                  "  pm.expect(d.items[0].completed).to.eql(true);",
+                  "  pm.expect(String(d.items[0].itemId)).to.eql(pm.collectionVariables.get('item_1_id'));",
+                  "  d.items.slice(1).forEach((it) => pm.expect(it.addedVia).to.eql('REPLAN'));",
+                  "});",
+                  "pm.test('제안과 같은 입력 → 같은 결과(항목 수 동일)', () => {",
+                  "  pm.expect(d.items.length).to.eql(parseInt(pm.collectionVariables.get('propose_after_count'), 10));",
+                  "});",
+                  "pm.test('모든 시각이 +09:00', () => pm.expect(everyKst(d.items)).to.eql(true));",
+                  "pm.collectionVariables.set('item_count', String(d.items.length));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 첫 항목 완료 해제 (EDT-07)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId}}/items/{{item_1_id}}/uncomplete",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId}}",
+                "items",
+                "{{item_1_id}}",
+                "uncomplete"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6 상태 변경",
+      "description": "시작 → 중복 거절 → 진행중 1개 제한 → 종료",
+      "item": [
+        {
+          "name": "01 여행 시작 (JRN-04)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('IN_PROGRESS', () => pm.expect(pm.response.json().data.status).to.eql('IN_PROGRESS'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 같은 상태로 다시 시작 - 409 (JRN-04)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('error.code = INVALID_STATUS_TRANSITION', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('INVALID_STATUS_TRANSITION'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 두 번째 세션 생성 (SES-01)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/sessions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"region\": \"NAEJANGSAN\",\n  \"purpose\": \"단풍 구경\",\n  \"companion\": \"부모님\",\n  \"foodPref\": \"한식\",\n  \"date\": \"{{trip_date}}\",\n  \"durationType\": \"DAY_TRIP\",\n  \"departurePoint\": \"전주시 덕진구\",\n  \"departureLat\": 35.847,\n  \"departureLng\": 127.13,\n  \"availableTimeStart\": \"08:00\",\n  \"availableTimeEnd\": \"18:00\",\n  \"transport\": \"PRIVATE_CAR\",\n  \"maxWalkLevel\": \"NORMAL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function toKst(date) {",
+                  "  const k = new Date(date.getTime() + 9 * 3600 * 1000);",
+                  "  const p = (n) => String(n).padStart(2, '0');",
+                  "  return k.getUTCFullYear() + '-' + p(k.getUTCMonth() + 1) + '-' + p(k.getUTCDate()) + 'T' +",
+                  "    p(k.getUTCHours()) + ':' + p(k.getUTCMinutes()) + ':' + p(k.getUTCSeconds()) + '+09:00';",
+                  "}",
+                  "pm.collectionVariables.set('trip_date', toKst(new Date()).substring(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('sessionId2', pm.response.json().data.sessionId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 두 번째 Journey 생성 (JRN-01)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessionId\": \"{{sessionId2}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('journeyId2', pm.response.json().data.journeyId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 진행중이 있는데 두 번째 시작 - 409 (JRN-04)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId2}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId2}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('error.code = INVALID_STATUS_TRANSITION', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('INVALID_STATUS_TRANSITION'); });",
+                  "pm.test('메시지: 이미 진행 중인 여행이 있습니다.', () => pm.expect(pm.response.json().error.message).to.eql('이미 진행 중인 여행이 있습니다.'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 첫 여행 종료 (JRN-04)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"COMPLETED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "종료하면 서버가 event_log 에 journey_completed 를 남기고, 커밋 후 프로필 승격을 시도한다."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('COMPLETED', () => pm.expect(pm.response.json().data.status).to.eql('COMPLETED'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 이미 종료된 여행 다시 종료 - 409 (JRN-04)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"COMPLETED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('error.code = INVALID_STATUS_TRANSITION', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('INVALID_STATUS_TRANSITION'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 종료된 여행은 편집 거절 - 409 (EDT-02)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId}}/edit/apply",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId}}",
+                "edit",
+                "apply"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operations\": [\n    { \"type\": \"REMOVE\", \"itemId\": {{last_item_id}} }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('error.code = INVALID_STATUS_TRANSITION', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('INVALID_STATUS_TRANSITION'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 두 번째 여행 시작 - 이제 가능 (JRN-04)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId2}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId2}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 프리필 - 프로필 승격 확인 (USR-04)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users/{{userId}}/prefill",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "{{userId}}",
+                "prefill"
+              ]
+            },
+            "description": "종료 횟수가 기준(3회)보다 적어 승격은 일어나지 않는다. 같은 흐름을 3번 반복하면 반영될 수 있다."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7 오류·권한",
+      "description": "401 · 403 · 404 · 400 확인",
+      "item": [
+        {
+          "name": "01 토큰 없음 - 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('error.code = UNAUTHORIZED', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('UNAUTHORIZED'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 다른 게스트 만들기 (USR-01)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users/guest",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "guest"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('otherToken', pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 남의 Journey 조회 - 403 (JRN-02)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('error.code = FORBIDDEN', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('FORBIDDEN'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 남의 Journey 상태 변경 - 403 (JRN-04)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('error.code = FORBIDDEN', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('FORBIDDEN'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 남의 프로필 조회 - 403 (USR-02)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users/{{userId}}/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "{{userId}}",
+                "profile"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('error.code = FORBIDDEN', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('FORBIDDEN'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 없는 Journey - 404 (JRN-02)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/00000000-0000-0000-0000-000000000000",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "00000000-0000-0000-0000-000000000000"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('error.code = JOURNEY_NOT_FOUND', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('JOURNEY_NOT_FOUND'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 없는 테마로 세션 생성 - 404 (SES-01)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/sessions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"themeId\": 999999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('error.code = THEME_NOT_FOUND', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('THEME_NOT_FOUND'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 재계획 사유 없음 - 400 (EDT-05)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId2}}/replan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId2}}",
+                "replan"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reasonCodes\": [],\n  \"currentTime\": \"2026-10-17T11:50:00+09:00\",\n  \"currentLat\": 35.5,\n  \"currentLng\": 126.885\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "reasonCodes 도 reasonText 도 없으면 400."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error.code = INVALID_REQUEST', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('INVALID_REQUEST'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 후순위 사유 UNAVAILABLE - 400 (EDT-05)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId2}}/replan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId2}}",
+                "replan"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reasonCodes\": [\"UNAVAILABLE\"],\n  \"currentTime\": \"2026-10-17T11:50:00+09:00\",\n  \"currentLat\": 35.5,\n  \"currentLng\": 126.885\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "UNAVAILABLE 은 후순위라 아직 지원하지 않는다."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error.code = INVALID_REQUEST', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('INVALID_REQUEST'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 잘못된 상태 값 - 400 (JRN-04)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/journeys/{{journeyId2}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journeys",
+                "{{journeyId2}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"FINISHED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error.code = INVALID_REQUEST', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('INVALID_REQUEST'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    }
+  ]
+}

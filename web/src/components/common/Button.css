@@ -1,0 +1,16 @@
+.common-button {
+  width: 100%;
+  height: var(--button-height);
+
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+
+  border: 1px solid var(--color-primary);
+  border-radius: var(--button-radius);
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-button);
+  font-weight: var(--font-weight-bold);
+
+  cursor: pointer;
+}
