@@ -3,8 +3,6 @@ package com.npjourney.pipeline.search;
 import com.npjourney.common.enums.PlaceType;
 import com.npjourney.pipeline.dto.PlaceCandidateDto;
 import com.npjourney.pipeline.port.PlaceResolver;
-import com.npjourney.place.repository.LocalPoiRepository;
-import com.npjourney.place.repository.NationalParkCourseRepository;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,10 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class DbPlaceResolver implements PlaceResolver {
 
-    private final NationalParkCourseRepository courseRepository;
-    private final LocalPoiRepository poiRepository;
+    private final CourseCandidateRepository courseRepository;
+    private final PoiCandidateRepository poiRepository;
 
-    public DbPlaceResolver(NationalParkCourseRepository courseRepository, LocalPoiRepository poiRepository) {
+    public DbPlaceResolver(CourseCandidateRepository courseRepository, PoiCandidateRepository poiRepository) {
         this.courseRepository = courseRepository;
         this.poiRepository = poiRepository;
     }

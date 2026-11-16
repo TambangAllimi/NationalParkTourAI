@@ -12,7 +12,7 @@
 
 ## 2. PlaceResolver 실구현 — `pipeline/search/DbPlaceResolver`
 
-- `@Component @Profile("!fake") implements PlaceResolver`, `@Transactional(readOnly = true)`. 생성자 `(NationalParkCourseRepository, LocalPoiRepository)`.
+- `@Component @Profile("!fake") implements PlaceResolver`, `@Transactional(readOnly = true)`. 생성자 `(CourseCandidateRepository, PoiCandidateRepository)` — search 패키지의 읽기 전용 저장소(SearchStructureTest AC-H3: `place.repository` import 금지, `Repository` 상속)에 `Optional<…> findById(Long)` 을 추가해 쓴다(S3 정정).
 - `resolve(placeType, placeRefId)`:
   - null 인자 → `NullPointerException`(Fake 와 같음, `Objects.requireNonNull`).
   - `PARK_COURSE` → `courseRepository.findById` → `PlaceCandidateMapper.fromCourse(course, 0.0)`.
@@ -57,7 +57,7 @@
 ### W. 등록·구조
 - **AC-PT-W1:** 프로필 없음 → `PlaceResolver` 빈은 `DbPlaceResolver`, `TravelTimeService` 빈은 `EstimatedTravelTimeService` 하나. `fake` → 기존 Fake 하나(ApplicationContextRunner 로 해당 패키지만).
 - **AC-PT-W2:** `TravelTimeEstimator` 는 Spring·JPA import 없음. 두 실구현은 `pipeline.engine` import 없음.
-- **AC-PT-W3:** 기존 테스트(FakePortRegistrationTest 등 포트 등록 규칙, 엔진·편집 테스트) 회귀 없음.
+- **AC-PT-W3:** SearchStructureTest 파일 목록 9 → 10(DbPlaceResolver) 외 규칙 변경 없음. 기존 테스트(FakePortRegistrationTest 등 포트 등록 규칙, 엔진·편집 테스트) 회귀 없음.
 
 **합계 17개.**
 

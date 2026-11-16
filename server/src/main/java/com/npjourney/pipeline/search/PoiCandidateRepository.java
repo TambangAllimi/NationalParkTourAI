@@ -5,6 +5,7 @@ import com.npjourney.common.enums.RegionName;
 import com.npjourney.place.entity.LocalPoi;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -24,4 +25,7 @@ public interface PoiCandidateRepository extends Repository<LocalPoi, Long> {
                                      @Param("categories") Collection<PoiCategory> categories,
                                      @Param("minLat") double minLat, @Param("maxLat") double maxLat,
                                      @Param("minLng") double minLng, @Param("maxLng") double maxLng);
+
+    /** PlaceResolver 용 단건 조회(편집·대체 후보 스냅샷). */
+    Optional<LocalPoi> findById(Long id);
 }
