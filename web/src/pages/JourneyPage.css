@@ -1,0 +1,793 @@
+/*
+  B-1 나의 Journey 일정표 화면 전용 스타일.
+  공통 값은 styles/tokens.css 변수를 쓰고,
+  tokens.css에 없는 이 화면 전용 색은 .b1-page 안에서만 변수로 정의해요.
+*/
+
+.b1-page {
+  --b1-label: #3D6B35;
+  --b1-muted: #4A6244;
+  --b1-faint: #949494;
+  --b1-line: #DDE5D8;
+  --b1-chip-line: #B8D4AC;
+  --b1-category-bg: #F0F4ED;
+  --b1-category-line: #D0DCCA;
+  --b1-endpoint-bg: #F2EFE8;
+  --b1-endpoint-line: #D8D0C4;
+  --b1-avatar-bg: #E8EDE4;
+
+  width: 100%;
+  max-width: 480px;
+  min-height: 100svh;
+  margin: 0 auto;
+
+  display: flex;
+  flex-direction: column;
+
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+
+  font-family: var(--font-family-base);
+  line-height: normal;
+  letter-spacing: normal;
+  word-break: keep-all;
+  text-align: left;
+
+  box-sizing: border-box;
+}
+
+.b1-page *,
+.b1-page *::before,
+.b1-page *::after {
+  box-sizing: border-box;
+}
+
+.b1-content {
+  flex: 1;
+
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  padding: 20px var(--header-padding-x) 32px;
+}
+
+.b1-status {
+  margin: 40px 0;
+
+  color: var(--b1-muted);
+
+  font-size: var(--font-size-body);
+  text-align: center;
+}
+
+
+/* =========================
+   제목 · 반달이 · 조건 요약
+========================= */
+
+.b1-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.b1-summary-title {
+  margin: 0;
+
+  font-size: 22px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.3;
+}
+
+.b1-summary-route {
+  margin: 0;
+
+  color: var(--b1-muted);
+
+  font-size: var(--font-size-caption);
+}
+
+.b1-bandali {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.b1-bandali-avatar {
+  position: relative;
+  flex-shrink: 0;
+
+  width: 52px;
+  height: 52px;
+
+  overflow: hidden;
+
+  background-color: var(--b1-avatar-bg);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 50%;
+}
+
+/* 공통 반달이 아이콘(characters/bandali/icon.png)은 이미 얼굴만 있는 이미지라 동그라미에 맞춰 전체를 보여줘요. */
+.b1-bandali-avatar img {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.b1-bandali-bubble {
+  flex: 1;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+
+  padding: 11px 13px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-divider-header);
+  border-radius: var(--card-radius);
+
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+
+.b1-bandali-name {
+  color: var(--color-text-support);
+
+  font-size: var(--font-size-badge);
+  font-weight: var(--font-weight-bold);
+}
+
+.b1-bandali-message {
+  margin: 0;
+
+  color: #2A3D28;
+
+  font-size: var(--font-size-body);
+  line-height: 1.4;
+}
+
+.b1-conditions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.b1-condition-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+}
+
+/* 공통 Badge에 Figma 조건 칩 모양만 덧씌워요 */
+.b1-page .b1-condition-chip {
+  padding: 5px 11px;
+
+  background-color: var(--color-selected-bg);
+  color: var(--b1-label);
+
+  border: 1px solid var(--b1-chip-line);
+  border-radius: var(--chip-radius);
+
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.b1-return-summary {
+  margin: 0;
+
+  color: var(--b1-muted);
+
+  font-size: var(--font-size-caption);
+}
+
+.b1-return-summary strong {
+  color: var(--color-text-primary);
+}
+
+
+/* =========================
+   일자 선택 (1박 2일)
+========================= */
+
+.b1-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+
+/* =========================
+   타임라인
+========================= */
+
+.b1-timeline {
+  display: flex;
+  flex-direction: column;
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+}
+
+.b1-timeline-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.b1-timeline-time {
+  flex-shrink: 0;
+
+  width: 48px;
+  padding-top: 12px;
+
+  color: var(--b1-label);
+
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+}
+
+.b1-timeline-leg {
+  padding: 4px 0 4px 58px;
+}
+
+.b1-transfer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  margin: 0;
+
+  color: var(--b1-muted);
+
+  font-size: 12px;
+}
+
+.b1-transfer-line {
+  width: 1px;
+  height: 14px;
+
+  background-color: var(--b1-muted);
+}
+
+/* 출발지 · 귀가 노드 */
+.b1-endpoint {
+  flex: 1;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  padding: 14px;
+
+  background-color: var(--b1-endpoint-bg);
+  border: 1px solid var(--b1-endpoint-line);
+  border-radius: var(--card-radius);
+}
+
+.b1-endpoint-title {
+  margin: 0;
+
+  font-size: var(--font-size-button);
+  font-weight: var(--font-weight-bold);
+}
+
+.b1-endpoint-detail {
+  margin: 0;
+
+  color: var(--b1-muted);
+
+  font-size: var(--font-size-caption);
+}
+
+
+/* =========================
+   장소 카드
+========================= */
+
+.b1-place-card {
+  flex: 1;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+
+  padding: 14px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--b1-line);
+  border-radius: var(--card-radius);
+}
+
+.b1-place-header {
+  width: 100%;
+
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.b1-place-name {
+  margin: 0;
+
+  font-size: var(--font-size-button);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.35;
+}
+
+.b1-place-time {
+  margin: 0;
+
+  color: var(--b1-muted);
+
+  font-size: var(--font-size-caption);
+}
+
+.b1-place-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.b1-badge-icon {
+  font-size: 11px;
+  line-height: 1;
+}
+
+/* B-4 카테고리 배지: 공통 Badge + Figma 칩 모양 */
+.b1-page .b1-category-badge {
+  gap: 4px;
+
+  padding: 4px 9px;
+
+  background-color: var(--b1-category-bg);
+  color: var(--b1-label);
+
+  border: 1px solid var(--b1-category-line);
+  border-radius: var(--chip-radius);
+
+  font-size: 12px;
+}
+
+/* B-1a 출처 배지 (누르면 M-5). Figma는 공식/참고 같은 모양이라 색을 나누지 않았어요. */
+.b1-source-badge {
+  flex-shrink: 0;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  padding: 4px 8px;
+
+  background-color: var(--b1-endpoint-bg);
+  color: var(--b1-muted);
+
+  border: 1px solid var(--b1-endpoint-line);
+  border-radius: var(--chip-radius);
+
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  cursor: pointer;
+}
+
+.b1-place-reason {
+  margin: 0;
+
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-caption);
+  line-height: 1.45;
+}
+
+.b1-place-link {
+  padding: 0;
+
+  background: none;
+  color: var(--b1-faint);
+  border: none;
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-caption);
+
+  cursor: pointer;
+}
+
+.b1-place-pending {
+  margin: 0;
+
+  color: var(--b1-faint);
+
+  font-size: var(--font-size-caption);
+}
+
+
+/* =========================
+   지도 영역 자리 (실제 지도 / B-5 fallback으로 교체)
+========================= */
+
+.b1-map-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  min-height: 280px;
+  padding: 24px;
+
+  background-color: var(--b1-avatar-bg);
+  border: 1px solid var(--b1-line);
+  border-radius: var(--card-radius);
+
+  text-align: center;
+}
+
+.b1-map-title {
+  margin: 0;
+
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.b1-map-detail {
+  margin: 0;
+
+  color: var(--b1-muted);
+
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+
+/* B-5 지도 Fallback (Figma node 22:39)
+   마커·연결선 위치는 방문 순서로만 정한 화면용 배치예요(실제 좌표 아님). */
+.b1-map-fallback {
+  --b1-estimated: #A0522D;
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  padding: 12px;
+
+  background-color: var(--b1-avatar-bg);
+  border: 1px solid var(--b1-line);
+  border-radius: var(--card-radius);
+}
+
+.b1-fallback-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.b1-fallback-title {
+  margin: 0;
+
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+}
+
+.b1-fallback-notice {
+  margin: 0;
+  padding: 6px 10px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--b1-line);
+  border-radius: 6px;
+
+  color: var(--b1-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.b1-fallback-canvas {
+  position: relative;
+  height: 380px;
+
+  /* Figma처럼 옅은 격자 배경 (도로·구역 느낌만 내는 장식) */
+  background-color: var(--color-background);
+  background-image:
+    linear-gradient(var(--b1-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--b1-line) 1px, transparent 1px);
+  background-size: 60px 60px;
+  border-radius: 6px;
+
+  overflow: hidden;
+}
+
+.b1-fallback-lines {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+}
+
+/* 방문 순서 연결선: 실제 경로가 아니라서 모두 점선 */
+.b1-fallback-line {
+  stroke: var(--color-text-primary);
+  stroke-width: 2;
+  stroke-dasharray: 8 5;
+}
+
+/* 추정 구간: 더 촘촘한 점선 + 다른 색 */
+.b1-fallback-line.is-estimated {
+  stroke: var(--b1-estimated);
+  stroke-dasharray: 2 4;
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+
+.b1-fallback-leg {
+  position: absolute;
+  transform: translate(-50%, -50%);
+
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  padding: 2px 6px;
+
+  background-color: var(--color-surface);
+  border-radius: 999px;
+
+  color: var(--b1-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.b1-fallback-leg.is-estimated {
+  border: 1px solid var(--b1-estimated);
+}
+
+.b1-fallback-estimated {
+  color: var(--b1-estimated);
+  font-style: normal;
+  font-weight: var(--font-weight-bold);
+}
+
+.b1-fallback-stop {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.b1-fallback-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 28px;
+  height: 28px;
+
+  background-color: var(--color-surface);
+  border: 2px solid var(--color-text-primary);
+  border-radius: 50%;
+
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+}
+
+.b1-fallback-marker.is-return {
+  border-color: var(--b1-muted);
+  font-size: 12px;
+}
+
+.b1-fallback-name {
+  position: absolute;
+  top: 50%;
+
+  font-size: 11px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.3;
+  white-space: nowrap;
+  text-shadow: 0 0 3px var(--color-background), 0 0 3px var(--color-background);
+}
+
+.b1-fallback-stop.name-right .b1-fallback-name {
+  left: calc(100% + 6px);
+  transform: translateY(-50%);
+}
+
+.b1-fallback-stop.name-left .b1-fallback-name {
+  right: calc(100% + 6px);
+  transform: translateY(-50%);
+}
+
+.b1-fallback-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: 11px;
+}
+
+.b1-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.b1-legend-line {
+  width: 22px;
+  border-top: 2px dashed var(--color-text-primary);
+}
+
+.b1-legend-line.is-estimated {
+  border-top: 2.5px dotted var(--b1-estimated);
+}
+
+
+/* 실제 지도 (네이버 Maps SDK, JourneyNaverMap)
+   머리말·범례는 B-5와 같은 클래스를 쓰고, 지도 칸·마커·정보창만 따로 정해요. */
+.b1-map-live {
+  --b1-estimated: #A0522D;
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  padding: 12px;
+
+  background-color: var(--b1-avatar-bg);
+  border: 1px solid var(--b1-line);
+  border-radius: var(--card-radius);
+}
+
+.b1-naver-canvas {
+  width: 100%;
+  height: 320px;
+
+  background-color: var(--color-background);
+  border-radius: 6px;
+
+  overflow: hidden;
+}
+
+/* 실제 지도에서는 확정 구간이 실선이에요 (B-5는 모두 점선) */
+.b1-legend-line.is-solid {
+  border-top: 3px solid #2E3D2F;
+}
+
+.b1-naver-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+
+  background-color: var(--color-surface);
+  border: 2px solid #2E3D2F;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+
+  color: #2E3D2F;
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.b1-naver-marker.is-return {
+  border-color: var(--b1-muted);
+  font-size: 12px;
+}
+
+.b1-naver-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  padding: 8px 10px;
+  max-width: 220px;
+
+  color: var(--color-text-primary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.b1-naver-info strong {
+  font-size: 13px;
+}
+
+.b1-naver-info span {
+  color: var(--b1-muted);
+}
+
+
+/* =========================
+   주변 지역 콘텐츠 · 하단 버튼
+========================= */
+
+.b1-nearby {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  margin-top: 8px;
+}
+
+.b1-nearby-title {
+  margin: 0;
+
+  font-size: 16px;
+  font-weight: var(--font-weight-bold);
+}
+
+.b1-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* '조건 수정': Figma의 연한 버튼 (공통 Button에 없는 모양이라 화면 안에서만 만들었어요) */
+.b1-plain-button {
+  width: 100%;
+  height: var(--button-height);
+
+  background-color: var(--color-background);
+  color: var(--b1-muted);
+
+  border: 1px solid #C8D4BE;
+  border-radius: var(--button-radius);
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+
+  cursor: pointer;
+}
+
+
+/* =========================
+   임시 안내 (TODO: 기능 연결 후 삭제)
+========================= */
+
+.b1-notice {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  z-index: 10;
+
+  width: calc(100% - 40px);
+  max-width: 440px;
+  margin: 0;
+  padding: 12px 14px;
+  transform: translateX(-50%);
+
+  background-color: rgba(28, 43, 26, 0.92);
+  color: var(--color-on-primary);
+
+  border-radius: var(--button-radius);
+
+  font-size: var(--font-size-caption);
+  line-height: 1.45;
+  text-align: center;
+}

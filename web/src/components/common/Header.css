@@ -34,3 +34,52 @@
   font-size: var(--font-size-header);
   font-weight: var(--font-weight-bold);
 }
+
+/* =========================
+   variant="brand"
+========================= */
+
+.common-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.common-header-brand-mark {
+  width: 30px;
+  height: 30px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+
+  border-radius: 50%;
+
+  font-family: var(--font-family-base);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.common-header-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  line-height: normal;
+  text-align: left;
+}
+
+.common-header-brand-title {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-bold);
+}
+
+.common-header-brand-subtitle {
+  color: #4A6244;
+  font-weight: var(--font-weight-regular);
+}

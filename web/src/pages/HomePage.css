@@ -1,0 +1,473 @@
+/*
+  D-1 테마 카드 추천 화면 전용 스타일.
+  공통 값은 styles/tokens.css 변수를 쓰고,
+  tokens.css에 없는 이 화면 전용 색은 아래 .d1-page 안에서만 변수로 정의해요.
+  (다른 화면에는 영향 없음)
+*/
+
+.d1-page {
+  --d1-text-strong: #2A3D28;
+  --d1-text-muted: #74786F;
+  --d1-accent: #3D6B35;
+  --d1-avatar-bg: #E8EDE4;
+  --d1-peek-bg: #DDE5D8;
+  --d1-peek-border: #B8C8AC;
+  --d1-peek-text: #7A9E6A;
+  --d1-dot: #B8CFA6;
+  --d1-destination-bg: #FFFCF6;
+  --d1-destination-border: #DDD9CF;
+  --d1-destination-text: #202820;
+
+  width: 100%;
+  max-width: 480px;
+  min-height: 100svh;
+  margin: 0 auto;
+
+  display: flex;
+  flex-direction: column;
+
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+
+  font-family: var(--font-family-base);
+  line-height: normal;
+  letter-spacing: normal;
+  word-break: keep-all;
+  text-align: left;
+
+  box-sizing: border-box;
+}
+
+.d1-page *,
+.d1-page *::before,
+.d1-page *::after {
+  box-sizing: border-box;
+}
+
+
+/* =========================
+   Content
+========================= */
+
+.d1-content {
+  flex: 1;
+
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  padding: 20px var(--header-padding-x) 24px;
+}
+
+
+/* =========================
+   Introduction
+========================= */
+
+.d1-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.d1-intro-title {
+  margin: 0;
+
+  color: var(--color-text-primary);
+
+  font-family: var(--font-family-base);
+  font-size: 24px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.25;
+  letter-spacing: normal;
+}
+
+.d1-intro-description {
+  margin: 0;
+
+  color: var(--color-text-support);
+
+  font-size: var(--font-size-caption);
+  line-height: 1.45;
+}
+
+
+/* =========================
+   Bandali greeting
+========================= */
+
+.d1-bandali {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.d1-bandali-avatar {
+  position: relative;
+  flex-shrink: 0;
+
+  width: 44px;
+  height: 44px;
+
+  overflow: hidden;
+
+  background-color: var(--d1-avatar-bg);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 50%;
+}
+
+/* 공통 반달이 아이콘(characters/bandali/icon.png)은 이미 얼굴만 있는 이미지라 동그라미에 맞춰 전체를 보여줘요. */
+.d1-bandali-avatar img {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.d1-bandali-bubble {
+  flex: 1;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  padding: 9px 12px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-divider-header);
+  border-radius: var(--card-radius);
+
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.06));
+}
+
+.d1-bandali-name {
+  color: var(--color-text-support);
+
+  font-size: var(--font-size-badge);
+  font-weight: var(--font-weight-bold);
+}
+
+/* 반달이체: 공통 변수 --font-bandali (styles/character-fonts.css). 글꼴을 받는 동안·실패 시 기본 글꼴. */
+.d1-bandali-message {
+  margin: 0;
+
+  color: var(--d1-text-strong);
+
+  font-family: var(--font-bandali);
+  font-size: var(--font-size-caption);
+  line-height: 1.4;
+}
+
+
+/* =========================
+   Theme card carousel
+========================= */
+
+.d1-carousel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.d1-carousel-track {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+
+  /* 카드 그림자가 잘리지 않도록 아래쪽 여유 */
+  padding-bottom: 37px;
+}
+
+.d1-card-peek {
+  flex-shrink: 0;
+
+  width: 28px;
+  height: 350px;
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background-color: var(--d1-peek-bg);
+  border: 1px solid var(--d1-peek-border);
+  border-radius: 14px;
+
+  cursor: pointer;
+}
+
+.d1-card-peek:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.d1-card-peek-label {
+  color: var(--d1-peek-text);
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-badge);
+
+  writing-mode: vertical-rl;
+  text-orientation: sideways;
+}
+
+.d1-card {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+
+  height: 356px;
+  padding: 22px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+
+  overflow: hidden;
+
+  /* 사진이 없을 때도 카드 모양이 보이도록 숲 색 배경 */
+  background: linear-gradient(160deg, #6E8A5E 0%, var(--color-primary) 100%);
+  border-radius: 26px;
+
+  filter: drop-shadow(0 12px 14px rgba(37, 55, 45, 0.14));
+
+  /* 누르면 D-1a 테마 상세로 이동 */
+  cursor: pointer;
+}
+
+.d1-card-image,
+.d1-card-scrim {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+}
+
+.d1-card-image {
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* 사진 위 글자가 잘 읽히도록 아래로 갈수록 어두워지는 막 */
+.d1-card-scrim {
+  background: linear-gradient(
+    to bottom,
+    rgba(17, 39, 27, 0.07) 5%,
+    rgba(17, 39, 27, 0.16) 54.4%,
+    rgba(20, 39, 30, 0.72) 100%
+  );
+}
+
+.d1-card-label,
+.d1-card-details {
+  position: relative;
+}
+
+/* 공통 Badge를 그대로 쓰고, 사진 위라서 배경만 살짝 투명하게 */
+.common-badge.d1-card-label {
+  min-height: 0;
+  background-color: rgba(248, 244, 237, 0.88);
+}
+
+.d1-card-details {
+  width: 100%;
+
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.d1-card-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.d1-card-title {
+  margin: 0;
+
+  color: var(--color-on-primary);
+
+  font-family: var(--font-family-base);
+  font-size: 27px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.2;
+  letter-spacing: normal;
+}
+
+.d1-card-description {
+  margin: 0;
+
+  color: rgba(255, 255, 255, 0.9);
+
+  font-size: var(--font-size-caption);
+  line-height: 1.55;
+}
+
+.d1-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.common-badge.d1-card-tag {
+  min-height: 0;
+  padding: 7px 10px;
+
+  background-color: rgba(248, 244, 237, 0.85);
+
+  font-size: 11px;
+  font-weight: 500;
+}
+
+
+/* =========================
+   Pagination
+========================= */
+
+.d1-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.d1-pagination-button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background-color: var(--color-surface);
+  color: var(--d1-accent);
+
+  border: 1px solid var(--color-border-soft);
+  border-radius: 50%;
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+
+  cursor: pointer;
+}
+
+.d1-pagination-button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.d1-pagination-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.d1-pagination-dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+
+  background-color: var(--d1-dot);
+  border: none;
+  border-radius: 999px;
+
+  cursor: pointer;
+
+  transition: width 0.2s;
+}
+
+.d1-pagination-dot.active {
+  width: 18px;
+  background-color: var(--d1-accent);
+}
+
+
+/* =========================
+   Primary action
+========================= */
+
+/* 공통 Button 그대로 쓰고, Figma 크기(48px / 14px)에 맞춰 이 화면에서만 조정 */
+.d1-action .common-button {
+  height: 48px;
+  font-size: var(--font-size-body);
+}
+
+/* 목적지 연결이 안 된 테마로 시작하려 할 때 안내 (D-1a .d1a-start-notice와 같은 모양) */
+.d1-start-notice {
+  margin: 8px 0 0;
+
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+  text-align: center;
+}
+
+
+/* =========================
+   Known destination
+========================= */
+
+.d1-destinations {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.d1-destinations-title {
+  margin: 0;
+
+  color: var(--d1-text-muted);
+
+  font-size: 12px;
+}
+
+.d1-destinations-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.d1-destination {
+  height: 42px;
+  padding: 0 14px;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  background-color: var(--d1-destination-bg);
+  color: var(--d1-destination-text);
+
+  border: 1px solid var(--d1-destination-border);
+  border-radius: 999px;
+
+  font-family: var(--font-family-base);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  cursor: pointer;
+}
+
+.d1-destination-icon {
+  flex-shrink: 0;
+}
+
+
+/* =========================
+   Bottom tab bar
+========================= */
+
+/* 스크롤해도 하단 탭바가 화면 아래에 붙어 있도록 */
+.d1-tabbar {
+  position: sticky;
+  bottom: 0;
+}

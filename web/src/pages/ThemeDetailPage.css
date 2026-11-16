@@ -1,0 +1,401 @@
+/*
+  D-1a 테마 상세·스토리 화면 전용 스타일.
+  공통 값은 styles/tokens.css 변수를 쓰고,
+  tokens.css에 없는 이 화면 전용 색은 .d1a-page 안에서만 변수로 정의해요.
+  (반달이 말풍선은 D-1과 같은 모양이라 HomePage.css 값을 그대로 옮겼어요.)
+*/
+
+.d1a-page {
+  --d1a-text-strong: #2A3D28;
+  --d1a-accent: #3D6B35;
+  --d1a-label: #7A9E6A;
+  --d1a-muted: #8A9E84;
+  --d1a-avatar-bg: #E8EDE4;
+  --d1a-tag-border: #B8D4AC;
+  --d1a-line: #DDE5D8;
+  --d1a-panel-bg: #FAFAF8;
+
+  width: 100%;
+  max-width: 480px;
+  min-height: 100svh;
+  margin: 0 auto;
+
+  display: flex;
+  flex-direction: column;
+
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+
+  font-family: var(--font-family-base);
+  line-height: normal;
+  letter-spacing: normal;
+  word-break: keep-all;
+  text-align: left;
+
+  box-sizing: border-box;
+}
+
+.d1a-page *,
+.d1a-page *::before,
+.d1a-page *::after {
+  box-sizing: border-box;
+}
+
+
+/* =========================
+   Content
+========================= */
+
+.d1a-content {
+  flex: 1;
+
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  padding: 20px var(--header-padding-x) 24px;
+}
+
+.d1a-status {
+  margin: 0;
+
+  color: var(--color-text-support);
+
+  font-size: var(--font-size-body);
+}
+
+
+/* =========================
+   Hero image
+========================= */
+
+.d1a-hero {
+  position: relative;
+
+  width: 100%;
+  height: 200px;
+
+  overflow: hidden;
+
+  /* 사진이 없을 때도 자리가 보이도록 숲 색 배경 (D-1 카드와 같은 색) */
+  background: linear-gradient(160deg, #6E8A5E 0%, var(--color-primary) 100%);
+  border-radius: 16px;
+}
+
+.d1a-hero-image,
+.d1a-hero-overlay {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+}
+
+.d1a-hero-image {
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.d1a-hero-overlay {
+  background-color: var(--color-text-primary);
+  opacity: 0.1;
+}
+
+
+/* =========================
+   Bandali greeting
+========================= */
+
+.d1a-bandali {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.d1a-bandali-avatar {
+  position: relative;
+  flex-shrink: 0;
+
+  width: 44px;
+  height: 44px;
+
+  overflow: hidden;
+
+  background-color: var(--d1a-avatar-bg);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 50%;
+}
+
+/* 공통 반달이 아이콘(characters/bandali/icon.png)은 이미 얼굴만 있는 이미지라 동그라미에 맞춰 전체를 보여줘요. */
+.d1a-bandali-avatar img {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.d1a-bandali-bubble {
+  flex: 1;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  padding: 9px 12px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-divider-header);
+  border-radius: var(--card-radius);
+
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.06));
+}
+
+.d1a-bandali-name {
+  color: var(--color-text-support);
+
+  font-size: var(--font-size-badge);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Figma는 'KNPS Bandali' 글꼴을 써요. 글꼴 파일이 없으면 기본 글꼴로 보여요. */
+.d1a-bandali-message {
+  margin: 0;
+
+  color: var(--d1a-text-strong);
+
+  font-family: 'KNPS Bandali', var(--font-family-base);
+  font-size: var(--font-size-caption);
+  line-height: 1.4;
+}
+
+
+/* =========================
+   Story
+========================= */
+
+.d1a-story {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.d1a-story-label {
+  color: var(--d1a-label);
+
+  font-size: var(--font-size-badge);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.d1a-story-title {
+  margin: 0;
+
+  color: var(--color-text-primary);
+
+  font-family: var(--font-family-base);
+  font-size: 26px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.25;
+  letter-spacing: normal;
+}
+
+.d1a-story-description {
+  margin: 0;
+
+  color: var(--color-text-support);
+
+  font-size: var(--font-size-body);
+  line-height: 1.6;
+}
+
+
+/* =========================
+   Tags (공통 Badge + 이 화면 색)
+========================= */
+
+.d1a-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.common-badge.d1a-tag {
+  min-height: 0;
+  padding: 5px 11px;
+
+  background-color: var(--color-selected-bg);
+  color: var(--d1a-accent);
+
+  border: 1px solid var(--d1a-tag-border);
+
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+}
+
+
+/* =========================
+   Mini itinerary
+========================= */
+
+.d1a-itinerary {
+  display: flex;
+  flex-direction: column;
+
+  padding: 14px;
+
+  background-color: var(--d1a-panel-bg);
+  border-radius: 16px;
+
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.09));
+}
+
+.d1a-itinerary-title {
+  margin: 0;
+  padding-bottom: 12px;
+
+  color: var(--color-text-primary);
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-button);
+  font-weight: var(--font-weight-bold);
+  line-height: normal;
+  letter-spacing: normal;
+}
+
+.d1a-itinerary-list {
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+}
+
+.d1a-itinerary-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 12px 0;
+
+  border-top: 1px solid var(--d1a-line);
+}
+
+.d1a-itinerary-number {
+  flex-shrink: 0;
+
+  width: 24px;
+  height: 24px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background-color: var(--color-selected-bg);
+  color: var(--d1a-accent);
+
+  border: 1px solid var(--d1a-tag-border);
+  border-radius: 12px;
+
+  font-size: var(--font-size-badge);
+  font-weight: var(--font-weight-bold);
+}
+
+.d1a-itinerary-text {
+  flex: 1;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.d1a-itinerary-name {
+  color: var(--color-text-primary);
+
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.d1a-itinerary-meta {
+  color: var(--d1a-muted);
+
+  font-size: 12px;
+}
+
+
+/* =========================
+   Summary (예상 소요시간 · 난이도)
+========================= */
+
+.d1a-summary {
+  display: flex;
+  gap: 10px;
+}
+
+.d1a-summary-item {
+  flex: 1;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+
+  padding: 14px;
+
+  background-color: var(--d1a-panel-bg);
+  border: 1px solid var(--d1a-line);
+  border-radius: 12px;
+}
+
+.d1a-summary-label {
+  color: var(--d1a-label);
+
+  font-size: var(--font-size-badge);
+}
+
+.d1a-summary-value {
+  color: var(--color-text-primary);
+
+  font-size: var(--font-size-button);
+  font-weight: var(--font-weight-bold);
+}
+
+
+/* =========================
+   Actions
+========================= */
+
+.d1a-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 공통 Button 그대로 쓰고, Figma 크기(48px / 14px)에 맞춰 이 화면에서만 조정 (D-1과 같은 방식) */
+.d1a-actions .common-button {
+  height: 48px;
+  font-size: var(--font-size-body);
+}
+
+/* 목적지 연결이 안 된 테마로 시작하려 할 때 안내 (D-1 .d1-start-notice와 같은 모양) */
+.d1a-start-notice {
+  margin: 0;
+
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+  text-align: center;
+}
+
+
+/* =========================
+   Bottom tab bar
+========================= */
+
+.d1a-tabbar {
+  position: sticky;
+  bottom: 0;
+}

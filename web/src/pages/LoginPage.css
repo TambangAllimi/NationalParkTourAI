@@ -1,0 +1,230 @@
+/*
+  S-001 로그인 화면 전용 스타일.
+  공통 값은 styles/tokens.css 변수를 쓰고, 이 화면 전용 색은 .s1-page 안에서만 정의해요. (D-1 HomePage.css와 같은 방식)
+*/
+
+.s1-page {
+  --s1-avatar-bg: #E8EDE4; /* D-1 반달이 아바타 배경과 같은 연한 초록 */
+  --s1-text-muted: #74786F;
+
+  width: 100%;
+  max-width: 480px;
+  min-height: 100svh;
+  margin: 0 auto;
+
+  display: flex;
+  flex-direction: column;
+
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+
+  font-family: var(--font-family-base);
+  line-height: normal;
+  word-break: keep-all;
+  text-align: left;
+
+  box-sizing: border-box;
+}
+
+.s1-page *,
+.s1-page *::before,
+.s1-page *::after {
+  box-sizing: border-box;
+}
+
+.s1-content {
+  flex: 1;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 32px;
+
+  padding: 48px var(--header-padding-x) 32px;
+}
+
+
+/* =========================
+   반달이 · 서비스명 · 안내 문구
+========================= */
+
+.s1-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+
+  text-align: center;
+}
+
+/* 이미지가 없거나 못 불러와도 이 원은 그대로 남아요 */
+.s1-avatar {
+  width: 96px;
+  height: 96px;
+  margin-bottom: 8px;
+
+  overflow: hidden;
+
+  background-color: var(--s1-avatar-bg);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 50%;
+}
+
+.s1-avatar img {
+  width: 100%;
+  height: 100%;
+
+  display: block;
+  object-fit: cover;
+}
+
+.s1-title {
+  margin: 0;
+
+  color: var(--color-primary);
+
+  font-size: 26px;
+  font-weight: var(--font-weight-bold);
+}
+
+.s1-subtitle {
+  margin: 0;
+
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-body);
+}
+
+
+/* =========================
+   입력 · 버튼
+========================= */
+
+.s1-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  padding: 20px var(--card-padding);
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--card-radius);
+}
+
+.s1-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.s1-label {
+  color: var(--color-text-primary);
+
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.s1-submit {
+  margin-top: 6px;
+}
+
+/* 폼 제목 · 안내 · 오류 */
+.s1-form-title {
+  margin: 0;
+
+  color: var(--color-text-primary);
+
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.s1-help {
+  margin: 0;
+
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+
+.s1-error {
+  margin: 0;
+
+  color: #B3261E;
+
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+
+.s1-expired {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+/* 회원가입 ↔ 로그인 전환 · 게스트 */
+.s1-alt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.s1-alt-row {
+  margin: 0;
+
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-caption);
+}
+
+.s1-link-button {
+  padding: 4px 2px;
+
+  background: none;
+  border: none;
+
+  color: var(--color-primary);
+
+  font-family: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+
+  cursor: pointer;
+}
+
+.s1-guest-button {
+  padding: 8px 12px;
+
+  background: none;
+  border: none;
+
+  color: var(--s1-text-muted);
+
+  font-family: inherit;
+  font-size: var(--font-size-caption);
+
+  cursor: pointer;
+}
+
+.s1-link-button:disabled,
+.s1-guest-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.s1-notice {
+  margin: 0;
+
+  color: var(--s1-text-muted);
+
+  font-size: var(--font-size-caption);
+  text-align: center;
+}

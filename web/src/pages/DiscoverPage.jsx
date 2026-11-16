@@ -1,39 +1,189 @@
-import Chip from '../components/common/Chip.jsx'
-import Input from '../components/common/Input.jsx'
-import Card from '../components/common/Card.jsx'
-import Badge from '../components/common/Badge.jsx'
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
+
 import Header from '../components/common/Header.jsx'
-import TabBar from '../components/common/TabBar.jsx'
+import Card from '../components/common/Card.jsx'
+import Button from '../components/common/Button.jsx'
+import { getErrorMessage } from '../api/apiClient.js'
+import { getThemeDetail } from '../api/themeApi.js'
+import { createSession } from '../api/sessionApi.js'
+import { toSessionRequest } from '../api/sessionAdapters.js'
 
+import { useTripConditions, getAvailableTimeError, getMissingTripFields } from './discover/useTripConditions.js'
+import { PARK_LABELS } from './discover/discoverOptions.js'
+import PurposeField from './discover/sections/PurposeField.jsx'
+import { DateField, AvailableTimeField } from './discover/sections/ScheduleFields.jsx'
+import { CompanionField, WalkLevelField } from './discover/sections/CompanionWalkFields.jsx'
+import { DepartureField, TransportField } from './discover/sections/DepartureTransportFields.jsx'
+import LodgingSection from './discover/sections/LodgingSection.jsx'
+
+import './DiscoverPage.css'
+
+/*
+  D-3 여행 조건 입력 (Figma node 6:2 비단체_숙박 / 3:631 단체_당일)
+
+  구조
+  - 입력값은 전부 useTripConditions 훅 하나에서 관리해요.
+  - 화면은 섹션 컴포넌트(discover/sections/)를 순서대로 늘어놓기만 해요.
+    나중에 여러 Step으로 나눌 때는 이 파일에서 섹션 배치만 바꾸면 돼요.
+  - 선택지 목록은 discover/discoverOptions.js에 있어요.
+
+  D-1 / D-1a에서 넘어온 값: location.state = { themeId } 또는 { parkId }
+
+  '다음 단계': SES-01 POST /api/v1/sessions (api/sessionApi.js, mock/실제는 api 안에서 전환)
+    → D-4로 { conditions, sessionId } 를 넘겨요. 실패하면 D-3에 머물고 오류 문구를 보여줘요.
+*/
 function DiscoverPage() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const themeId = location.state?.themeId ?? null
+  const parkId = location.state?.parkId ?? null
+  // D-4에서 뒤로 돌아오면 그때 입력값(conditions)이 이 화면 기록에 들어 있어요 (handleNext 참고)
+  const restoredConditions = location.state?.conditions ?? null
+
+  const {
+    conditions,
+    setField,
+    setAccommodationNeeded,
+  } = useTripConditions({ themeId, parkId, restoredConditions })
+
+  // 테마를 고르고 들어왔으면 '1. 목적'에 테마 이름을 채워요. (D-1a와 같은 임시 데이터 사용)
+  // 테마 데이터에 region이 적혀 있을 때만 그 권역을 조건(region)에 넣어요. → SES-01 region으로 전송
+  //   D-1 '이 카드로 시작하기'와 D-1a '이 테마로 시작하기'는 둘 다 themeId만 넘기므로 여기서 같은 방식으로 처리돼요.
+  //   region이 null인 테마에 권역을 임의로 채우지 않아요. 목적지를 직접 고른 경우(parkId)는 그 값을 그대로 둬요.
+  //   D-4에서 돌아온 경우(restoredConditions)는 사용자가 고친 목적·권역을 덮어쓰지 않도록 건너뛰어요.
+  useEffect(() => {
+    if (!themeId || restoredConditions) return
+
+    let ignore = false
+
+    getThemeDetail(themeId)
+      .then((theme) => {
+        if (ignore) return
+        const park = PARK_LABELS[theme.region]
+        setField('purpose', park ? `${theme.themeName} · ${park}` : theme.themeName)
+        if (theme.region && !parkId) setField('region', theme.region)
+      })
+      .catch(() => {
+        // 테마를 못 찾으면 기본값을 그대로 둬요.
+      })
+
+    return () => {
+      ignore = true
+    }
+  }, [themeId, parkId, restoredConditions, setField])
+
+  // 가용시간 검증 (당일: 귀가 > 출발 / 1박 2일: 귀가는 다음 날)
+  const availableTimeError = getAvailableTimeError(conditions)
+
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+
+  // 1) 게스트 토큰 확인(실제 모드만) 2) SES-01 저장 3) sessionId와 함께 D-4로
+  const handleNext = async () => {
+    if (availableTimeError || isSubmitting) return
+
+    // 날짜·출발지·가용시간은 이제 미리 채우지 않아서, 비어 있으면 서버로 보내기 전에 알려줘요
+    const missingFields = getMissingTripFields(conditions)
+    if (missingFields.length > 0) {
+      setSubmitError(`${missingFields.join(', ')}을(를) 입력해 주세요.`)
+      return
+    }
+
+    setIsSubmitting(true)
+    setSubmitError('')
+    try {
+      const session = await createSession(toSessionRequest(conditions))
+      // D-4로 가기 전에 지금 D-3 기록에 입력값을 남겨 둬요. (D-1/D-1a에서 받은 themeId·parkId는 그대로)
+      // → D-4에서 뒤로가기(navigate(-1))를 하면 이 기록으로 돌아와 입력값이 복원돼요. 브라우저 뒤로가기도 같아요.
+      navigate('/discover', { replace: true, state: { ...location.state, conditions } })
+      navigate('/discover/refine', { state: { conditions, sessionId: session.sessionId } })
+    } catch (error) {
+      // 서버 업무 오류는 그 문구, 연결 실패는 연결 문구, 그 밖은 공통 문구
+      setSubmitError(getErrorMessage(error, '여행 조건을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.'))
+      setIsSubmitting(false)
+    }
+  }
+
   return (
-    <div>
-      <Header title="여행 조건 입력" />
+    <div className="d3-page">
+      <Header title="여행 조건 입력" onBack={() => navigate(-1)} />
 
-      <main style={{ padding: '20px' }}>
-        <Badge>오늘의 추천</Badge>
+      <main className="d3-content">
+        {/* TODO: USR-04 프리필 API 연결 후, 불러온 값이 있을 때만 보여주기 */}
+        <Card
+          title="지난 여행에서 저장한 취향을 불러왔어요."
+          description="이번 여행에 맞게 바꿀 수 있어요."
+        />
 
-        <h1>D-3 조건 입력</h1>
+        <div className="d3-fields">
+          <PurposeField
+            label="1. 목적"
+            value={conditions.purpose}
+            onChange={(value) => setField('purpose', value)}
+          />
 
-        <div>
-          <Chip>혼자</Chip>
-          <Chip>친구</Chip>
-          <Chip selected>단체</Chip>
-        </div>
+          <DateField
+            label="2. 날짜"
+            date={conditions.date}
+            durationType={conditions.durationType}
+            onDateChange={(value) => setField('date', value)}
+            onDurationChange={(value) => setField('durationType', value)}
+          />
 
-        <div style={{ marginTop: '20px', width: '350px' }}>
-          <Input placeholder="내장산국립공원" />
-        </div>
+          <CompanionField
+            label="3. 동반자"
+            value={conditions.companion}
+            onChange={(value) => setField('companion', value)}
+          />
 
-        <div style={{ marginTop: '20px', width: '350px' }}>
-          <Card
-            title="지난 여행에서 저장한 취향을 불러왔어요."
-            description="이번 여행에 맞게 바꿀 수 있어요."
+          <DepartureField
+            label="4. 출발지"
+            value={conditions.departurePoint}
+            onChange={(value) => setField('departurePoint', value)}
+          />
+
+          <AvailableTimeField
+            label="5. 가용시간"
+            start={conditions.availableTimeStart}
+            end={conditions.availableTimeEnd}
+            onStartChange={(value) => setField('availableTimeStart', value)}
+            onEndChange={(value) => setField('availableTimeEnd', value)}
+            error={availableTimeError}
+          />
+
+          <WalkLevelField
+            label="6. 보행량"
+            value={conditions.walkLevel}
+            onChange={(value) => setField('walkLevel', value)}
+          />
+
+          <TransportField
+            label="7. 이동수단"
+            value={conditions.transport}
+            onChange={(value) => setField('transport', value)}
           />
         </div>
-      </main>
 
-      <TabBar activeTab="home" />
+        <LodgingSection
+          label="8. 숙박"
+          durationType={conditions.durationType}
+          onDurationChange={(value) => setField('durationType', value)}
+          accommodationNeeded={conditions.accommodationNeeded}
+          accommodationType={conditions.accommodationType}
+          onNeededChange={setAccommodationNeeded}
+          onTypeChange={(value) => setField('accommodationType', value)}
+        />
+
+        {submitError && (
+          <p className="d3-submit-error" role="alert">
+            {submitError}
+          </p>
+        )}
+        <Button onClick={handleNext} disabled={isSubmitting}>
+          {isSubmitting ? '조건을 저장하는 중이에요' : '다음 단계'}
+        </Button>
+      </main>
     </div>
   )
 }

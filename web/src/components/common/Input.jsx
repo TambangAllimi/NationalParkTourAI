@@ -5,6 +5,7 @@ function Input({
   placeholder,
   onChange,
   type = 'text',
+  autoComplete, // 생략하면 기존과 같아요 (브라우저 기본 자동완성)
 }) {
   return (
     <input
@@ -13,6 +14,7 @@ function Input({
       value={value}
       placeholder={placeholder}
       onChange={onChange}
+      autoComplete={autoComplete}
     />
   )
 }

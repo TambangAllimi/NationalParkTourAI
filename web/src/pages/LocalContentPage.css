@@ -1,0 +1,856 @@
+/*
+  B-2 주변 지역 콘텐츠 + B-3 상세 바텀시트 전용 스타일.
+  공통 값은 styles/tokens.css 변수를 쓰고,
+  tokens.css에 없는 이 화면 전용 색은 .b2-page 안에서만 변수로 정의해요.
+  b2- = 목록 화면, b3- = 바텀시트, lc- = 둘이 같이 쓰는 조각
+*/
+
+.b2-page {
+  --lc-label: #3D6B35;
+  --lc-muted: #4A6244;
+  --lc-line: #DDE5D8;
+  --lc-category-bg: #F0F4ED;
+  --lc-category-line: #D0DCCA;
+  --lc-image-bg: #E8EDE4;
+  --lc-impact-line: #B8D4AC;
+  --lc-warning: #A0522D;
+
+  width: 100%;
+  max-width: 480px;
+  min-height: 100svh;
+  margin: 0 auto;
+
+  display: flex;
+  flex-direction: column;
+
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+
+  font-family: var(--font-family-base);
+  line-height: normal;
+  letter-spacing: normal;
+  word-break: keep-all;
+  text-align: left;
+
+  box-sizing: border-box;
+}
+
+.b2-page *,
+.b2-page *::before,
+.b2-page *::after {
+  box-sizing: border-box;
+}
+
+.b2-content {
+  flex: 1;
+
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  padding: 20px var(--header-padding-x) 32px;
+}
+
+
+/* =========================
+   B-2 권역 · 카테고리 · 필터
+========================= */
+
+.b2-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.b2-area {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.b2-area-label {
+  color: var(--lc-muted);
+
+  font-size: 12px;
+}
+
+.b2-area-name {
+  font-size: 20px;
+  font-weight: var(--font-weight-bold);
+}
+
+.b2-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* 카테고리 탭 6개는 390px에서 한 줄에 다 안 들어가요.
+   줄바꿈 대신 한 줄로 두고 옆으로 밀어서 보게 해요(화면 끝까지 이어지게). */
+.b2-category-chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  margin: 0 calc(-1 * var(--header-padding-x));
+  padding: 0 var(--header-padding-x);
+  scrollbar-width: none;
+}
+
+.b2-category-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.b2-category-chips .common-chip {
+  flex-shrink: 0;
+}
+
+.b2-linked {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.b2-linked-title {
+  color: var(--lc-muted);
+
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+}
+
+
+/* =========================
+   B-2 콘텐츠 카드
+========================= */
+
+.b2-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+}
+
+.b2-card {
+  width: 100%;
+  padding: 0;
+
+  display: flex;
+  flex-direction: column;
+
+  overflow: hidden;
+
+  background-color: var(--color-surface);
+  color: inherit;
+
+  border: 1px solid var(--lc-line);
+  border-radius: var(--card-radius);
+
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+
+  font-family: var(--font-family-base);
+  text-align: left;
+
+  cursor: pointer;
+}
+
+.b2-card-image {
+  height: 120px;
+}
+
+.b2-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  padding: 12px 14px 14px;
+}
+
+.b2-card-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.b2-card-name {
+  font-size: var(--font-size-button);
+  font-weight: var(--font-weight-bold);
+}
+
+.b2-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  color: var(--lc-muted);
+
+  font-size: 12px;
+}
+
+.b2-card-tags {
+  font-size: 11px;
+}
+
+.b2-card-cta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.b2-card-cta {
+  color: var(--lc-label);
+
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.b2-card-added {
+  color: var(--color-primary);
+
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+}
+
+.b2-empty {
+  margin: 24px 0;
+
+  color: var(--lc-muted);
+
+  font-size: var(--font-size-body);
+  line-height: 1.5;
+  text-align: center;
+}
+
+
+/* =========================
+   B-2 · B-3 공통 조각
+========================= */
+
+/* 대표 이미지 자리: 이미지가 없으면 카테고리 아이콘만 보여요 */
+.lc-image {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  overflow: hidden;
+
+  background-color: var(--lc-image-bg);
+}
+
+.lc-image-fallback {
+  font-size: 28px;
+  opacity: 0.6;
+}
+
+.lc-image img {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 공통 Badge에 Figma 카테고리 배지 모양만 덧씌워요 */
+.b2-page .lc-category-badge {
+  flex-shrink: 0;
+
+  padding: 4px 9px;
+
+  background-color: var(--lc-category-bg);
+  color: var(--lc-label);
+
+  border: 1px solid var(--lc-category-line);
+  border-radius: var(--chip-radius);
+
+  font-size: 11px;
+}
+
+
+/* =========================
+   B-3 바텀시트
+========================= */
+
+.b3-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.b3-scrim {
+  position: absolute;
+  inset: 0;
+
+  background-color: rgba(28, 43, 26, 0.45);
+
+  animation: b3-fade-in 0.2s ease-out;
+}
+
+.b3-sheet {
+  position: relative;
+
+  width: 100%;
+  max-width: 480px;
+  max-height: 88svh;
+
+  display: flex;
+  flex-direction: column;
+
+  background-color: var(--color-surface);
+
+  border: 1px solid var(--color-divider-header);
+  border-bottom: none;
+  border-radius: 20px 20px 0 0;
+
+  box-shadow: 0 -4px 8px rgba(0, 0, 0, 0.09);
+
+  animation: b3-slide-up 0.25s ease-out;
+}
+
+.b3-handle-row {
+  position: relative;
+  flex-shrink: 0;
+
+  display: flex;
+  justify-content: center;
+
+  padding: 16px 20px 6px;
+}
+
+.b3-handle {
+  width: 44px;
+  height: 4px;
+
+  background-color: #C8D4BE;
+  border-radius: 999px;
+}
+
+.b3-close {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+
+  width: 32px;
+  height: 32px;
+  padding: 0;
+
+  background: none;
+  color: var(--lc-muted);
+  border: none;
+
+  font-size: 16px;
+
+  cursor: pointer;
+}
+
+/* 내용이 길면 이 영역만 스크롤 */
+.b3-body {
+  flex: 1;
+  min-height: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  padding: 8px 20px 12px;
+
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.b3-image {
+  flex-shrink: 0;
+
+  height: 110px;
+
+  border: 1px solid #C8D4BE;
+  border-radius: var(--card-radius);
+}
+
+.b3-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.b3-title {
+  margin: 0;
+
+  /* 기본 h2 색(index.css)은 다크 모드에서 밝아져서 짙은 본문 색으로 고정해요. */
+  color: var(--color-text-primary);
+
+  font-size: 20px;
+  font-weight: var(--font-weight-bold);
+}
+
+.b3-description {
+  margin: 0;
+
+  color: #2A3D28;
+
+  font-size: var(--font-size-body);
+  line-height: 1.5;
+}
+
+.b3-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  margin: 0;
+  padding: 0;
+
+  color: var(--color-text-support);
+
+  font-size: var(--font-size-caption);
+
+  list-style: none;
+}
+
+.b3-info li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 추가 영향 안내 (+35분) */
+.b3-impact {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  padding: 14px 16px;
+
+  background-color: var(--color-selected-bg);
+  color: var(--lc-muted);
+
+  border: 1px solid var(--lc-impact-line);
+  border-radius: var(--card-radius);
+
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.b3-impact-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.b3-impact-time {
+  flex-shrink: 0;
+
+  padding: 4px 10px;
+
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+
+  border-radius: 6px;
+
+  font-size: 20px;
+  font-weight: var(--font-weight-bold);
+}
+
+.b3-impact-title {
+  color: var(--color-text-primary);
+
+  font-size: var(--font-size-body);
+  line-height: 1.35;
+}
+
+.b3-impact-detail {
+  margin: 0;
+}
+
+/* 가용시간을 넘을 때 */
+.b3-impact.over {
+  background-color: #FBF1EA;
+  border-color: #E6C9B5;
+}
+
+.b3-impact.over .b3-impact-time {
+  background-color: var(--lc-warning);
+}
+
+.b3-added {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  padding: 14px 16px;
+
+  background-color: var(--color-selected-bg);
+  color: var(--lc-muted);
+
+  border: 1px solid var(--lc-impact-line);
+  border-radius: var(--card-radius);
+
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.b3-added strong {
+  color: var(--color-primary);
+
+  font-size: var(--font-size-body);
+}
+
+/* 하단 버튼: 스크롤 영역 밖이라 항상 보여요 */
+.b3-footer {
+  flex-shrink: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  padding: 12px 20px calc(20px + env(safe-area-inset-bottom));
+
+  border-top: 1px solid var(--lc-line);
+}
+
+/* 임시 안내는 시트보다 위에 보이게 */
+.b2-page .b1-notice {
+  z-index: 300;
+}
+
+@keyframes b3-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes b3-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.nearby-map-canvas {
+  height: 280px;
+  border-radius: var(--card-radius);
+  overflow: hidden;
+}
+
+.nearby-map-marker {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: white;
+  font-weight: 700;
+}
+
+/* 선택한 장소 마커: 더 크게, 흰 바탕에 초록 번호, 두꺼운 테두리와 그림자 */
+.nearby-map-marker.is-selected {
+  width: 38px;
+  height: 38px;
+  border: 3px solid var(--color-primary);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font-size: 16px;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+
+/* =========================
+   B-2 실제 지도 화면: 상세 카드 · 장소 목록 · 페이지 이동
+   (.b2-page 안에서만 적용돼요)
+========================= */
+
+/* 선택한 장소 상세 카드 */
+.b2-page .b2-place-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  padding: 16px;
+
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--card-radius);
+
+  scroll-margin: 16px;
+}
+
+.b2-page .b2-place-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* 전역 h2 스타일(다크 모드 글자색 등)을 덮어써서 흰 카드에서 또렷하게 */
+.b2-page .b2-place-detail-name {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding-top: 8px;
+
+  color: var(--color-text-primary);
+
+  font-family: var(--font-family-base);
+  font-size: 18px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.35;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+
+.b2-page .b2-place-detail-close {
+  flex-shrink: 0;
+
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 12px;
+
+  background-color: var(--color-surface);
+  color: var(--lc-muted);
+
+  border: 1px solid var(--lc-line);
+  border-radius: var(--button-radius);
+
+  font-family: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+
+  cursor: pointer;
+}
+
+.b2-page .b2-place-detail-address {
+  color: var(--color-text-secondary);
+
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.b2-page .b2-place-detail-description {
+  color: var(--color-text-primary);
+
+  font-size: var(--font-size-body);
+  line-height: 1.65;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.b2-page .b2-place-detail-empty {
+  color: var(--color-text-support);
+
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+
+.b2-page .b2-place-detail-status {
+  flex: 1;
+  min-width: 0;
+  padding-top: 10px;
+
+  color: var(--lc-muted);
+
+  font-size: var(--font-size-body);
+  line-height: 1.5;
+}
+
+.b2-page .b2-place-detail-status.is-error {
+  color: var(--lc-warning);
+}
+
+/* 주변 장소 목록 */
+.b2-page .b2-place-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+}
+
+.b2-page .b2-place-row {
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+
+  border: 1px solid var(--lc-line);
+  border-radius: var(--card-radius);
+
+  font-family: inherit;
+  text-align: left;
+
+  cursor: pointer;
+}
+
+/* 지도 마커와 같은 번호 */
+.b2-page .b2-place-row-no {
+  flex-shrink: 0;
+
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+
+  border-radius: 50%;
+
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+}
+
+.b2-page .b2-place-row-name {
+  flex: 1;
+  min-width: 0;
+
+  font-size: var(--font-size-button);
+  font-weight: var(--font-weight-regular);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* 선택한 행: 배경색 + 두꺼운 테두리 + 굵은 글씨 */
+.b2-page .b2-place-row.is-selected {
+  background-color: var(--color-selected-bg);
+
+  border: 2px solid var(--color-primary);
+  padding: 9px 13px;
+}
+
+.b2-page .b2-place-row.is-selected .b2-place-row-name {
+  color: var(--color-primary);
+
+  font-weight: var(--font-weight-bold);
+}
+
+/* 페이지 이동 */
+.b2-page .b2-pager {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.b2-page .b2-pager-button {
+  min-height: 44px;
+  padding: 0 12px;
+
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+
+  border: 1px solid var(--color-primary);
+  border-radius: var(--button-radius);
+
+  font-family: inherit;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+
+  cursor: pointer;
+}
+
+/* 누를 수 없는 버튼: 회색 배경 · 점선 테두리 · 흐린 글씨 */
+.b2-page .b2-pager-button:disabled {
+  background-color: var(--lc-category-bg);
+  color: var(--color-tab-inactive);
+
+  border: 1px dashed var(--lc-category-line);
+
+  cursor: not-allowed;
+}
+
+.b2-page .b2-pager-current {
+  min-width: 64px;
+
+  color: var(--color-text-primary);
+
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+}
+
+.b2-page .b2-place-detail-close:focus-visible,
+.b2-page .b2-place-row:focus-visible,
+.b2-page .b2-pager-button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* 지도 위 분류 탭: 모바일에서는 줄바꿈돼요(가로 스크롤 없음). 선택 모양은 공통 Chip 그대로예요. */
+.b2-page .b2-map-categories {
+  gap: 8px;
+}
+
+.b2-page .b2-map-categories .common-chip {
+  min-height: 36px;
+  min-width: 52px;
+}
+
+/* B-2 실제 지도: 상세 카드의 '일정에 추가' 버튼과 일정 ID 없을 때 안내 */
+.b2-page .b2-place-detail-add {
+  align-self: stretch;
+  min-height: 44px;
+  margin-top: 4px;
+
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+
+  border: none;
+  border-radius: var(--button-radius);
+
+  font-family: inherit;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+
+  cursor: pointer;
+}
+
+.b2-page .b2-place-detail-add:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.b2-page .b2-place-detail-hint {
+  margin-top: 4px;
+  padding: 10px 12px;
+
+  background-color: var(--lc-category-bg);
+  color: var(--lc-muted);
+
+  border-radius: var(--button-radius);
+
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+
+/* B-3 미리보기·적용 실패 안내 */
+.b2-page .b3-error {
+  color: var(--lc-warning);
+
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}

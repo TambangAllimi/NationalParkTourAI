@@ -1,0 +1,335 @@
+/*
+  M-4 재계획 결과 확인 시트 전용 스타일
+  틀(.m3-layer / .m3-scrim / .m3-sheet / .m3-body / .m3-footer)은 M-3 시트 스타일을 같이 써요.
+  여기는 M-4에만 있는 비교 목록·배지·시간 비교만 있어요.
+*/
+
+/* 반달이가 없어서 시트를 화면 위쪽까지 조금 더 쓸 수 있게 */
+.m4-group {
+  padding-top: 24px;
+}
+
+.m4-locked-notice {
+  margin: 0;
+  padding: 10px 12px;
+
+  background-color: var(--color-selected-bg);
+  color: var(--color-primary);
+  border-radius: var(--card-radius);
+
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.m4-no-change {
+  margin: 0;
+
+  color: #4A6244;
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+
+/* =========================
+   기존 일정 / 변경 제안 목록 (위아래로 쌓아요)
+========================= */
+.m4-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.m4-list-title,
+.m4-section-title {
+  margin: 0;
+
+  color: var(--color-text-primary);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.m4-rows {
+  display: flex;
+  flex-direction: column;
+
+  margin: 0;
+  padding: 0;
+
+  background-color: var(--color-surface);
+  border: 1px solid #DDE5D8;
+  border-radius: var(--card-radius);
+
+  list-style: none;
+  overflow: hidden;
+}
+
+.m4-row-wrap + .m4-row-wrap {
+  border-top: 1px solid #EEF2EA;
+}
+
+.m4-day {
+  margin: 0;
+  padding: 6px 12px 0;
+
+  color: #3D6B35;
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+}
+
+.m4-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+
+  padding: 10px 12px;
+
+  font-size: var(--font-size-caption);
+}
+
+.m4-time {
+  flex-shrink: 0;
+  width: 40px;
+
+  color: #4A6244;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+.m4-main {
+  flex: 1;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.m4-name {
+  color: var(--color-text-primary);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.m4-status {
+  flex-shrink: 0;
+
+  color: #4A6244;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.m4-status.is-done {
+  color: var(--color-primary);
+}
+
+.m4-status.is-in_progress {
+  color: var(--color-primary);
+  font-weight: var(--font-weight-bold);
+}
+
+/* 고정(완료·진행 중) 줄은 살짝 흐리게 */
+.m4-row.is-locked .m4-name,
+.m4-row.is-locked .m4-time {
+  color: #6F8268;
+}
+
+/* 바뀐 줄: 연한 초록 배경 + 굵은 이름 (Figma '대체' 줄) */
+.m4-row.is-changed {
+  background-color: var(--color-selected-bg);
+}
+
+.m4-row.is-changed .m4-name {
+  font-weight: var(--font-weight-bold);
+}
+
+/* 기존 목록에서 빠지는 줄 */
+.m4-row.is-removed {
+  background-color: #FBF1EC;
+}
+
+.m4-row.is-removed .m4-name {
+  color: #8A6A5C;
+  font-weight: var(--font-weight-regular, 400);
+  text-decoration: line-through;
+}
+
+.m4-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.m4-badge {
+  padding: 1px 6px;
+
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border-radius: 4px;
+
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.6;
+}
+
+.m4-badge.is-remove {
+  background-color: #A0522D;
+}
+
+.m4-badge.is-add {
+  background-color: #2F6F8F;
+}
+
+.m4-badge.is-stay,
+.m4-badge.is-travel,
+.m4-badge.is-reorder {
+  background-color: #FFFFFF;
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+}
+
+.m4-detail,
+.m4-shift {
+  color: #4A6244;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* =========================
+   귀가 시간 · 남은 이동/체류 비교
+========================= */
+.m4-totals {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  padding: 12px 14px;
+
+  background-color: var(--color-surface);
+  border: 1px solid #DDE5D8;
+  border-radius: var(--card-radius);
+}
+
+.m4-total-row {
+  display: flex;
+  gap: 8px;
+
+  margin: 0;
+
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+
+.m4-total-label {
+  flex-shrink: 0;
+  width: 64px;
+
+  color: #3D6B35;
+  font-weight: var(--font-weight-bold);
+}
+
+.m4-total-value {
+  min-width: 0;
+
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.m4-delta {
+  margin-left: 6px;
+
+  color: #4A6244;
+  font-size: 12px;
+}
+
+.m4-delta.is-changed {
+  color: var(--color-primary);
+  font-weight: var(--font-weight-bold);
+}
+
+/* =========================
+   변경 이유
+========================= */
+.m4-reason {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  padding: 12px 14px;
+
+  background-color: var(--color-surface);
+  border: 1px solid #DDE5D8;
+  border-radius: var(--card-radius);
+}
+
+.m4-reason-request {
+  display: flex;
+  gap: 8px;
+
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+
+.m4-reason-label {
+  flex-shrink: 0;
+  width: 28px;
+
+  color: #3D6B35;
+  font-weight: var(--font-weight-bold);
+}
+
+.m4-reason-value {
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  overflow-wrap: anywhere;
+}
+
+.m4-reason-quote {
+  color: #4A6244;
+}
+
+.m4-reason-text {
+  margin: 0;
+
+  color: var(--color-text-primary);
+  font-size: var(--font-size-caption);
+  line-height: 1.6;
+  white-space: pre-line;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* =========================
+   하단 버튼: 변경안 적용 / 다시 요청 / 취소 (Figma처럼 위아래로)
+========================= */
+.m4-layer .m3-primary,
+.m4-again {
+  flex: none;
+  width: 100%;
+}
+
+.m4-again:disabled,
+.m4-cancel:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.m4-cancel {
+  height: 40px;
+
+  background: none;
+  color: #4A6244;
+  border: none;
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-button);
+  font-weight: var(--font-weight-semibold);
+
+  cursor: pointer;
+}
