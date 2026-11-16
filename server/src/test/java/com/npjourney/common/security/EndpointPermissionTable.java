@@ -260,7 +260,7 @@ final class EndpointPermissionTable {
 		return "{\"loginId\":\"" + loginId + "\",\"password\":\"" + ctx.password() + "\"}";
 	}
 
-	// ---- 표 (부록 B: 공개 3 + 보호 20 = 23행) ----
+	// ---- 표 (부록 B: 공개 3 + 보호 20 + 여행기 5 = 28행) ----
 
 	/** 표의 모든 행(정의 순서). 키 중복 검사를 위해 목록으로 둔다. */
 	static final List<Row> ROWS = buildRows();
@@ -386,6 +386,26 @@ final class EndpointPermissionTable {
 		rows.add(protectedRow("GET /api/v1/journeys/{journeyId}/live")
 				.forbiddenForOthers().missing(ErrorCode.JOURNEY_NOT_FOUND).self(200)
 				.build((ctx, shape) -> get(JOURNEYS + "/" + ctx.journey(shape) + "/live")));
+
+		// -- 여행기 STY-01~05 (story Handoff 2.1·5장). GET /story/context 는 제거됐다(ADR-0309) — 행을 두지 않는다.
+		rows.add(protectedRow("POST /api/v1/journeys/{journeyId}/story")
+				.forbiddenForOthers().missing(ErrorCode.JOURNEY_NOT_FOUND).self(201)
+				.build((ctx, shape) -> post(JOURNEYS + "/" + ctx.journey(shape) + "/story")));
+		rows.add(protectedRow("GET /api/v1/journeys/{journeyId}/story")
+				.forbiddenForOthers().missing(ErrorCode.JOURNEY_NOT_FOUND).self(200)
+				.build((ctx, shape) -> get(JOURNEYS + "/" + ctx.journey(shape) + "/story")));
+		rows.add(protectedRow("PUT /api/v1/journeys/{journeyId}/story")
+				.forbiddenForOthers().missing(ErrorCode.JOURNEY_NOT_FOUND).self(200)
+				.build((ctx, shape) -> json(put(JOURNEYS + "/" + ctx.journey(shape) + "/story"),
+						shape == Shape.MALFORMED ? "{}" : "{\"content\":\"권한 표 여행기 수정 본문\"}")));
+		rows.add(protectedRow("PUT /api/v1/journeys/{journeyId}/story/rating")
+				.forbiddenForOthers().missing(ErrorCode.JOURNEY_NOT_FOUND).self(200)
+				.build((ctx, shape) -> json(put(JOURNEYS + "/" + ctx.journey(shape) + "/story/rating"),
+						shape == Shape.MALFORMED ? "{\"rating\":0}" : "{\"rating\":5,\"reuseIntent\":true}")));
+		rows.add(protectedRow("PUT /api/v1/journeys/{journeyId}/story/diary")
+				.forbiddenForOthers().missing(ErrorCode.JOURNEY_NOT_FOUND).self(200)
+				.build((ctx, shape) -> json(put(JOURNEYS + "/" + ctx.journey(shape) + "/story/diary"),
+						shape == Shape.MALFORMED ? "not-json" : "{\"diaryContent\":\"권한 표 일기\"}")));
 
 		return List.copyOf(rows);
 	}

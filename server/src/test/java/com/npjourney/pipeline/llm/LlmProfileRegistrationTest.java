@@ -7,6 +7,8 @@ import com.npjourney.pipeline.fake.FakeConditionExtraction;
 import com.npjourney.pipeline.fake.FakeReasonGeneration;
 import com.npjourney.pipeline.port.ConditionExtraction;
 import com.npjourney.pipeline.port.ReasonGeneration;
+import com.npjourney.record.service.FakeStoryGeneration;
+import com.npjourney.record.service.StoryGeneration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,5 +46,13 @@ class LlmProfileRegistrationTest {
 		assertThat(context.getBeansOfType(ReasonGeneration.class)).hasSize(1).allSatisfy(
 				(name, bean) -> assertThat(bean).isInstanceOf(FakeReasonGeneration.class));
 		assertThat(context.getBeanNamesForType(ReasonGenerationService.class)).isEmpty();
+	}
+
+	@Test
+	@DisplayName("AC-ST-H3 StoryGeneration 빈은 FakeStoryGeneration 하나이고 StoryGenerationService 는 없다")
+	void onlyFakeStoryGenerationRegistered() {
+		assertThat(context.getBeansOfType(StoryGeneration.class)).hasSize(1).allSatisfy(
+				(name, bean) -> assertThat(bean).isInstanceOf(FakeStoryGeneration.class));
+		assertThat(context.getBeanNamesForType(StoryGenerationService.class)).isEmpty();
 	}
 }
