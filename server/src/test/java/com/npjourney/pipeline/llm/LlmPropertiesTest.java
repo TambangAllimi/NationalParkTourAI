@@ -59,7 +59,21 @@ class LlmPropertiesTest {
 				arguments("app.llm.read-timeout", (Supplier<LlmProperties>) () -> new LlmProperties(null, null, null,
 						Duration.ZERO, null)),
 				arguments("app.llm.read-timeout", (Supplier<LlmProperties>) () -> new LlmProperties(null, null, null,
-						negative, null)));
+						negative, null)),
+				arguments("app.llm.story-read-timeout", (Supplier<LlmProperties>) () -> new LlmProperties(null, null,
+						null, null, null, Duration.ZERO)),
+				arguments("app.llm.story-read-timeout", (Supplier<LlmProperties>) () -> new LlmProperties(null, null,
+						null, null, null, negative)));
+	}
+
+	@Test
+	@DisplayName("AC-ST-E4 storyReadTimeout 기본값 50초: defaults()·기존 5인자 생성자 모두, 지정 값은 유지")
+	void storyReadTimeoutDefaults() {
+		assertThat(LlmProperties.defaults().storyReadTimeout()).isEqualTo(Duration.ofSeconds(50));
+		assertThat(new LlmProperties("http://127.0.0.1:1", "m", Duration.ofMillis(300), Duration.ofSeconds(5), "-1")
+				.storyReadTimeout()).isEqualTo(Duration.ofSeconds(50));
+		assertThat(new LlmProperties(null, null, null, null, null, Duration.ofSeconds(20)).storyReadTimeout())
+				.isEqualTo(Duration.ofSeconds(20));
 	}
 
 	@ParameterizedTest(name = "AC-EX-P2 잘못된 {0} → IllegalArgumentException(메시지에 키)")
