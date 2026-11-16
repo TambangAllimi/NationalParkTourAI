@@ -35,7 +35,7 @@ class SearchStructureTest {
 	private static final Set<String> SEARCH_FILES = Set.of("CandidateSearchService.java",
 			"CourseCandidateRepository.java", "PoiCandidateRepository.java", "CandidateScorer.java",
 			"CompanionMatcher.java", "TagTokens.java", "PlaceCandidateMapper.java", "BoundingBox.java",
-			"SearchAnchors.java");
+			"SearchAnchors.java", "DbPlaceResolver.java");
 	private static final String PROJECT_PACKAGE = "com.npjourney.";
 	private static final Set<String> ALLOWED_REPOSITORY_IMPORTS = Set.of(
 			"import com.npjourney.theme.repository.ThemeCardRepository;");
@@ -94,8 +94,8 @@ class SearchStructureTest {
 	// ---- AC-H3 ----
 
 	@Test
-	@DisplayName("AC-H3 pipeline/search 소스는 정확히 9개이고 하위 디렉터리가 없다")
-	void exactlyNineSourcesWithoutSubpackages() throws IOException {
+	@DisplayName("AC-H3 pipeline/search 소스는 정확히 10개이고 하위 디렉터리가 없다")
+	void exactlyTenSourcesWithoutSubpackages() throws IOException {
 		List<String> names = sources().stream().map(path -> path.getFileName().toString()).toList();
 		List<Path> directories;
 		try (Stream<Path> entries = Files.list(SEARCH)) {
