@@ -127,7 +127,8 @@
   border: 1px solid var(--color-border-soft);
   border-radius: 12px;
 
-  font-size: 11px;
+  /* 꼬미체는 같은 크기에서 글자가 작아 보여서 14px (116px 말풍선에 두 줄로 들어가요) */
+  font-size: 14px;
   line-height: 1.45;
   text-align: center;
   white-space: pre-line;
