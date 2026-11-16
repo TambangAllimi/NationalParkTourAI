@@ -529,3 +529,55 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* R-4 상단 계정 줄 (로그인 / 로그아웃) — 두 탭 위에 같이 보여요 */
+.r4-page .r4-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 10px var(--header-padding-x);
+
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-divider-header);
+}
+
+.r4-page .r4-account-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.r4-page .r4-account-name {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-bold);
+}
+
+.r4-page .r4-account-button {
+  flex-shrink: 0;
+
+  min-width: 76px;
+  min-height: 36px;
+  padding: 0 14px;
+
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--button-radius);
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+
+  cursor: pointer;
+}
+
+.r4-page .r4-account-button.is-primary {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}

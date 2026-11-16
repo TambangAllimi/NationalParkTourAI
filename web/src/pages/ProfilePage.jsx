@@ -1,11 +1,13 @@
 import { useCallback, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
+import { clearAuth } from '../api/apiClient.js'
 import Header from '../components/common/Header.jsx'
 import TabBar from '../components/common/TabBar.jsx'
 import TempNotice from './journey/TempNotice.jsx'
 import { cardDestination } from './journey-list/journeyListHelpers.js'
 import PreferencesPanel from './profile/PreferencesPanel.jsx'
+import ProfileAccountBar from './profile/ProfileAccountBar.jsx'
 import ProfileTabs from './profile/ProfileTabs.jsx'
 import SavedStoriesPanel from './profile/SavedStoriesPanel.jsx'
 import { normalizeProfileTab } from './profile/profileHelpers.js'
@@ -57,9 +59,19 @@ function ProfilePage() {
 
   const closeNotice = useCallback(() => setNotice(''), [])
 
+  // 게스트·로그인 안 함 → 로그인 화면 (게스트 토큰은 남겨서 가입 때 기록을 이어받아요)
+  const goLogin = () => navigate('/login')
+
+  // 회원 → 저장된 토큰·userId를 지우고 로그인 화면으로 (뒤로가기로 R-4에 돌아오지 않게 replace)
+  const logout = () => {
+    clearAuth()
+    navigate('/login', { replace: true })
+  }
+
   return (
     <div className="b1-page r3-page r4-page">
       <Header variant="brand" title="국립공원 Journey" subtitle="내 정보" />
+      <ProfileAccountBar onLogin={goLogin} onLogout={logout} />
       <ProfileTabs activeTab={activeTab} onChange={handleTabChange} />
 
       <main className="r4-content">
