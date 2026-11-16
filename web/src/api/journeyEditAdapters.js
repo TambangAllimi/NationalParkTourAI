@@ -88,3 +88,19 @@ export function toPreviewJourneys(journey, draft, data) {
     previewOriginal: { ...journey, timing: data.before ?? journey.timing },
   }
 }
+
+/*
+  B-3 '일정에 추가' 요청 본문 (EDT-01 미리보기 · EDT-02 적용 공용)
+  서버 JourneyEditOperationDto의 ADD는 add 객체 안에 값을 넣어요(평평한 필드가 아니에요).
+    { operations: [{ type: 'ADD', add: { placeType, placeRefId, afterSeqNo } }] }
+  afterSeqNo = 이 seqNo 항목 뒤에 넣기(0이면 맨 앞). 서버 허용 범위: 완료 항목 수 이상 ~ 현재 항목 수 이하.
+*/
+export function toAddPlaceRequest({ placeType = 'LOCAL_POI', placeRefId, afterSeqNo }) {
+  return { operations: [{ type: 'ADD', add: { placeType, placeRefId, afterSeqNo } }] }
+}
+
+// 현재 일정의 마지막 장소 seqNo (항목이 없으면 0) → 그 뒤에 새 장소를 넣어요
+export function lastSeqNoOf(items) {
+  if (!Array.isArray(items) || items.length === 0) return 0
+  return items.reduce((max, item) => (Number.isInteger(item?.seqNo) && item.seqNo > max ? item.seqNo : max), 0)
+}

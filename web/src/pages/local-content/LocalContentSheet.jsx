@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import Badge from '../../components/common/Badge.jsx'
 import Button from '../../components/common/Button.jsx'
+import { USE_MOCK_API, getErrorMessage } from '../../api/apiClient.js'
 import { previewAddToJourney, addToJourney } from '../../api/localContentApi.js'
 import { CATEGORY_META } from '../journey/journeyOptions.js'
 import ContentImage from './ContentImage.jsx'
@@ -23,20 +24,31 @@ import { formatHours } from './localContentOptions.js'
 
   이 시트 안의 상태(미리보기 · 추가 진행)는 B-2 목록 상태와 섞이지 않게 여기서만 들고 있어요.
   B-2가 key={content.poiId}로 그려서, 다른 콘텐츠를 열면 상태가 새로 시작돼요.
+
+  실제 모드(VITE_USE_MSW=false, B-2 실제 지도에서 열림)
+  - 미리보기(EDT-01)가 성공해야 '일정에 적용하기'를 누를 수 있어요. 적용(EDT-02)은 미리보기와 같은 본문을 보내요.
+  - 미리보기·적용 실패 메시지는 이 시트 안에 보여줘요. 적용 중에는 버튼을 막아요.
+  - 가용시간을 넘는 경우에도 서버가 계산한 결과를 보여주고, 사용자가 확인한 뒤 적용할 수 있어요.
+  mock 모드는 예전과 같아요.
 */
 function LocalContentSheet({ content, journeyId, isAdded, onClose, onAdded, onBackToJourney, onNotice }) {
   const [preview, setPreview] = useState(null)
+  const [previewError, setPreviewError] = useState('')
+  const [applyError, setApplyError] = useState('')
   const [addStatus, setAddStatus] = useState(isAdded ? 'added' : 'idle') // idle | adding | added
+  const addingRef = useRef(false) // 빠른 연속 클릭 막기 (state 반영 전에도 막혀요)
 
-  // 열릴 때 '추가하면 몇 분 늘어나는지' 미리보기를 불러요. (TODO: EDT-01 실제 API)
+  // 열릴 때 '추가하면 시간이 얼마나 바뀌는지' 미리보기를 불러요. (실제 모드: EDT-01, 저장 안 함)
   useEffect(() => {
     let ignore = false
     previewAddToJourney({ journeyId, poiId: content.poiId })
       .then((data) => {
         if (!ignore) setPreview(data)
       })
-      .catch(() => {
-        if (!ignore) setPreview(null)
+      .catch((error) => {
+        if (ignore) return
+        setPreview(null)
+        if (!USE_MOCK_API) setPreviewError(getErrorMessage(error, '추가 미리보기를 계산하지 못했어요.'))
       })
     return () => {
       ignore = true
@@ -58,25 +70,38 @@ function LocalContentSheet({ content, journeyId, isAdded, onClose, onAdded, onBa
   }, [onClose])
 
   const handleAdd = async () => {
-    if (addStatus === 'adding') return
+    if (addingRef.current || addStatus !== 'idle') return
+    if (!USE_MOCK_API && !preview) return // 미리보기가 성공해야 적용할 수 있어요
 
-    if (preview?.overAvailableTime) {
+    if (USE_MOCK_API && preview?.overAvailableTime) {
       // TODO: EDT-01 응답 alternatives(대체 후보)를 보여주고 고르게 하기 (M-2와 연결)
       onNotice('대체 후보 고르기는 준비 중이에요.')
       return
     }
 
+    addingRef.current = true
     setAddStatus('adding')
+    setApplyError('')
     try {
-      // TODO: EDT-02 실제 API. 지금은 서버를 바꾸지 않고 성공만 돌려줘요.
-      await addToJourney({ journeyId, poiId: content.poiId })
+      // 실제 모드: 미리보기와 같은 본문(preview.request)으로 EDT-02 적용. mock: 성공만 돌려줘요.
+      await addToJourney({ journeyId, poiId: content.poiId, request: preview?.request })
       setAddStatus('added')
       onAdded(content.poiId)
-    } catch {
+    } catch (error) {
       setAddStatus('idle')
-      onNotice('추가하지 못했어요. 다시 시도해 주세요.')
+      if (USE_MOCK_API) onNotice('추가하지 못했어요. 다시 시도해 주세요.')
+      else setApplyError(`${getErrorMessage(error, '일정에 추가하지 못했어요.')} 다시 시도해 주세요.`)
+    } finally {
+      addingRef.current = false
     }
   }
+
+  let addLabel = '이 곳을 Journey에 추가할까요?'
+  if (addStatus === 'adding') addLabel = '추가하는 중이에요…'
+  else if (USE_MOCK_API) addLabel = preview?.overAvailableTime ? '대체 후보 보기' : addLabel
+  else if (!preview) addLabel = previewError ? '미리보기를 확인할 수 없어요' : '미리보기를 계산하는 중이에요'
+  else addLabel = preview.overAvailableTime ? '가용시간을 넘어도 일정에 적용하기' : '일정에 적용하기'
+  const addDisabled = addStatus === 'adding' || (!USE_MOCK_API && !preview)
 
   const categoryLabel = CATEGORY_META[content.category]?.label
   const hours = formatHours(content)
@@ -122,11 +147,19 @@ function LocalContentSheet({ content, journeyId, isAdded, onClose, onAdded, onBa
 
           {addStatus === 'added' ? (
             <div className="b3-added" role="status">
-              <strong>Journey에 추가했어요.</strong>
-              <span>지금은 화면 확인용이라 실제 일정표에는 아직 반영되지 않아요.</span>
+              <strong>{USE_MOCK_API ? 'Journey에 추가했어요.' : '일정에 추가했어요.'}</strong>
+              <span>
+                {USE_MOCK_API
+                  ? '지금은 화면 확인용이라 실제 일정표에는 아직 반영되지 않아요.'
+                  : '일정표로 돌아가면 저장된 일정을 다시 불러와요.'}
+              </span>
             </div>
           ) : (
-            <AddImpact preview={preview} isLoading={!preview} />
+            <>
+              <AddImpact preview={preview} isLoading={!preview && !previewError} />
+              {previewError && <p className="b3-error" role="alert">{previewError}</p>}
+              {applyError && <p className="b3-error" role="alert">{applyError}</p>}
+            </>
           )}
         </div>
 
@@ -140,12 +173,8 @@ function LocalContentSheet({ content, journeyId, isAdded, onClose, onAdded, onBa
               </Button>
             </>
           ) : (
-            <Button onClick={handleAdd}>
-              {addStatus === 'adding'
-                ? '추가하는 중이에요…'
-                : preview?.overAvailableTime
-                  ? '대체 후보 보기'
-                  : '이 곳을 Journey에 추가할까요?'}
+            <Button onClick={handleAdd} disabled={addDisabled}>
+              {addLabel}
             </Button>
           )}
         </div>

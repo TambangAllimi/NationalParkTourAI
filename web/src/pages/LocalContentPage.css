@@ -809,3 +809,48 @@
   min-height: 36px;
   min-width: 52px;
 }
+
+/* B-2 실제 지도: 상세 카드의 '일정에 추가' 버튼과 일정 ID 없을 때 안내 */
+.b2-page .b2-place-detail-add {
+  align-self: stretch;
+  min-height: 44px;
+  margin-top: 4px;
+
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+
+  border: none;
+  border-radius: var(--button-radius);
+
+  font-family: inherit;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+
+  cursor: pointer;
+}
+
+.b2-page .b2-place-detail-add:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.b2-page .b2-place-detail-hint {
+  margin-top: 4px;
+  padding: 10px 12px;
+
+  background-color: var(--lc-category-bg);
+  color: var(--lc-muted);
+
+  border-radius: var(--button-radius);
+
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+
+/* B-3 미리보기·적용 실패 안내 */
+.b2-page .b3-error {
+  color: var(--lc-warning);
+
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}

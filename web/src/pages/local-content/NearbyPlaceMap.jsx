@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { apiRequest, getErrorMessage } from '../../api/apiClient.js'
 import { ensureGuestSession } from '../../api/authApi.js'
 import { createPlaceApi, toPlaceMarkers } from '../../api/placeApi.js'
 import Chip from '../../components/common/Chip.jsx'
+import TempNotice from '../journey/TempNotice.jsx'
+import LocalContentSheet from './LocalContentSheet.jsx'
 import NearbyMapCanvas from './NearbyMapCanvas.jsx'
 
 const places = createPlaceApi(apiRequest)
@@ -21,7 +23,7 @@ const MAP_CATEGORIES = [
 // 값이 없거나 공백뿐이면 '없음'으로 봐요. 보여줄 때는 서버 값을 그대로 써요.
 const hasText = (value) => typeof value === 'string' && value.trim() !== ''
 
-function NearbyPlaceDetail({ poiId, onClose }) {
+function NearbyPlaceDetail({ poiId, canAdd, onClose, onAdd }) {
   const [result, setResult] = useState(null)
   const cardRef = useRef(null)
 
@@ -64,17 +66,42 @@ function NearbyPlaceDetail({ poiId, onClose }) {
           ) : (
             <p className="b2-place-detail-empty">등록된 소개글이 없어요.</p>
           )}
+          {canAdd ? (
+            <button
+              type="button"
+              className="b2-place-detail-add"
+              onClick={() => onAdd({ ...place, poiId })}
+            >
+              일정에 추가
+            </button>
+          ) : (
+            <p className="b2-place-detail-hint">
+              일정에 추가하려면 일정표 화면의 &lsquo;주변 지역 콘텐츠&rsquo;로 들어와 주세요.
+            </p>
+          )}
         </>
       )}
     </section>
   )
 }
 
-export default function NearbyPlaceMap({ region }) {
+/*
+  journeyId: B-1에서 넘어온 일정 ID (없으면 지도·상세만 보고 추가는 안내만)
+  onBackToJourney: B-3 '일정표로 돌아가기' (B-1이 다시 열리며 서버 일정을 새로 읽어요)
+*/
+export default function NearbyPlaceMap({ region, journeyId = null, onBackToJourney }) {
   const [category, setCategory] = useState('')
   const [page, setPage] = useState(0)
   const [result, setResult] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
+  const [sheetContent, setSheetContent] = useState(null) // B-3에 연 장소 (상세 응답 + poiId)
+  const [addedIds, setAddedIds] = useState([])
+  const [notice, setNotice] = useState('')
+  const closeSheet = useCallback(() => setSheetContent(null), [])
+  const closeNotice = useCallback(() => setNotice(''), [])
+  const handleAdded = useCallback((poiId) => {
+    setAddedIds((prev) => (prev.includes(poiId) ? prev : [...prev, poiId]))
+  }, [])
 
   // 탭을 빠르게 바꾸면 이전 요청은 abort되고, 결과도 지금 탭·페이지와 맞을 때만 써요.
   useEffect(() => {
@@ -156,7 +183,13 @@ export default function NearbyPlaceMap({ region }) {
       {tabs}
       <NearbyMapCanvas key={`${category || 'ALL'}-${page}`} stops={stops} selectedId={selectedId} onSelect={setSelectedId} />
       {selectedId != null && (
-        <NearbyPlaceDetail key={selectedId} poiId={selectedId} onClose={() => setSelectedId(null)} />
+        <NearbyPlaceDetail
+          key={selectedId}
+          poiId={selectedId}
+          canAdd={Boolean(journeyId)}
+          onClose={() => setSelectedId(null)}
+          onAdd={setSheetContent}
+        />
       )}
       <ol className="b2-place-list" aria-label="지도에 표시된 장소">
         {stops.map((stop) => {
@@ -195,6 +228,19 @@ export default function NearbyPlaceMap({ region }) {
           다음
         </button>
       </nav>
+      {sheetContent && (
+        <LocalContentSheet
+          key={sheetContent.poiId}
+          content={sheetContent}
+          journeyId={journeyId}
+          isAdded={addedIds.includes(sheetContent.poiId)}
+          onClose={closeSheet}
+          onAdded={handleAdded}
+          onBackToJourney={onBackToJourney}
+          onNotice={setNotice}
+        />
+      )}
+      <TempNotice message={notice} onClose={closeNotice} />
     </>
   )
 }

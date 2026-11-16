@@ -15,6 +15,19 @@ import { toJourneyEditRequest } from './journeyEditAdapters.js'
   되돌리기는 API 없이 화면에서 operations만 비워요.
 */
 
+/*
+  EDT-01 · EDT-02 공용 실제 요청: POST /api/v1/journeys/{journeyId}/edit/{preview|apply}
+  body는 이미 만들어진 JourneyEditRequestDto { operations }예요.
+  M-2(변경 diff로 만든 body)와 B-3(ADD body)가 같이 써요.
+*/
+export function sendJourneyEdit({ journeyId, action, body }) {
+  if (!journeyId) return Promise.reject(new ApiError('Journey id가 없어요.', { code: 'JOURNEY_ID_REQUIRED' }))
+  return apiRequest(`/api/v1/journeys/${encodeURIComponent(journeyId)}/edit/${action}`, {
+    method: 'POST',
+    body,
+  })
+}
+
 function unwrap(result) {
   if (!result.success) {
     throw new Error(result.error?.code ?? 'UNKNOWN_ERROR')
@@ -84,10 +97,7 @@ export async function previewJourneyEdit({
   if (!USE_MOCK_API) {
     if (!journeyId) throw new ApiError('Journey id가 없어요.', { code: 'JOURNEY_ID_REQUIRED' })
     const body = toJourneyEditRequest({ changes, draft })
-    return apiRequest(`/api/v1/journeys/${encodeURIComponent(journeyId)}/edit/preview`, {
-      method: 'POST',
-      body,
-    })
+    return sendJourneyEdit({ journeyId, action: 'preview', body })
   }
 
   const before = originalJourney.timing?.returnArrivalTime
@@ -124,10 +134,7 @@ export async function applyJourneyEdit({ journeyId, changes, draft, operations, 
   if (!USE_MOCK_API) {
     if (!journeyId) throw new ApiError('Journey id가 없어요.', { code: 'JOURNEY_ID_REQUIRED' })
     const body = toJourneyEditRequest({ changes, draft })
-    return apiRequest(`/api/v1/journeys/${encodeURIComponent(journeyId)}/edit/apply`, {
-      method: 'POST',
-      body,
-    })
+    return sendJourneyEdit({ journeyId, action: 'apply', body })
   }
 
   const result = {

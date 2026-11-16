@@ -137,6 +137,7 @@ export default function LocalContentPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const region = location.state?.region ?? 'NAEJANGSAN'
+  const journeyId = location.state?.journeyId ?? null
 
   if (USE_MOCK_API) return <MockLocalContentPage />
 
@@ -144,7 +145,13 @@ export default function LocalContentPage() {
     <div className="b2-page">
       <Header title="주변 지역 콘텐츠" onBack={() => navigate(-1)} />
       <main className="b2-content">
-        <NearbyPlaceMap key={region} region={region} />
+        <NearbyPlaceMap
+          key={region}
+          region={region}
+          journeyId={journeyId}
+          // B-1에서 들어온 기록으로 돌아가요. B-1은 다시 열릴 때 같은 journeyId로 서버 일정을 읽어요.
+          onBackToJourney={() => navigate(-1)}
+        />
       </main>
     </div>
   )
