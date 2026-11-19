@@ -10,7 +10,7 @@ import com.npjourney.place.entity.LocalPoi;
 import com.npjourney.place.entity.NationalParkCourse;
 
 /** 코스·POI 엔티티를 후보 DTO 로 바꾼다. stayMin 은 엔진이 채우므로 null 로 둔다. */
-final class PlaceCandidateMapper {
+public final class PlaceCandidateMapper {
 
     private PlaceCandidateMapper() {
     }
@@ -22,7 +22,7 @@ final class PlaceCandidateMapper {
                 null, course.getDifficulty(), course.getDurationMin(), null, score);
     }
 
-    static PlaceCandidateDto fromPoi(LocalPoi poi, double score) {
+    public static PlaceCandidateDto fromPoi(LocalPoi poi, double score) {
         SourceInfo sourceInfo = poi.getSourceInfo();
         return new PlaceCandidateDto(PlaceType.LOCAL_POI, poi.getPoiId(), poi.getName(),
                 PlaceCategory.from(poi.getCategory()), toDto(poi.getPoint()), sourceInfo.getSource(),
