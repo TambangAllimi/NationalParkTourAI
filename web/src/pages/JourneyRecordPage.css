@@ -66,7 +66,7 @@
   border: 2px dashed var(--b1-chip-line);
   border-radius: 50%;
 
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -86,13 +86,13 @@
   border: 1px solid var(--b1-line);
   border-radius: 12px;
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   line-height: 1.5;
 }
 
 .r1-speech-name {
   color: var(--b1-label);
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
 }
 
 .r1-intro-confirm {
@@ -107,7 +107,7 @@
   border-radius: 999px;
 
   font-family: var(--font-family-base);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 
   cursor: pointer;
@@ -138,7 +138,7 @@
   margin-left: auto;
 
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   text-decoration: underline;
 }
 
@@ -156,7 +156,7 @@
   margin: 0;
 
   color: var(--color-text-primary);
-  font-size: 22px;
+  font-size: calc(22px * var(--text-scale));
   font-weight: var(--font-weight-bold);
   line-height: 1.35;
 }
@@ -188,7 +188,7 @@
   margin: 0;
 
   color: var(--color-text-primary);
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -202,7 +202,7 @@
 }
 
 .r1-note {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 .r1-error {
@@ -274,7 +274,7 @@
 
 .r1-place-sub {
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   line-height: 1.5;
 }
 
@@ -321,7 +321,7 @@
   height: 100%;
 
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 .r1-photo-overlay {
@@ -333,7 +333,7 @@
   background-color: rgba(28, 43, 26, 0.7);
   color: #FFFFFF;
 
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   text-align: center;
 }
 
@@ -347,7 +347,7 @@
   align-items: flex-start;
   gap: 3px;
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   line-height: 1.4;
 }
 
@@ -366,7 +366,7 @@
 
   border-radius: 4px;
 
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -398,7 +398,7 @@
   border: none;
 
   font-family: var(--font-family-base);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: var(--font-weight-bold);
   text-decoration: underline;
 
@@ -528,7 +528,7 @@
 
 .r1-visit-sub {
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 /* =========================
@@ -545,7 +545,7 @@
   border-radius: var(--input-radius);
 
   font-family: var(--font-family-base);
-  font-size: 16px; /* 16px보다 작으면 iOS가 입력할 때 화면을 확대해요 */
+  font-size: calc(16px * var(--text-scale)); /* 16px보다 작으면 iOS가 입력할 때 화면을 확대해요 */
   line-height: 1.55;
 
   resize: vertical;
@@ -570,7 +570,7 @@
   border: none;
 
   font-family: var(--font-family-base);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   text-decoration: underline;
 
   cursor: pointer;
@@ -583,7 +583,7 @@
 
 .r1-memo-count {
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-variant-numeric: tabular-nums;
 }
 
@@ -600,7 +600,7 @@
 
 .r1-cta {
   width: 100%;
-  height: var(--button-height);
+  min-height: var(--button-height);
 
   background-color: var(--color-primary);
   color: var(--color-on-primary);
@@ -625,7 +625,7 @@
   margin: 0;
 
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   line-height: 1.5;
   text-align: center;
 }
@@ -700,7 +700,7 @@
 
 .r1-photo-memo-label {
   color: var(--color-text-primary);
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
   font-weight: var(--font-weight-semibold);
 }
 
@@ -714,7 +714,7 @@
   border-radius: var(--input-radius);
 
   font-family: var(--font-family-base);
-  font-size: 16px; /* iOS 확대 방지 */
+  font-size: calc(16px * var(--text-scale)); /* iOS 확대 방지 */
   line-height: 1.5;
 
   resize: vertical;
@@ -729,5 +729,5 @@
   align-self: flex-end;
 
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }

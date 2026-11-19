@@ -76,7 +76,7 @@
   color: var(--color-text-primary);
 
   font-family: var(--font-family-base);
-  font-size: 24px;
+  font-size: calc(24px * var(--text-scale));
   font-weight: var(--font-weight-bold);
   line-height: 1.25;
   letter-spacing: normal;
@@ -294,7 +294,7 @@
   color: var(--color-on-primary);
 
   font-family: var(--font-family-base);
-  font-size: 27px;
+  font-size: calc(27px * var(--text-scale));
   font-weight: var(--font-weight-bold);
   line-height: 1.2;
   letter-spacing: normal;
@@ -321,7 +321,7 @@
 
   background-color: rgba(248, 244, 237, 0.85);
 
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   font-weight: 500;
 }
 
@@ -426,7 +426,7 @@
 
   color: var(--d1-text-muted);
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 .d1-destinations-list {
@@ -450,7 +450,7 @@
   border-radius: 999px;
 
   font-family: var(--font-family-base);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: 500;
   white-space: nowrap;
 
@@ -486,7 +486,7 @@
   border-radius: 16px;
 
   color: var(--color-text-primary);
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
   line-height: 1.5;
   text-align: center;
   overflow-wrap: anywhere;
@@ -503,4 +503,31 @@
   -webkit-line-clamp: 4;
   line-clamp: 4;
   overflow: hidden;
+}
+
+/* 큰글씨 모드 (2026-11-19): 카드 높이를 고정하지 않고 글자만큼 늘려요. 소개 문구·태그가 잘리지 않게 해요 */
+:root[data-text-size='large'] .d1-card {
+  height: auto;
+  min-height: 356px;
+  gap: 16px;
+}
+
+:root[data-text-size='large'] .d1-card-peek {
+  height: auto;
+  align-self: stretch;
+}
+
+:root[data-text-size='large'] .d1-card-description {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  overflow: visible;
+}
+
+:root[data-text-size='large'] .d1-destination {
+  height: auto;
+  min-height: 48px;
+  padding: 8px 14px;
+  white-space: normal;
+  text-align: left;
 }

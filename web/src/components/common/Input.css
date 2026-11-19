@@ -1,6 +1,6 @@
 .common-input {
   width: 100%;
-  height: var(--input-height);
+  min-height: var(--input-height);
 
   padding: 0 var(--input-padding-x);
 

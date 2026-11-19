@@ -19,7 +19,7 @@
   margin: 0;
 
   color: var(--color-text-primary);
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
   font-weight: var(--font-weight-bold);
   line-height: 1.4;
 }
@@ -45,7 +45,7 @@
   margin: 0;
 
   color: var(--color-text-primary);
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -128,7 +128,7 @@
   border-radius: 12px;
 
   /* 꼬미체는 같은 크기에서 글자가 작아 보여서 14px (116px 말풍선에 두 줄로 들어가요) */
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
   line-height: 1.45;
   text-align: center;
   white-space: pre-line;
@@ -184,7 +184,7 @@
   border: 2px dashed var(--b1-chip-line);
   border-radius: 50%;
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -270,7 +270,7 @@
   background-color: var(--color-selected-bg);
   border-radius: 8px;
 
-  font-size: 18px;
+  font-size: calc(18px * var(--text-scale));
 }
 
 .m5-source-list {
@@ -350,7 +350,7 @@
   margin: 0;
 
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   line-height: 1.5;
 }
 
@@ -393,7 +393,7 @@
   color: #FFFFFF;
   border-radius: 50%;
 
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 

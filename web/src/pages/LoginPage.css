@@ -32,6 +32,13 @@
   box-sizing: border-box;
 }
 
+.s1-topbar {
+  display: flex;
+  justify-content: flex-end;
+
+  padding: 12px var(--header-padding-x) 0;
+}
+
 .s1-content {
   flex: 1;
 
@@ -83,7 +90,7 @@
 
   color: var(--color-primary);
 
-  font-size: 26px;
+  font-size: calc(26px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 

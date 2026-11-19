@@ -111,7 +111,7 @@
 
   border-radius: 6px;
 
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -133,7 +133,7 @@
 
 .r3-card-title {
   color: var(--color-text-primary);
-  font-size: 17px;
+  font-size: calc(17px * var(--text-scale));
   font-weight: var(--font-weight-bold);
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -148,7 +148,7 @@
   margin-top: 2px;
 
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 /* Figma '이어보기': 흰 바탕 + 초록 테두리 */
@@ -212,13 +212,13 @@
   border: 2px dashed var(--b1-chip-line);
   border-radius: 50%;
 
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
 .r3-empty-title {
   color: var(--color-text-primary);
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -294,4 +294,12 @@
 /* 탭바 위에 안내가 뜨게 */
 .r3-page .b1-notice {
   bottom: calc(var(--tabbar-height) + 16px + env(safe-area-inset-bottom));
+}
+
+/* 큰글씨 모드 (2026-11-19): 탭 글자가 길면 두 줄로 내려가게 해요 */
+:root[data-text-size='large'] .r3-tab {
+  height: auto;
+  min-height: 56px;
+  padding: 6px 4px;
+  white-space: normal;
 }
