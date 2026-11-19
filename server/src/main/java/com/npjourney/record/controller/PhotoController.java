@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -36,6 +37,12 @@ public class PhotoController {
             @RequestParam(required = false) String takenAtOverride) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResultDto.ok(photoService.upload(journeyId, file, memo, takenAtOverride)));
+    }
+
+    /** PHO-05 사진 목록 조회. 읽기만 하고 매칭 상태는 바꾸지 않는다(정렬은 PHO-02 와 같다). */
+    @GetMapping("/api/v1/journeys/{journeyId}/photos")
+    public ApiResultDto<List<PhotoResponseDto>> list(@PathVariable UUID journeyId) {
+        return ApiResultDto.ok(photoService.list(journeyId));
     }
 
     @PostMapping("/api/v1/journeys/{journeyId}/photos/auto-match")

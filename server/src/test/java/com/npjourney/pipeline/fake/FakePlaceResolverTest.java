@@ -3,6 +3,9 @@ package com.npjourney.pipeline.fake;
 import static com.npjourney.pipeline.support.SessionConditionFixtures.withRegion;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import com.npjourney.common.dto.GeoPointDto;
 import com.npjourney.common.enums.ParkName;
@@ -11,6 +14,8 @@ import com.npjourney.common.enums.PlaceType;
 import com.npjourney.common.exception.BusinessException;
 import com.npjourney.common.exception.ErrorCode;
 import com.npjourney.pipeline.dto.PlaceCandidateDto;
+import com.npjourney.place.repository.LocalPoiRepository;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -20,7 +25,16 @@ import org.junit.jupiter.params.provider.EnumSource;
 @DisplayName("FakePlaceResolver")
 class FakePlaceResolverTest {
 
-	private final FakePlaceResolver resolver = new FakePlaceResolver();
+	/** DB 에 LOCAL_POI 가 하나도 없는 상태: 샘플에 없는 LOCAL_POI 는 PLACE_NOT_FOUND 여야 한다. */
+	private final LocalPoiRepository localPoiRepository = emptyLocalPoiRepository();
+
+	private final FakePlaceResolver resolver = new FakePlaceResolver(localPoiRepository);
+
+	private static LocalPoiRepository emptyLocalPoiRepository() {
+		LocalPoiRepository repository = mock(LocalPoiRepository.class);
+		when(repository.findById(any())).thenReturn(Optional.empty());
+		return repository;
+	}
 
 	// Handoff 2.5 의 샘플 장소 표 (기대값을 구현 상수 import 없이 직접 적는다)
 	@ParameterizedTest(name = "AC-E21: {0}/{1} {2} 를 조회하면 (type, id, name, category, point) 가 일치한다")

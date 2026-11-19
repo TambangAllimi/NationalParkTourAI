@@ -1,0 +1,53 @@
+{
+  "id": "THM-01",
+  "description": "테마 카드 목록(D-1). 공개 API(토큰 없음). region(NAEJANGSAN/DEOGYUSAN)을 주면 그 권역 + 권역 무관(region=null) 테마, 없으면 전체를 sort_order 오름차순(같으면 themeId 오름차순)으로 돌려준다. 각 테마에 theme_card_course 로 묶인 코스 요약(courseId 오름차순)이 붙고, 묶인 코스가 없으면 빈 배열이다. 테마가 없으면 data 는 빈 배열이며 서버가 임의 테마를 만들지 않는다. introStory·miniTimeline·imageUrl 은 DB 값 그대로이며 null 일 수 있다(imageUrl null 이면 클라이언트 기본 이미지). 잘못된 region 은 400 INVALID_REQUEST. 값은 예시이며 키 집합이 계약이다.",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/themes",
+    "query": {
+      "region": "선택. NAEJANGSAN | DEOGYUSAN"
+    },
+    "headers": {},
+    "body": null
+  },
+  "responses": {
+    "200": {
+      "success": true,
+      "data": [
+        {
+          "themeId": 1,
+          "themeName": "(예시) 테마 이름",
+          "region": "NAEJANGSAN",
+          "introStory": null,
+          "miniTimeline": null,
+          "imageUrl": null,
+          "courses": [
+            {
+              "courseId": 12,
+              "parkName": "NAEJANGSAN",
+              "region": "JEONGEUP",
+              "courseName": "(예시) 코스 이름",
+              "difficulty": "EASY",
+              "distanceKm": 2.5,
+              "durationMin": 90,
+              "slopeType": null,
+              "lat": 35.49,
+              "lng": 126.88,
+              "source": "PLAN_A_OFFICIAL",
+              "sourceUrl": null
+            }
+          ]
+        }
+      ],
+      "error": null
+    },
+    "400": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "INVALID_REQUEST",
+        "message": "요청 값이 올바르지 않습니다."
+      }
+    }
+  }
+}

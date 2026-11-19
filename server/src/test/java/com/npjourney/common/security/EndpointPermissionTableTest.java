@@ -31,9 +31,10 @@ import org.springframework.mock.web.MockServletContext;
 class EndpointPermissionTableTest {
 
 	private static final Set<String> PUBLIC_KEYS = Set.of("POST /api/v1/auth/signup", "POST /api/v1/auth/login",
-			"POST /api/v1/users/guest");
+			"POST /api/v1/users/guest", "GET /api/v1/themes", "GET /api/v1/themes/{themeId}",
+			"GET /api/v1/places/{placeType}/{placeRefId}");
 	private static final Set<Integer> SUCCESS_STATUSES = Set.of(200, 201);
-	private static final Ctx SAMPLE = new Ctx("user-1", "session-1", "session-2", "journey-1", "77", "88", 5L, "login1",
+	private static final Ctx SAMPLE = new Ctx("user-1", "session-1", "session-2", "journey-1", "77", "88", 5L, 6L, "login1",
 			"Passw0rd!");
 
 	static Stream<Row> rows() {
@@ -108,7 +109,7 @@ class EndpointPermissionTableTest {
 	}
 
 	@Test
-	@DisplayName("AC-MG-W8 공개 행은 정확히 signup·login·guest 세 개이고, 공개 행의 무토큰 칸은 성공이다")
+	@DisplayName("AC-MG-W8 공개 행은 정확히 signup·login·guest 세 개와 THM-01·02 테마 조회 두 개, 장소 상세 한 개이고, 공개 행의 무토큰 칸은 성공이다")
 	void publicRowsAreExactlyTheThreeAuthEntryPoints() {
 		Set<String> publicKeys = ROWS.stream().filter(Row::isPublic).map(Row::key).collect(Collectors.toSet());
 

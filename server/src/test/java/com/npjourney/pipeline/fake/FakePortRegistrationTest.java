@@ -1,6 +1,7 @@
 package com.npjourney.pipeline.fake;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 import com.npjourney.pipeline.port.CandidateSearch;
 import com.npjourney.pipeline.port.ConditionExtraction;
@@ -10,8 +11,11 @@ import com.npjourney.pipeline.port.RatingWeightProvider;
 import com.npjourney.pipeline.port.ReasonGeneration;
 import com.npjourney.pipeline.port.TravelTimeService;
 import com.npjourney.pipeline.port.WeatherClient;
+import com.npjourney.place.repository.LocalPoiRepository;
 import java.lang.reflect.Constructor;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,6 +31,20 @@ import org.springframework.stereotype.Component;
 class FakePortRegistrationTest {
 
 	private static final String FAKE_PROFILE = "fake";
+
+	/**
+	 * 기본은 {@code @Profile("fake")} 다. FakeWeatherClient 는 live-weather 프로필을 켜면 실제 기상청 클라이언트로 바뀌도록
+	 * {@code "fake & !live-weather"} 를 쓴다.
+	 */
+	private static final Map<Class<?>, String> PROFILE_EXCEPTIONS = Map.of(FakeWeatherClient.class,
+			"fake & !live-weather");
+
+	/**
+	 * 기본은 인자 없는 생성자다. FakePlaceResolver 는 샘플에 없는 LOCAL_POI 를 DB 에서 찾으려고 LocalPoiRepository 하나를
+	 * 받는다(외부 API·LLM 의존은 여전히 없다).
+	 */
+	private static final Map<Class<?>, List<Class<?>>> CONSTRUCTOR_EXCEPTIONS = Map.of(FakePlaceResolver.class,
+			List.of(LocalPoiRepository.class));
 
 	/** 테스트 전용 설정: 앱 전체 스캔 없이 fake 패키지만 컴포넌트 스캔한다. */
 	@Configuration
@@ -54,18 +72,20 @@ class FakePortRegistrationTest {
 	}
 
 	private static ApplicationContextRunner runner() {
-		return new ApplicationContextRunner().withUserConfiguration(FakeScanConfig.class);
+		// Fake 가 받는 저장소는 JPA 없이 mock 으로 준다(빈 개수 규칙만 본다).
+		return new ApplicationContextRunner().withUserConfiguration(FakeScanConfig.class)
+				.withBean(LocalPoiRepository.class, () -> mock(LocalPoiRepository.class));
 	}
 
 	// ---- AC-E25 ----
 
-	@ParameterizedTest(name = "AC-E25: {0} 에는 @Profile(\"fake\") 가 붙어 있다")
+	@ParameterizedTest(name = "AC-E25: {0} 에는 @Profile(\"fake\") 가 붙어 있다(FakeWeatherClient 는 \"fake & !live-weather\")")
 	@MethodSource("portFakes")
 	void fakeHasFakeProfile(PortFake portFake) {
 		Profile profile = portFake.fake().getAnnotation(Profile.class);
 
 		assertThat(profile).isNotNull();
-		assertThat(profile.value()).containsExactly(FAKE_PROFILE);
+		assertThat(profile.value()).containsExactly(PROFILE_EXCEPTIONS.getOrDefault(portFake.fake(), FAKE_PROFILE));
 	}
 
 	@ParameterizedTest(name = "AC-E25: {0} 에는 @Component 가 붙어 있다")
@@ -74,13 +94,15 @@ class FakePortRegistrationTest {
 		assertThat(portFake.fake().isAnnotationPresent(Component.class)).isTrue();
 	}
 
-	@ParameterizedTest(name = "AC-E25: {0} 의 선언된 생성자는 모두 인자가 없다")
+	@ParameterizedTest(name = "AC-E25: {0} 의 선언된 생성자는 모두 인자가 없다(FakePlaceResolver 는 LocalPoiRepository 하나)")
 	@MethodSource("portFakes")
 	void fakeConstructorsTakeNoArguments(PortFake portFake) {
 		Constructor<?>[] constructors = portFake.fake().getDeclaredConstructors();
+		List<Class<?>> expected = CONSTRUCTOR_EXCEPTIONS.getOrDefault(portFake.fake(), List.of());
 
 		assertThat(constructors).isNotEmpty();
-		assertThat(Arrays.stream(constructors).map(Constructor::getParameterCount)).containsOnly(0);
+		assertThat(Arrays.stream(constructors).map(constructor -> List.of(constructor.getParameterTypes())))
+				.containsOnly(expected);
 	}
 
 	@ParameterizedTest(name = "AC-E25: {0} 은 해당 포트를 구현한다")
