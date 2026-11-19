@@ -12,6 +12,7 @@ import { createJourney } from '../api/journeyApi.js'
 import { TRANSPORT_OPTIONS } from './discover/discoverOptions.js'
 import { THEME_IMAGES } from '../data/themeImages.js'
 import { useRefineInput } from './refine/useRefineInput.js'
+import { journeyUrl } from './journey/journeyLocation.js'
 import {
   QUICK_ANSWER_OPTIONS,
   WALK_LEVEL_SUMMARY,
@@ -32,7 +33,8 @@ import './RefinePage.css'
   'Journey 만들기' (mock/실제 전환은 api 파일 안에서)
     추가 요청 있음: SES-02 POST /api/v1/sessions/extract → JRN-01 POST /api/v1/journeys
     추가 요청 없음: JRN-01만
-    → B-1로 JRN-01 응답의 journeyId를 넘겨요.
+    → B-1로 JRN-01 응답의 journeyId와 sessionId를 주소(query)와 state로 넘겨요.
+      (주소에 있어야 B-1 새로고침 · 주소 직접 입력에서도 같은 여행 · 조건을 다시 읽어요)
 
   이미지
   - 상단 배경: D-1/D-1a에서 고른 테마(conditions.themeId)의 이미지
@@ -96,9 +98,11 @@ function RefinePage() {
       }
       const journey = await createJourney(sessionId, { durationType: conditions.durationType })
 
-      navigate('/journey', {
+      navigate(journeyUrl('/journey', { journeyId: journey.journeyId, sessionId }), {
         state: {
           journeyId: journey.journeyId,
+          sessionId,
+          // 아래 화면 값은 mock 모드 조건 요약에만 써요. 실제 모드 B-1은 서버(SES-03)에서 다시 읽어요.
           conditions,
           // B-1·M-2 조건 요약 칩은 지금처럼 화면 글자를 받아요 (서버 코드값 아님)
           quickAnswers: quickAnswerLabels(extract.quickAnswers),

@@ -9,7 +9,12 @@ import { getThemeDetail } from '../api/themeApi.js'
 import { createSession } from '../api/sessionApi.js'
 import { toSessionRequest } from '../api/sessionAdapters.js'
 
-import { useTripConditions, getAvailableTimeError, getMissingTripFields } from './discover/useTripConditions.js'
+import {
+  PREFILL_STATUS,
+  useTripConditions,
+  getAvailableTimeError,
+  getMissingTripFields,
+} from './discover/useTripConditions.js'
 import { PARK_LABELS } from './discover/discoverOptions.js'
 import PurposeField from './discover/sections/PurposeField.jsx'
 import { DateField, AvailableTimeField } from './discover/sections/ScheduleFields.jsx'
@@ -30,9 +35,32 @@ import './DiscoverPage.css'
 
   D-1 / D-1a에서 넘어온 값: location.state = { themeId } 또는 { parkId }
 
+  기본 취향: mock 모드는 임시 취향, 실제 모드는 USR-04 프리필 (useTripConditions · discover/prefillConditions.js)
+    상단 안내 카드는 불러오기 상태(PREFILL_COPY)에 맞춰 바뀌어요.
+
   '다음 단계': SES-01 POST /api/v1/sessions (api/sessionApi.js, mock/실제는 api 안에서 전환)
     → D-4로 { conditions, sessionId } 를 넘겨요. 실패하면 D-3에 머물고 오류 문구를 보여줘요.
 */
+// 상단 안내 카드 문구 (불러오기 상태별). NONE이면 카드를 보여주지 않아요.
+const PREFILL_COPY = {
+  [PREFILL_STATUS.LOADING]: {
+    title: '저장한 취향을 불러오는 중이에요.',
+    description: '먼저 골라도 괜찮아요. 고른 값은 그대로 둘게요.',
+  },
+  [PREFILL_STATUS.LOADED]: {
+    title: '지난 여행에서 저장한 취향을 불러왔어요.',
+    description: '이번 여행에 맞게 바꿀 수 있어요.',
+  },
+  [PREFILL_STATUS.EMPTY]: {
+    title: '아직 저장한 취향이 없어요.',
+    description: '이번 여행 조건을 직접 골라 주세요. 내 정보에서 취향을 저장하면 다음부터 미리 채워 드려요.',
+  },
+  [PREFILL_STATUS.ERROR]: {
+    title: '저장한 취향을 불러오지 못했어요.',
+    description: '아래 조건을 직접 입력해도 여행을 만들 수 있어요.',
+  },
+}
+
 function DiscoverPage() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -40,12 +68,15 @@ function DiscoverPage() {
   const parkId = location.state?.parkId ?? null
   // D-4에서 뒤로 돌아오면 그때 입력값(conditions)이 이 화면 기록에 들어 있어요 (handleNext 참고)
   const restoredConditions = location.state?.conditions ?? null
+  const restoredPrefillStatus = location.state?.prefillStatus ?? null
 
   const {
     conditions,
+    prefillStatus,
     setField,
     setAccommodationNeeded,
-  } = useTripConditions({ themeId, parkId, restoredConditions })
+  } = useTripConditions({ themeId, parkId, restoredConditions, restoredPrefillStatus })
+  const prefillCopy = PREFILL_COPY[prefillStatus] ?? null
 
   // 테마를 고르고 들어왔으면 '1. 목적'에 테마 이름을 채워요. (D-1a와 같은 임시 데이터 사용)
   // 테마 데이터에 region이 적혀 있을 때만 그 권역을 조건(region)에 넣어요. → SES-01 region으로 전송
@@ -96,7 +127,7 @@ function DiscoverPage() {
       const session = await createSession(toSessionRequest(conditions))
       // D-4로 가기 전에 지금 D-3 기록에 입력값을 남겨 둬요. (D-1/D-1a에서 받은 themeId·parkId는 그대로)
       // → D-4에서 뒤로가기(navigate(-1))를 하면 이 기록으로 돌아와 입력값이 복원돼요. 브라우저 뒤로가기도 같아요.
-      navigate('/discover', { replace: true, state: { ...location.state, conditions } })
+      navigate('/discover', { replace: true, state: { ...location.state, conditions, prefillStatus } })
       navigate('/discover/refine', { state: { conditions, sessionId: session.sessionId } })
     } catch (error) {
       // 서버 업무 오류는 그 문구, 연결 실패는 연결 문구, 그 밖은 공통 문구
@@ -110,11 +141,12 @@ function DiscoverPage() {
       <Header title="여행 조건 입력" onBack={() => navigate(-1)} />
 
       <main className="d3-content">
-        {/* TODO: USR-04 프리필 API 연결 후, 불러온 값이 있을 때만 보여주기 */}
-        <Card
-          title="지난 여행에서 저장한 취향을 불러왔어요."
-          description="이번 여행에 맞게 바꿀 수 있어요."
-        />
+        {/* 기본 취향 불러오기 안내 (mock: 늘 '불러왔어요', 실제: USR-04 결과에 따라) */}
+        {prefillCopy && (
+          <div role={prefillStatus === PREFILL_STATUS.ERROR ? 'alert' : 'status'}>
+            <Card title={prefillCopy.title} description={prefillCopy.description} />
+          </div>
+        )}
 
         <div className="d3-fields">
           <PurposeField
