@@ -5,7 +5,13 @@ import Header from '../components/common/Header.jsx'
 import Badge from '../components/common/Badge.jsx'
 import Button from '../components/common/Button.jsx'
 import TabBar from '../components/common/TabBar.jsx'
-import { THEME_NOT_READY_MESSAGE, canStartWithTheme, getThemeDetail } from '../api/themeApi.js'
+import { getErrorMessage } from '../api/apiClient.js'
+import {
+  THEME_NOT_READY_MESSAGE,
+  canStartWithTheme,
+  getThemeDetail,
+  isThemeNotFound,
+} from '../api/themeApi.js'
 
 import './ThemeDetailPage.css'
 
@@ -13,7 +19,10 @@ import './ThemeDetailPage.css'
   D-1a 테마 상세·스토리 (Figma node 3:588)
 
   주소: /themes/:themeId  (D-1 테마 카드를 누르면 들어와요)
-  데이터: api/themeApi.js의 getThemeDetail()  ← 지금은 임시 데이터, 나중에 API로 교체
+  데이터: api/themeApi.js의 getThemeDetail()  ← mock: 임시 데이터 / 실제: THM-02 (DB 테마)
+  주소로 바로 들어오거나 새로고침해도 themeId로 다시 불러요.
+  - 없는 테마(404 THEME_NOT_FOUND · 실제 모드의 글자 id) → '테마 정보를 찾을 수 없어요' + 다른 테마 보기
+  - 불러오기 실패(연결 · 서버 오류) → '테마 정보를 불러오지 못했어요' + 다시 시도
   화면은 영역별 작은 컴포넌트(ThemeHero, MiniItinerary ...)로 나눠서 디자인이 바뀌면 그 부분만 고치면 돼요.
 */
 
@@ -29,27 +38,29 @@ function ThemeDetailPage() {
   const navigate = useNavigate()
 
   // 어떤 themeId의 결과인지 함께 저장해서, 주소가 바뀌면 자동으로 '불러오는 중'이 돼요.
-  const [result, setResult] = useState({ themeId: null, theme: null, error: null })
+  const [reloadCount, setReloadCount] = useState(0)
+  const requestKey = `${themeId}|${reloadCount}`
+  const [result, setResult] = useState({ key: null, theme: null, error: null })
 
   useEffect(() => {
-    let ignore = false
+    const controller = new AbortController()
 
-    getThemeDetail(themeId)
+    getThemeDetail(themeId, { signal: controller.signal })
       .then((theme) => {
-        if (!ignore) setResult({ themeId, theme, error: null })
+        if (!controller.signal.aborted) setResult({ key: requestKey, theme, error: null })
       })
       .catch((error) => {
-        if (!ignore) setResult({ themeId, theme: null, error })
+        if (!controller.signal.aborted) setResult({ key: requestKey, theme: null, error })
       })
 
-    // 화면을 떠나거나 themeId가 바뀌면 이전 응답은 무시해요.
-    return () => {
-      ignore = true
-    }
-  }, [themeId])
+    // 화면을 떠나거나 themeId가 바뀌면 이전 요청을 멈추고 응답은 무시해요.
+    return () => controller.abort()
+  }, [themeId, requestKey])
 
-  const isLoading = result.themeId !== themeId
+  const isLoading = result.key !== requestKey
   const { theme, error } = result
+  const notFound = Boolean(error) && isThemeNotFound(error)
+  const retry = () => setReloadCount((count) => count + 1)
 
   const goHome = () => navigate('/home')
 
@@ -63,7 +74,8 @@ function ThemeDetailPage() {
       setNotReadyThemeId(themeId)
       return
     }
-    navigate('/discover', { state: { themeId } })
+    // mock은 'healing' 같은 글자, 실제는 DB 숫자 id를 넘겨요
+    navigate('/discover', { state: { themeId: theme.themeId ?? themeId } })
   }
 
   return (
@@ -73,9 +85,19 @@ function ThemeDetailPage() {
       <main className="d1a-content">
         {isLoading && <p className="d1a-status">테마를 불러오는 중이에요.</p>}
 
-        {!isLoading && error && (
+        {!isLoading && notFound && (
           <>
             <p className="d1a-status">테마 정보를 찾을 수 없어요.</p>
+            <Button variant="secondary" onClick={goHome}>
+              다른 테마 보기
+            </Button>
+          </>
+        )}
+
+        {!isLoading && error && !notFound && (
+          <>
+            <p className="d1a-status">{getErrorMessage(error, '테마 정보를 불러오지 못했어요.')}</p>
+            <Button onClick={retry}>다시 시도</Button>
             <Button variant="secondary" onClick={goHome}>
               다른 테마 보기
             </Button>
@@ -88,7 +110,11 @@ function ThemeDetailPage() {
             <BandaliGreeting />
             <ThemeStory theme={theme} />
             <ThemeTags tags={theme.tags} />
-            <MiniItinerary items={theme.previewItems} />
+            <MiniItinerary
+              title={theme.itineraryTitle}
+              timeline={theme.miniTimeline}
+              items={theme.previewItems}
+            />
             <ThemeSummary
               duration={theme.estimatedDurationLabel}
               difficulty={theme.difficultyLabel}
@@ -174,29 +200,37 @@ function ThemeTags({ tags = [] }) {
   )
 }
 
-function MiniItinerary({ items = [] }) {
-  if (items.length === 0) return null
+// mock: '체류 약 40분 · 탐방·자연' / 실제: 코스 요약('약 90분 · 2.5km · 쉬움', 값이 없으면 빈 칸)
+function itineraryMeta(item) {
+  if (item.meta !== undefined) return item.meta
+  return item.stayMinutes != null ? `체류 약 ${item.stayMinutes}분 · ${item.category}` : ''
+}
+
+// 실제 모드: DB의 미니 타임라인 문구(miniTimeline)와 테마에 묶인 탐방 코스(courses)를 보여줘요
+function MiniItinerary({ title = '미니 일정 미리보기', timeline = null, items = [] }) {
+  if (items.length === 0 && !timeline) return null
 
   return (
     <section className="d1a-itinerary">
-      <h2 className="d1a-itinerary-title">미니 일정 미리보기</h2>
+      <h2 className="d1a-itinerary-title">{title}</h2>
+      {timeline && <p className="d1a-itinerary-timeline">{timeline}</p>}
 
-      <ol className="d1a-itinerary-list">
-        {items.map((item, index) => (
-          <li key={item.name} className="d1a-itinerary-step">
-            <span className="d1a-itinerary-number">
-              {String(index + 1).padStart(2, '0')}
-            </span>
-
-            <div className="d1a-itinerary-text">
-              <span className="d1a-itinerary-name">{item.name}</span>
-              <span className="d1a-itinerary-meta">
-                체류 약 {item.stayMinutes}분 · {item.category}
+      {items.length > 0 && (
+        <ol className="d1a-itinerary-list">
+          {items.map((item, index) => (
+            <li key={item.key ?? item.name} className="d1a-itinerary-step">
+              <span className="d1a-itinerary-number">
+                {String(index + 1).padStart(2, '0')}
               </span>
-            </div>
-          </li>
-        ))}
-      </ol>
+
+              <div className="d1a-itinerary-text">
+                <span className="d1a-itinerary-name">{item.name}</span>
+                {itineraryMeta(item) && <span className="d1a-itinerary-meta">{itineraryMeta(item)}</span>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
     </section>
   )
 }

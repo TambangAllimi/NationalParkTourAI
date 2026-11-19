@@ -116,7 +116,8 @@ function RefinePage() {
   }
 
   const summaryLabels = getSummaryLabels(conditions)
-  const heroImage = THEME_IMAGES[conditions.themeId] ?? null
+  // mock: 글자 테마 id의 이미지 / 실제: D-3에서 받은 DB 테마 사진(themeImageUrl). 둘 다 없으면 초록 그라데이션
+  const heroImage = THEME_IMAGES[conditions.themeId] ?? conditions.themeImageUrl ?? null
 
   return (
     <div className="d4-page">

@@ -6,7 +6,6 @@ import Header from '../components/common/Header.jsx'
 import { getErrorMessage } from '../api/apiClient.js'
 import { changeJourneyStatus } from '../api/journeyApi.js'
 import { completeJourneyItem, uncompleteJourneyItem } from '../api/journeyLiveApi.js'
-import { peekJourneyRecord } from '../api/journeyRecordApi.js'
 import JourneyMapArea from './journey/JourneyMapArea.jsx'
 import JourneySummary from './journey/JourneySummary.jsx'
 import TempNotice from './journey/TempNotice.jsx'
@@ -17,6 +16,7 @@ import EndJourneyConfirm from './manage/EndJourneyConfirm.jsx'
 import { getJourneyRuntime, saveJourneyRuntime } from './manage/journeyRuntimeStore.js'
 import MemorySection from './manage/MemorySection.jsx'
 import ProgressChecklist from './manage/ProgressChecklist.jsx'
+import { useJourneyPhotos } from './record/useJourneyPhotos.js'
 import ReplanEntry from './manage/ReplanEntry.jsx'
 import ReplanCompareSheet from './manage/replan/ReplanCompareSheet.jsx'
 import ReplanRequestSheet from './manage/replan/ReplanRequestSheet.jsx'
@@ -258,7 +258,8 @@ function JourneyProgressLivePage() {
   )
 
   const goList = () => navigate('/journeys', { state: { tab: isEnded ? 'COMPLETED' : 'IN_PROGRESS' } })
-  const recordPhotos = journey ? peekJourneyRecord(journey.journeyId)?.photos ?? [] : []
+  // 오늘의 추억: 서버에 저장된 사진(PHO-05). 다른 여행의 늦은 응답은 훅에서 버려요.
+  const photos = useJourneyPhotos(journey?.journeyId ?? null)
   const busy = pending !== null
 
   return (
@@ -367,7 +368,12 @@ function JourneyProgressLivePage() {
               showDayNo={isMultiDay}
             />
 
-            <MemorySection photos={recordPhotos} onAddPhoto={canEdit ? () => openRecord('IN_PROGRESS') : null} />
+            <MemorySection
+              photos={photos.photos}
+              status={photos.status}
+              onRetry={photos.retry}
+              onAddPhoto={canEdit ? () => openRecord('IN_PROGRESS') : null}
+            />
 
             {isEnded && (
               <section className="m1-ended" role="status">

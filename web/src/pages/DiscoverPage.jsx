@@ -94,6 +94,8 @@ function DiscoverPage() {
         const park = PARK_LABELS[theme.region]
         setField('purpose', park ? `${theme.themeName} · ${park}` : theme.themeName)
         if (theme.region && !parkId) setField('region', theme.region)
+        // 실제 모드 DB 테마 사진 주소 (D-4 상단 배경용. 없으면 null → 초록 배경)
+        if (theme.imageUrl) setField('themeImageUrl', theme.imageUrl)
       })
       .catch(() => {
         // 테마를 못 찾으면 기본값을 그대로 둬요.

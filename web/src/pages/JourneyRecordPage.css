@@ -673,3 +673,61 @@
   flex-direction: column;
   gap: 10px;
 }
+
+/* 사진 메모 · 업로드 실패 이유 (2026-11-19, PHO-04) */
+.r1-photo-memo-text {
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.r1-photo-fail-reason {
+  color: #A0522D;
+  overflow-wrap: anywhere;
+}
+
+.r1-photo-action.is-quiet {
+  color: var(--b1-muted);
+  font-weight: var(--font-weight-regular, 400);
+}
+
+.r1-photo-memo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  margin-top: 16px;
+}
+
+.r1-photo-memo-label {
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.r1-photo-memo-input {
+  width: 100%;
+  padding: 10px 12px;
+
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--input-radius);
+
+  font-family: var(--font-family-base);
+  font-size: 16px; /* iOS 확대 방지 */
+  line-height: 1.5;
+
+  resize: vertical;
+}
+
+.r1-photo-memo-input:focus {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -1px;
+}
+
+.r1-photo-memo-count {
+  align-self: flex-end;
+
+  color: var(--b1-muted);
+  font-size: 12px;
+}

@@ -13,6 +13,11 @@ export default defineConfig({
         target: process.env.NPJ_API_ORIGIN || 'http://localhost:8080',
         changeOrigin: true,
       },
+      // R-1 사진: 서버가 돌려주는 fileUrl(/uploads/photos/...)도 Spring Boot가 보내줘요.
+      '/uploads': {
+        target: process.env.NPJ_API_ORIGIN || 'http://localhost:8080',
+        changeOrigin: true,
+      },
     },
   },
 })

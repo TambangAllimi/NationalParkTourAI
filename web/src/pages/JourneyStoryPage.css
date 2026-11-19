@@ -602,3 +602,19 @@
 .r2-missing p {
   margin: 0;
 }
+
+/* 실제 모드: 사진 불러오기 실패 → 다시 시도 (2026-11-19) */
+.r2-photo-retry {
+  padding: 0;
+
+  background: none;
+  color: var(--color-primary);
+  border: none;
+
+  font-family: var(--font-family-base);
+  font-size: inherit;
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+
+  cursor: pointer;
+}

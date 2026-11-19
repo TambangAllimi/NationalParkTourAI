@@ -6,10 +6,15 @@ import Header from '../components/common/Header.jsx'
 import { USE_MOCK_API, getErrorMessage } from '../api/apiClient.js'
 import { getJourney, saveJourneyMemo } from '../api/journeyApi.js'
 import {
+  CAN_UNLINK_PHOTO,
+  SERVER_PHOTO_ACCEPT,
+  autoMatchServerPhotos,
   getJourneyRecord,
   matchJourneyPhoto,
   saveJourneyRecord,
+  updateJourneyPhotoMemo,
   uploadJourneyPhotos,
+  uploadServerPhoto,
 } from '../api/journeyRecordApi.js'
 import { generateJourneyStory, getJourneyStory, peekJourneyStory } from '../api/journeyStoryApi.js'
 import { writeJourneyRecord } from '../mocks/data/journeyRecords.js'
@@ -21,6 +26,7 @@ import PhotoMatchSheet from './record/PhotoMatchSheet.jsx'
 import PhotoRecordSection from './record/PhotoRecordSection.jsx'
 import RecordRoleIntro from './record/RecordRoleIntro.jsx'
 import VisitReview from './record/VisitReview.jsx'
+import { upsertPhotos, useJourneyPhotos } from './record/useJourneyPhotos.js'
 import {
   MATCH_STATUS,
   buildStoryInput,
@@ -62,12 +68,21 @@ import './JourneyRecordPage.css'
       이미 여행기가 있으면('AI 여행기 보기') 저장할 길이 없으니 메모 칸은 읽기 전용이에요.
       저장 중엔 버튼·입력칸을 잠그고, 실패하면 입력한 글과 화면을 그대로 두고 다시 시도할 수 있어요.
   - 처음 조회 실패: 메모 칸을 그리지 않고 '다시 시도'만 보여줘요 → 빈 값으로 서버 메모를 덮어쓰지 않아요.
-  - 사진 업로드·연결과 AI 여행기는 아직 mock 그대로예요.
+  - 사진 (2026-11-19): 들어올 때 PHO-05 GET으로 서버 사진을 읽어요(자동 매칭 API를 조회용으로 부르지 않아요).
+      사진 추가 → 브라우저 미리보기(올리는 중) → PHO-01 업로드 성공한 사진만 서버 사진으로 바꿔요 → PHO-02 자동 연결
+      업로드 실패한 사진은 '업로드 실패'로 남고(서버에 저장된 것처럼 보이지 않음) 다시 올리거나 목록에서 뺄 수 있어요.
+      '연결·메모 수정' 시트: 실제 방문 장소로 연결(PHO-03) · 사진 메모(PHO-04). 연결 해제·사진 삭제 API는 없어서 막아 둬요.
+      다른 여행으로 바뀌면 이전 여행의 늦은 응답은 화면에 넣지 않아요.
 
   주소 뒤 임시 확인용: ?photoUpload=ERROR / ?recordSave=ERROR / ?story=ERROR (여행기 생성 실패)
   (M-1 주소에 붙이면 M-1 → R-1 → R-2까지 그대로 넘어가요)
 */
 const IDLE = { status: 'idle', error: '' }
+
+// 서버 오류 문구 앞의 'file: ' 같은 필드 이름은 빼고 보여줘요
+function photoErrorMessage(error, fallback) {
+  return getErrorMessage(error, fallback).replace(/^[A-Za-z]+: /, '')
+}
 // 실제 API 모드: Journey·방문 완료·여행 상태·메모를 서버(JRN-02/05) 기준으로 써요
 const SERVER_MODE = !USE_MOCK_API
 
@@ -110,6 +125,17 @@ function JourneyRecordPage() {
   const creatingRef = useRef(false)
   // 업로드 다시 시도용 원본 파일 (화면 실행 중에만)
   const filesRef = useRef(new Map())
+  // 실제 모드 사진: 서버 목록(PHO-05) + 아직 서버에 없는 사진(올리는 중 · 업로드 실패, 브라우저 미리보기)
+  const serverPhotos = useJourneyPhotos(journeyId, { enabled: SERVER_MODE })
+  const replaceServerPhotos = serverPhotos.replacePhotos
+  const [pendingPhotos, setPendingPhotos] = useState([]) // [{ ...photo, journeyId }]
+  const [photoNote, setPhotoNote] = useState({ journeyId: null, text: '' }) // 자동 연결 실패 안내
+  const [photoSave, setPhotoSave] = useState(IDLE) // 연결·메모 저장 상태 (시트 안)
+  // 지금 보고 있는 여행 (업로드가 끝났을 때 다른 여행으로 바뀌었는지 확인)
+  const journeyIdRef = useRef(journeyId)
+  useEffect(() => {
+    journeyIdRef.current = journeyId
+  }, [journeyId])
 
   // Journey: 보관함에 없을 때만 불러와요 (실제 모드는 보관함을 안 쓰니 항상 서버 조회)
   // 실제 모드: completedKeys는 서버 items[].completed 기준(getInitialCompletedKeys)이에요.
@@ -156,7 +182,13 @@ function JourneyRecordPage() {
   const isCompleted = mode === 'COMPLETED'
   const completedKeys = useMemo(() => loaded?.completedKeys ?? [], [loaded])
   const visitedStops = useMemo(() => getVisitedStops(journey, completedKeys), [journey, completedKeys])
-  const photos = useMemo(() => record?.photos ?? [], [record])
+  const photos = useMemo(
+    () =>
+      SERVER_MODE
+        ? [...serverPhotos.photos, ...pendingPhotos.filter((photo) => photo.journeyId === journeyId)]
+        : record?.photos ?? [],
+    [record, serverPhotos.photos, pendingPhotos, journeyId],
+  )
   const { groups, unlinked, resolved } = useMemo(() => groupPhotos(photos, visitedStops), [photos, visitedStops])
   const serverMemo = journey?.memo ?? ''
   const memo = SERVER_MODE
@@ -220,6 +252,73 @@ function JourneyRecordPage() {
     }
   }
 
+  /*
+    실제 모드 업로드: 사진마다 PHO-01 → 성공한 사진만 서버 사진(서버 photoId · fileUrl)으로 바꿔요.
+    한 장이라도 성공하면 PHO-02 자동 연결 결과(사진 전체)로 목록을 맞춰요.
+    끝났을 때 다른 여행 화면이면 결과를 이 화면에 넣지 않아요(서버에는 원래 여행으로 저장돼요).
+  */
+  const runServerUpload = async (targets) => {
+    const targetJourneyId = journeyId
+    setUpload({ status: 'uploading', error: '' })
+    setPhotoNote({ journeyId: null, text: '' })
+    const results = await Promise.all(
+      targets.map(async (target) => {
+        try {
+          if (!target.file) throw new Error('NO_FILE')
+          return { target, photo: await uploadServerPhoto(targetJourneyId, target.file) }
+        } catch (error) {
+          return { target, error }
+        }
+      }),
+    )
+    const byClientId = new Map(results.map((result) => [result.target.clientId, result]))
+    setPendingPhotos((list) =>
+      list.flatMap((photo) => {
+        const result = byClientId.get(photo.id)
+        if (!result) return [photo]
+        if (result.photo) {
+          URL.revokeObjectURL(photo.previewUrl)
+          filesRef.current.delete(photo.id)
+          return []
+        }
+        return [
+          {
+            ...photo,
+            uploadStatus: 'FAILED',
+            uploadError: photoErrorMessage(result.error, '사진을 올리지 못했어요.'),
+          },
+        ]
+      }),
+    )
+    if (journeyIdRef.current !== targetJourneyId) return
+
+    const uploaded = results.filter((result) => result.photo).map((result) => result.photo)
+    const failed = results.filter((result) => result.error)
+    if (uploaded.length > 0) {
+      replaceServerPhotos(targetJourneyId, (list) => upsertPhotos(list, uploaded))
+      try {
+        const matched = await autoMatchServerPhotos(targetJourneyId)
+        if (journeyIdRef.current === targetJourneyId) replaceServerPhotos(targetJourneyId, () => matched)
+      } catch {
+        setPhotoNote({
+          journeyId: targetJourneyId,
+          text: '사진은 저장했어요. 자동 연결은 하지 못해서, 방문한 장소를 직접 골라 주세요.',
+        })
+      }
+    }
+    if (journeyIdRef.current !== targetJourneyId) return
+    setUpload(
+      failed.length > 0
+        ? {
+            status: 'error',
+            error: `${failed.length}장을 올리지 못했어요. ${photoErrorMessage(failed[0].error, '')} 다시 올리거나 목록에서 빼 주세요.`
+              .replace(/\s+/g, ' ')
+              .trim(),
+          }
+        : IDLE,
+    )
+  }
+
   const handleAddFiles = (files) => {
     const stamp = Date.now()
     const added = files.map((file, index) => {
@@ -227,38 +326,111 @@ function JourneyRecordPage() {
       filesRef.current.set(id, file)
       return {
         id,
+        journeyId,
         previewUrl: URL.createObjectURL(file), // 브라우저 안에서만 보는 미리보기 주소
         takenAt: null,
         journeyItemId: null,
         matchStatus: MATCH_STATUS.NEEDS_CHECK,
         matchMethod: null,
+        memo: '',
         uploadStatus: 'UPLOADING',
         isSample: false,
       }
     })
+    const targets = added.map((photo) => ({ clientId: photo.id, file: filesRef.current.get(photo.id) }))
+    if (SERVER_MODE) {
+      setPendingPhotos((list) => [...list, ...added])
+      runServerUpload(targets)
+      return
+    }
     updatePhotos((list) => [...list, ...added])
-    runUpload(added.map((photo) => ({ clientId: photo.id, file: filesRef.current.get(photo.id) })))
+    runUpload(targets)
   }
 
   const handleRetryUpload = (photoId) => {
+    const targets = [{ clientId: photoId, file: filesRef.current.get(photoId) ?? null }]
+    if (SERVER_MODE) {
+      setPendingPhotos((list) =>
+        list.map((photo) => (photo.id === photoId ? { ...photo, uploadStatus: 'UPLOADING', uploadError: '' } : photo)),
+      )
+      runServerUpload(targets)
+      return
+    }
     updatePhotos((list) => list.map((photo) => (photo.id === photoId ? { ...photo, uploadStatus: 'UPLOADING' } : photo)))
-    runUpload([{ clientId: photoId, file: filesRef.current.get(photoId) ?? null }])
+    runUpload(targets)
   }
 
-  // 연결 수정: 실제 방문 장소 → 직접 연결 / null → 미연결
-  const handleSelectMatch = async (journeyItemId) => {
-    const photoId = matchTargetId
-    setMatchTargetId(null)
-    await matchJourneyPhoto(photoId, journeyItemId)
-    updatePhotos((list) =>
-      list.map((photo) =>
-        photo.id === photoId
-          ? journeyItemId == null
-            ? { ...photo, journeyItemId: null, matchStatus: MATCH_STATUS.UNMATCHED, matchMethod: null }
-            : { ...photo, journeyItemId, matchStatus: MATCH_STATUS.MANUAL, matchMethod: 'MANUAL' }
-          : photo,
-      ),
+  // 실제 모드: 업로드에 실패한 사진(서버에 없는 브라우저 미리보기)만 목록에서 빼요. 서버 사진 삭제는 아니에요.
+  const handleRemoveFailed = (photoId) => {
+    setPendingPhotos((list) =>
+      list.filter((photo) => {
+        if (photo.id !== photoId) return true
+        URL.revokeObjectURL(photo.previewUrl)
+        filesRef.current.delete(photo.id)
+        return false
+      }),
     )
+    if (upload.status === 'error') setUpload(IDLE)
+  }
+
+  const openPhotoSheet = (photoId) => {
+    setPhotoSave(IDLE)
+    setMatchTargetId(photoId)
+  }
+  const closePhotoSheet = () => {
+    if (photoSave.status === 'saving') return
+    setMatchTargetId(null)
+  }
+
+  /*
+    연결·메모 저장 (시트의 '저장')
+    - mock: journeyItemId null = 미연결로 두기. 임시 보관함에 바로 반영
+    - 실제: 연결이 바뀌었으면 PHO-03, 메모가 바뀌었으면 PHO-04. 성공 응답으로만 화면을 바꿔요.
+            journeyItemId null = 연결은 그대로(연결 해제 API 없음). 실패하면 시트를 열어 둔 채 오류를 보여줘요.
+  */
+  const handleSavePhoto = async ({ journeyItemId, memo }) => {
+    const target = matchTarget
+    if (!target) return
+    const currentItemId = target.linked ? target.journeyItemId : null
+    const linkChanged = journeyItemId !== currentItemId
+    const memoChanged = memo !== (target.memo ?? '')
+
+    if (!SERVER_MODE) {
+      // mock은 예전 '연결하기'처럼 고른 연결을 그대로 저장해요(미연결로 두기 포함)
+      setMatchTargetId(null)
+      await matchJourneyPhoto(target.id, journeyItemId)
+      updatePhotos((list) =>
+        list.map((photo) => {
+          if (photo.id !== target.id) return photo
+          const next = { ...photo, memo }
+          return journeyItemId == null
+            ? { ...next, journeyItemId: null, matchStatus: MATCH_STATUS.UNMATCHED, matchMethod: null }
+            : { ...next, journeyItemId, matchStatus: MATCH_STATUS.MANUAL, matchMethod: 'MANUAL' }
+        }),
+      )
+      return
+    }
+
+    if (photoSave.status === 'saving') return
+    const targetJourneyId = journeyId
+    setPhotoSave({ status: 'saving', error: '' })
+    try {
+      if (linkChanged && journeyItemId != null) {
+        const matched = await matchJourneyPhoto(target.photoId, journeyItemId)
+        replaceServerPhotos(targetJourneyId, (list) => upsertPhotos(list, [matched]))
+      }
+      if (memoChanged) {
+        const updated = await updateJourneyPhotoMemo(target.photoId, memo)
+        replaceServerPhotos(targetJourneyId, (list) => upsertPhotos(list, [updated]))
+      }
+      setPhotoSave(IDLE)
+      setMatchTargetId(null)
+    } catch (error) {
+      setPhotoSave({
+        status: 'error',
+        error: photoErrorMessage(error, '사진 정보를 저장하지 못했어요. 고른 값은 그대로 있어요. 다시 시도해 주세요.'),
+      })
+    }
   }
 
   const handleMemoChange = (value) => {
@@ -374,6 +546,10 @@ function JourneyRecordPage() {
   const memoLocked = isCompleted && Boolean(existingStory)
 
   const isLoading = !loaded || loaded.journeyId !== journeyId || !record || record.journeyId !== journeyId
+  // 실제 모드 사진 영역 상태: 서버 목록을 다 받기 전 · 실패하면 사진 추가를 막아요(빈 목록으로 오해하지 않게)
+  const photoLoad = SERVER_MODE ? { status: serverPhotos.status, onRetry: serverPhotos.retry } : null
+  const photoListReady = !SERVER_MODE || serverPhotos.status === 'ready'
+  const uploadNote = photoNote.journeyId === journeyId ? photoNote.text : ''
 
   return (
     <div className="b1-page r1-page">
@@ -415,9 +591,14 @@ function JourneyRecordPage() {
               unlinked={unlinked}
               uploading={upload.status === 'uploading'}
               error={upload.status === 'error' ? upload.error : ''}
+              note={uploadNote}
+              loadState={photoLoad}
+              canAdd={photoListReady}
+              accept={SERVER_MODE ? SERVER_PHOTO_ACCEPT : 'image/*'}
               onAddFiles={handleAddFiles}
-              onEditMatch={setMatchTargetId}
+              onEditMatch={openPhotoSheet}
               onRetryUpload={handleRetryUpload}
+              onRemoveFailed={SERVER_MODE ? handleRemoveFailed : null}
             />
 
             <VisitReview visitedStops={visitedStops} resolvedPhotos={resolved} />
@@ -489,8 +670,11 @@ function JourneyRecordPage() {
         <PhotoMatchSheet
           photo={matchTarget}
           visitedStops={visitedStops}
-          onSelect={handleSelectMatch}
-          onClose={() => setMatchTargetId(null)}
+          allowUnlink={CAN_UNLINK_PHOTO}
+          saving={photoSave.status === 'saving'}
+          error={photoSave.status === 'error' ? photoSave.error : ''}
+          onSave={handleSavePhoto}
+          onClose={closePhotoSheet}
         />
       )}
     </div>
