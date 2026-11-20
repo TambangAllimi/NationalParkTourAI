@@ -1,61 +1,24 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import Header from '../components/common/Header.jsx'
 import Badge from '../components/common/Badge.jsx'
 import Button from '../components/common/Button.jsx'
 import TabBar from '../components/common/TabBar.jsx'
-import { THEME_NOT_READY_MESSAGE, canStartWithTheme, getThemeDetail } from '../api/themeApi.js'
-import { THEME_IMAGES } from '../data/themeImages.js'
+import { getErrorMessage } from '../api/apiClient.js'
+import { THEME_NOT_READY_MESSAGE, canStartWithTheme, getThemeList } from '../api/themeApi.js'
 
 import './HomePage.css'
 
 /*
   D-1 테마 카드 추천 (Figma node 3:538)
 
-  지금은 디자인·레이아웃 단계라 백엔드 API를 부르지 않고 아래 임시 데이터로 화면을 그려요.
-  첫 번째 카드만 Figma 문구 그대로이고, 나머지 4장은 점(●) 5개에 맞춰 넣은 자리표시 데이터예요.
-  나중에 추천 API가 정해지면 이 배열을 API 응답으로 바꾸면 돼요.
+  테마 카드는 THM-01 GET /api/v1/themes 로 불러와요. (api/themeApi.js getThemeList)
+  카드에 쓰는 값: themeName(제목) · summary(한 줄 설명) · tags(칩) · imageUrl(사진, 없으면 초록 배경) · region(시작 가능 여부)
+  '오늘의 추천'은 아직 개인화 없이 서버 sort_order 순서 그대로예요.
 */
 
-// Claude가 적은 임시 문구입니다. 추후 확정 시 수정 예정
-const THEME_CARDS = [
-  {
-    id: 'healing',
-    title: '느긋한 힐링',
-    description: '서두르지 않고, 가을 숲의 결을 따라 머무는 여행',
-    places: ['조각공원 길', '단풍 탐방로', '휴식 공간'],
-    imageUrl: THEME_IMAGES.healing,
-  },
-  {
-    id: 'trekking',
-    title: '가벼운 트레킹',
-    description: '(임시 문구) 무리 없는 코스로 숲길을 걷는 여행',
-    places: ['탐방로 입구', '전망대'],
-    imageUrl: THEME_IMAGES.trekking,
-  },
-  {
-    id: 'photo',
-    title: '사진 명소 산책',
-    description: '(임시 문구) 계절 풍경을 사진으로 남기는 여행',
-    places: ['포토 스팟', '계곡'],
-    imageUrl: THEME_IMAGES.photo,
-  },
-  {
-    id: 'family',
-    title: '가족과 함께',
-    description: '(임시 문구) 아이와 어르신도 편하게 즐기는 여행',
-    places: ['평탄한 길', '쉼터'],
-    imageUrl: THEME_IMAGES.family,
-  },
-  {
-    id: 'culture',
-    title: '역사·문화 탐방',
-    description: '(임시 문구) 사찰과 문화유산을 둘러보는 여행',
-    places: ['사찰', '문화유산'],
-    imageUrl: THEME_IMAGES.culture,
-  },
-]
+const LOAD_ERROR_MESSAGE = '테마를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
 
 // 파일럿 국립공원 2곳 (Figma "이미 가고 싶은 곳이 정해져 있나요?" 영역)
 const DESTINATIONS = [
@@ -66,7 +29,7 @@ const DESTINATIONS = [
 /*
   Figma 이미지 파일 자리. web/public/images/d1/ 폴더에 같은 이름으로 넣으면 화면에 나타나요.
   파일이 아직 없으면 이미지는 숨기고 색 배경만 보여줘요.
-  테마 카드 사진 경로는 data/themeImages.js에서 한 곳으로 관리해요. (null인 카드는 초록 배경만)
+  테마 카드 사진 경로는 서버(theme_card.image_url)가 줘요. (null인 카드는 초록 배경만)
   반달이 같은 캐릭터 이미지는 여러 화면이 같이 쓰니까 public/images/characters/bandali/ 에 둬요.
 */
 const IMAGES = {
@@ -83,13 +46,31 @@ const SWIPE_THRESHOLD = 40
 
 function HomePage() {
   const navigate = useNavigate()
+  const [themes, setThemes] = useState([])
+  const [loadState, setLoadState] = useState({ status: 'loading', message: null })
   const [currentIndex, setCurrentIndex] = useState(0)
   // 목적지 연결이 안 된 테마 카드 id (그 카드를 보고 있을 때만 안내 문구를 보여줘요)
   const [notReadyThemeId, setNotReadyThemeId] = useState(null)
   const touchStartX = useRef(null)
 
-  const lastIndex = THEME_CARDS.length - 1
-  const currentCard = THEME_CARDS[currentIndex]
+  useEffect(() => {
+    const controller = new AbortController()
+
+    getThemeList({ signal: controller.signal })
+      .then((list) => {
+        setThemes(list)
+        setLoadState({ status: 'ready', message: null })
+      })
+      .catch((error) => {
+        if (error?.name === 'AbortError') return
+        setLoadState({ status: 'error', message: getErrorMessage(error, LOAD_ERROR_MESSAGE) })
+      })
+
+    return () => controller.abort()
+  }, [])
+
+  const lastIndex = themes.length - 1
+  const currentCard = themes[currentIndex] ?? null
 
   const goPrev = () => {
     setCurrentIndex((index) => Math.max(index - 1, 0))
@@ -115,21 +96,20 @@ function HomePage() {
   }
 
   // 테마에 목적지 권역(region)이 있을 때만 D-3 조건 입력으로 이동해요. (D-1a와 같은 정책, api/themeApi.js)
-  const handleStart = async () => {
-    const themeId = currentCard.id
-    const theme = await getThemeDetail(themeId).catch(() => null)
+  const handleStart = () => {
+    if (!currentCard) return
 
-    if (!canStartWithTheme(theme)) {
-      setNotReadyThemeId(themeId)
+    if (!canStartWithTheme(currentCard)) {
+      setNotReadyThemeId(currentCard.themeId)
       return
     }
 
-    navigate('/discover', { state: { themeId } })
+    navigate('/discover', { state: { themeId: currentCard.themeId } })
   }
 
   // 카드를 누르면 D-1a 테마 상세로 이동해요.
   const handleCardClick = () => {
-    navigate(`/themes/${currentCard.id}`)
+    navigate(`/themes/${currentCard.themeId}`)
   }
 
   const handleCardKeyDown = (event) => {
@@ -168,101 +148,105 @@ function HomePage() {
           </div>
         </section>
 
-        <section className="d1-carousel" aria-label="추천 테마 카드">
-          <div
-            className="d1-carousel-track"
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
-          >
-          
+        {loadState.status === 'loading' && <p className="d1-status" role="status">테마를 불러오는 중이에요.</p>}
+        {loadState.status === 'error' && <p className="d1-status" role="alert">{loadState.message}</p>}
 
-            <article
-              className="d1-card"
-              role="button"
-              tabIndex={0}
-              aria-label={`${currentCard.title} 테마 상세 보기`}
-              onClick={handleCardClick}
-              onKeyDown={handleCardKeyDown}
-            >
-              {/* key: 카드가 바뀌면 이미지를 새로 그려서, 앞 카드의 실패(숨김) 상태가 남지 않게 해요 */}
-              {currentCard.imageUrl && (
-                <img
-                  key={currentCard.imageUrl}
-                  className="d1-card-image"
-                  src={currentCard.imageUrl}
-                  alt=""
-                  onError={hideOnError}
-                />
-              )}
-              <div className="d1-card-scrim" />
+        {currentCard && (
+          <>
+            <section className="d1-carousel" aria-label="추천 테마 카드">
+              <div
+                className="d1-carousel-track"
+                onTouchStart={handleTouchStart}
+                onTouchEnd={handleTouchEnd}
+              >
 
-              <Badge className="d1-card-label">
-                오늘의 추천
-              </Badge>
+                <article
+                  className="d1-card"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${currentCard.themeName} 테마 상세 보기`}
+                  onClick={handleCardClick}
+                  onKeyDown={handleCardKeyDown}
+                >
+                  {/* key: 카드가 바뀌면 이미지를 새로 그려서, 앞 카드의 실패(숨김) 상태가 남지 않게 해요 */}
+                  {currentCard.imageUrl && (
+                    <img
+                      key={currentCard.imageUrl}
+                      className="d1-card-image"
+                      src={currentCard.imageUrl}
+                      alt=""
+                      onError={hideOnError}
+                    />
+                  )}
+                  <div className="d1-card-scrim" />
 
-              <div className="d1-card-details">
-                <div className="d1-card-copy">
-                  <h2 className="d1-card-title">{currentCard.title}</h2>
-                  <p className="d1-card-description">{currentCard.description}</p>
-                </div>
+                  <Badge className="d1-card-label">
+                    오늘의 추천
+                  </Badge>
 
-                <div className="d1-card-tags">
-                  {currentCard.places.map((place) => (
-                    <Badge key={place} className="d1-card-tag">
-                      {place}
-                    </Badge>
+                  <div className="d1-card-details">
+                    <div className="d1-card-copy">
+                      <h2 className="d1-card-title">{currentCard.themeName}</h2>
+                      <p className="d1-card-description">{currentCard.summary}</p>
+                    </div>
+
+                    <div className="d1-card-tags">
+                      {currentCard.tags.map((place) => (
+                        <Badge key={place} className="d1-card-tag">
+                          {place}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                </article>
+              </div>
+
+              <div className="d1-pagination">
+                <button
+                  type="button"
+                  className="d1-pagination-button"
+                  onClick={goPrev}
+                  disabled={currentIndex === 0}
+                  aria-label="이전 테마"
+                >
+                  {'<'}
+                </button>
+
+                <div className="d1-pagination-dots">
+                  {themes.map((card, index) => (
+                    <button
+                      key={card.themeId}
+                      type="button"
+                      className={`d1-pagination-dot ${index === currentIndex ? 'active' : ''}`}
+                      onClick={() => setCurrentIndex(index)}
+                      aria-label={`${index + 1}번째 테마`}
+                      aria-current={index === currentIndex}
+                    />
                   ))}
                 </div>
-              </div>
-            </article>
 
-            
-          </div>
-
-          <div className="d1-pagination">
-            <button
-              type="button"
-              className="d1-pagination-button"
-              onClick={goPrev}
-              disabled={currentIndex === 0}
-              aria-label="이전 테마"
-            >
-              {'<'}
-            </button>
-
-            <div className="d1-pagination-dots">
-              {THEME_CARDS.map((card, index) => (
                 <button
-                  key={card.id}
                   type="button"
-                  className={`d1-pagination-dot ${index === currentIndex ? 'active' : ''}`}
-                  onClick={() => setCurrentIndex(index)}
-                  aria-label={`${index + 1}번째 테마`}
-                  aria-current={index === currentIndex}
-                />
-              ))}
+                  className="d1-pagination-button"
+                  onClick={goNext}
+                  disabled={currentIndex === lastIndex}
+                  aria-label="다음 테마"
+                >
+                  {'>'}
+                </button>
+              </div>
+            </section>
+
+            <div className="d1-action">
+              <Button onClick={handleStart}>이 카드로 시작하기</Button>
+              {notReadyThemeId === currentCard.themeId && (
+                <p className="d1-start-notice" role="status">
+                  {THEME_NOT_READY_MESSAGE}
+                </p>
+              )}
             </div>
-
-            <button
-              type="button"
-              className="d1-pagination-button"
-              onClick={goNext}
-              disabled={currentIndex === lastIndex}
-              aria-label="다음 테마"
-            >
-              {'>'}
-            </button>
-          </div>
-        </section>
-
-        <div className="d1-action">
-          <Button onClick={handleStart}>이 카드로 시작하기</Button>
-          {notReadyThemeId === currentCard.id && (
-            <p className="d1-start-notice" role="status">
-              {THEME_NOT_READY_MESSAGE}
-            </p>
-          )}
-        </div>
+          </>
+        )}
 
         <section className="d1-destinations">
           <p className="d1-destinations-title">이미 가고 싶은 곳이 정해져 있나요?</p>

@@ -22,9 +22,8 @@ export function mapWalkLevelToApi(walkLevel) {
 }
 
 /*
-  themeId: 서버는 Long(숫자). 지금 D-1 mock 테마 id는 'healing' 같은 글자예요.
-  숫자로 안전하게 바뀌는 값만 보내고, 아니면 null.
-  TODO(THM-01 연동 후): 실제 테마 목록 API의 숫자 themeId를 쓰면 null이 안 돼요. 글자를 임의 숫자로 바꾸지 않아요.
+  themeId: 서버는 Long(숫자). THM-01·02 응답의 themeId(숫자)를 그대로 보내요.
+  숫자로 안전하게 바뀌는 값만 보내고, 아니면 null. (글자를 임의 숫자로 바꾸지 않아요)
 */
 export function toApiThemeId(themeId) {
   if (typeof themeId === 'number') return Number.isSafeInteger(themeId) ? themeId : null

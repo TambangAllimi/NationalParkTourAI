@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 
 import Header from '../components/common/Header.jsx'
@@ -9,8 +9,8 @@ import { getErrorMessage } from '../api/apiClient.js'
 import { refineSession } from '../api/sessionApi.js'
 import { hasExtraRequest, toExtractRequest } from '../api/sessionAdapters.js'
 import { createJourney } from '../api/journeyApi.js'
+import { getThemeDetail } from '../api/themeApi.js'
 import { TRANSPORT_OPTIONS } from './discover/discoverOptions.js'
-import { THEME_IMAGES } from '../data/themeImages.js'
 import { useRefineInput } from './refine/useRefineInput.js'
 import {
   QUICK_ANSWER_OPTIONS,
@@ -36,7 +36,7 @@ import './RefinePage.css'
 
   이미지
   - 상단 배경: D-1/D-1a에서 고른 테마(conditions.themeId)의 이미지
-               (경로는 data/themeImages.js) → 이미지가 있는 테마만 사진 + 반투명 overlay, 없으면 초록 그라데이션
+               (THM-02 응답의 imageUrl) → 이미지가 있는 테마만 사진 + 반투명 overlay, 없으면 초록 그라데이션
   - 반달이:    /images/characters/bandali/conversation.png → 없으면 빈 동그라미 자리
                (캐릭터 이미지는 public/images/characters/bandali/ 에 모아요)
 */
@@ -77,6 +77,21 @@ function RefinePage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
 
+  // 상단 배경 사진은 테마 상세(THM-02)의 imageUrl이에요. 못 불러와도 초록 배경으로 그냥 보여줘요.
+  const themeId = conditions?.themeId ?? null
+  const [heroResult, setHeroResult] = useState({ themeId: null, imageUrl: null })
+
+  useEffect(() => {
+    if (!themeId) return
+
+    const controller = new AbortController()
+    getThemeDetail(themeId, { signal: controller.signal })
+      .then((theme) => setHeroResult({ themeId, imageUrl: theme.imageUrl }))
+      .catch(() => {})
+
+    return () => controller.abort()
+  }, [themeId])
+
   // D-3를 거치지 않고 주소로 바로 들어오면 조건·sessionId가 없어서 D-3로 돌려보내요.
   if (!conditions || !sessionId) {
     return <Navigate to="/discover" replace />
@@ -112,7 +127,7 @@ function RefinePage() {
   }
 
   const summaryLabels = getSummaryLabels(conditions)
-  const heroImage = THEME_IMAGES[conditions.themeId] ?? null
+  const heroImage = heroResult.themeId === themeId ? heroResult.imageUrl : null
 
   return (
     <div className="d4-page">

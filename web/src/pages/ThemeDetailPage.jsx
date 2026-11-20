@@ -5,7 +5,9 @@ import Header from '../components/common/Header.jsx'
 import Badge from '../components/common/Badge.jsx'
 import Button from '../components/common/Button.jsx'
 import TabBar from '../components/common/TabBar.jsx'
+import { getErrorMessage } from '../api/apiClient.js'
 import { THEME_NOT_READY_MESSAGE, canStartWithTheme, getThemeDetail } from '../api/themeApi.js'
+import { CATEGORY_META } from './journey/journeyOptions.js'
 
 import './ThemeDetailPage.css'
 
@@ -13,7 +15,7 @@ import './ThemeDetailPage.css'
   D-1a 테마 상세·스토리 (Figma node 3:588)
 
   주소: /themes/:themeId  (D-1 테마 카드를 누르면 들어와요)
-  데이터: api/themeApi.js의 getThemeDetail()  ← 지금은 임시 데이터, 나중에 API로 교체
+  데이터: api/themeApi.js의 getThemeDetail()  ← THM-02 GET /api/v1/themes/{themeId}
   화면은 영역별 작은 컴포넌트(ThemeHero, MiniItinerary ...)로 나눠서 디자인이 바뀌면 그 부분만 고치면 돼요.
 */
 
@@ -75,7 +77,7 @@ function ThemeDetailPage() {
 
         {!isLoading && error && (
           <>
-            <p className="d1a-status">테마 정보를 찾을 수 없어요.</p>
+            <p className="d1a-status">{getErrorMessage(error, '테마 정보를 찾을 수 없어요.')}</p>
             <Button variant="secondary" onClick={goHome}>
               다른 테마 보기
             </Button>
@@ -88,7 +90,7 @@ function ThemeDetailPage() {
             <BandaliGreeting />
             <ThemeStory theme={theme} />
             <ThemeTags tags={theme.tags} />
-            <MiniItinerary items={theme.previewItems} />
+            <MiniItinerary items={theme.items} />
             <ThemeSummary
               duration={theme.estimatedDurationLabel}
               difficulty={theme.difficultyLabel}
@@ -174,6 +176,12 @@ function ThemeTags({ tags = [] }) {
   )
 }
 
+// '체류 약 40분 · 탐방·자연'. 체류시간이 없으면 그 부분만 빼요.
+function getItemMeta({ stayMinutes, category }) {
+  const categoryLabel = CATEGORY_META[category]?.label ?? category
+  return [stayMinutes ? `체류 약 ${stayMinutes}분` : null, categoryLabel].filter(Boolean).join(' · ')
+}
+
 function MiniItinerary({ items = [] }) {
   if (items.length === 0) return null
 
@@ -183,7 +191,7 @@ function MiniItinerary({ items = [] }) {
 
       <ol className="d1a-itinerary-list">
         {items.map((item, index) => (
-          <li key={item.name} className="d1a-itinerary-step">
+          <li key={item.seqNo} className="d1a-itinerary-step">
             <span className="d1a-itinerary-number">
               {String(index + 1).padStart(2, '0')}
             </span>
@@ -191,7 +199,7 @@ function MiniItinerary({ items = [] }) {
             <div className="d1a-itinerary-text">
               <span className="d1a-itinerary-name">{item.name}</span>
               <span className="d1a-itinerary-meta">
-                체류 약 {item.stayMinutes}분 · {item.category}
+                {getItemMeta(item)}
               </span>
             </div>
           </li>

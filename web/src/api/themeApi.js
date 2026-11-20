@@ -1,28 +1,43 @@
+import { ApiError, USE_MOCK_API, apiRequest, mockDelay } from './apiClient.js'
 import { THEME_DETAILS } from '../mocks/data/themeDetails.js'
 
 /*
-  THM-02 테마 상세 조회: GET /api/v1/themes/{themeId}
+  테마 카드 API (둘 다 공개 API라 토큰 없이 불러요)
 
-  지금은 백엔드 없이 임시 데이터를 돌려줘요.
-  응답 모양은 설계서 공통 규약(ApiResultDto)과 같게 맞춰 두었어요.
-    성공: { success: true,  data: {...}, error: null }
-    실패: { success: false, data: null,  error: { code, message } }
+  THM-01 GET /api/v1/themes?region=NAEJANGSAN|DEOGYUSAN
+         → data: ThemeCardResponseDto[]  (sort_order 순. region을 주면 그 권역 + 권역 미정 테마만)
+  THM-02 GET /api/v1/themes/{themeId}
+         → data: ThemeCardResponseDto
 
-  API를 연결할 때는 fetchThemeDetailMock 호출 한 줄을
-  아래 주석의 fetch 코드로 바꾸면 돼요. 화면(ThemeDetailPage)은 고칠 필요 없어요.
+  ThemeCardResponseDto
+    themeId(숫자) · themeName · titleEmoji · region(NAEJANGSAN|DEOGYUSAN|null) · summary · introStory
+    imageUrl · tags(글자 배열) · estimatedDurationLabel · difficultyLabel
+    items: [{ seqNo, placeType, placeRefId, name, category, stayMinutes }]  ← 미니 일정(D-1a)
+  값이 없는 필드도 키는 null로 와요. 화면은 null이면 그 부분을 숨겨요.
+
+  mock 모드(VITE_USE_MSW=true)는 서버 없이 같은 모양(mocks/data/themeDetails.js)으로 돌려줘요.
 */
-export async function getThemeDetail(themeId) {
-  const result = await fetchThemeDetailMock(themeId)
-
-  // API 연결 시 위 한 줄 대신:
-  // const response = await fetch(`/api/v1/themes/${themeId}`)
-  // const result = await response.json()
-
-  if (!result.success) {
-    throw new Error(result.error?.code ?? 'UNKNOWN_ERROR')
+export async function getThemeList({ region, signal } = {}) {
+  if (USE_MOCK_API) {
+    await mockDelay()
+    return Object.values(THEME_DETAILS).filter((theme) => !region || !theme.region || theme.region === region)
   }
 
-  return result.data
+  const query = region ? `?region=${encodeURIComponent(region)}` : ''
+  return apiRequest(`/api/v1/themes${query}`, { auth: false, signal })
+}
+
+export async function getThemeDetail(themeId, { signal } = {}) {
+  if (USE_MOCK_API) {
+    await mockDelay()
+    const theme = THEME_DETAILS[themeId]
+    if (!theme) {
+      throw new ApiError('대상 테마가 없어요.', { code: 'THEME_NOT_FOUND', status: 404, userFacing: true })
+    }
+    return theme
+  }
+
+  return apiRequest(`/api/v1/themes/${encodeURIComponent(themeId)}`, { auth: false, signal })
 }
 
 /*
@@ -36,18 +51,4 @@ export const THEME_NOT_READY_MESSAGE = '이 테마는 아직 목적지 연결이
 
 export function canStartWithTheme(theme) {
   return Boolean(theme?.region)
-}
-
-async function fetchThemeDetailMock(themeId) {
-  const theme = THEME_DETAILS[themeId]
-
-  if (!theme) {
-    return {
-      success: false,
-      data: null,
-      error: { code: 'THEME_NOT_FOUND', message: '대상 테마가 없어요.' },
-    }
-  }
-
-  return { success: true, data: theme, error: null }
 }
