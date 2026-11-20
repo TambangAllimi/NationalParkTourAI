@@ -1,6 +1,7 @@
 package com.npjourney.journey.integration;
 
 import com.npjourney.pipeline.fake.FakePlaceResolver;
+import com.npjourney.place.repository.LocalPoiRepository;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -14,8 +15,8 @@ public class EditPortStubs {
 
 	@Bean
 	@Primary
-	ScriptablePlaceResolver scriptablePlaceResolver() {
-		return ScriptablePlaceResolver.withDelegate(new FakePlaceResolver());
+	ScriptablePlaceResolver scriptablePlaceResolver(LocalPoiRepository localPoiRepository) {
+		return ScriptablePlaceResolver.withDelegate(new FakePlaceResolver(localPoiRepository));
 	}
 
 	@Bean

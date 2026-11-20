@@ -1,5 +1,9 @@
 package com.npjourney.pipeline.fake;
 
+import com.npjourney.place.repository.LocalPoiRepository;
+
+import static org.mockito.Mockito.mock;
+
 import static com.npjourney.pipeline.support.SessionConditionFixtures.withRegion;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -20,7 +24,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 @DisplayName("FakePlaceResolver")
 class FakePlaceResolverTest {
 
-	private final FakePlaceResolver resolver = new FakePlaceResolver();
+	private final FakePlaceResolver resolver = new FakePlaceResolver(mock(LocalPoiRepository.class));
 
 	// Handoff 2.5 의 샘플 장소 표 (기대값을 구현 상수 import 없이 직접 적는다)
 	@ParameterizedTest(name = "AC-E21: {0}/{1} {2} 를 조회하면 (type, id, name, category, point) 가 일치한다")
