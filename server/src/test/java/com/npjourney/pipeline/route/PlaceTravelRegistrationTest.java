@@ -47,7 +47,8 @@ class PlaceTravelRegistrationTest {
 	private final ApplicationContextRunner runner = new ApplicationContextRunner()
 			.withUserConfiguration(PortScan.class)
 			.withBean(CourseCandidateRepository.class, () -> mock(CourseCandidateRepository.class))
-			.withBean(PoiCandidateRepository.class, () -> mock(PoiCandidateRepository.class));
+			.withBean(PoiCandidateRepository.class, () -> mock(PoiCandidateRepository.class))
+			.withBean(DrivingRoute.class, () -> mock(DrivingRoute.class));
 
 	private static List<String> importsOf(Path file) throws IOException {
 		return Files.readAllLines(file).stream().map(String::strip).filter(line -> line.startsWith("import ")).toList();
