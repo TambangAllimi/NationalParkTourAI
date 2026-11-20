@@ -256,7 +256,7 @@
 
   font-family: var(--font-family-base);
   /* 16px 미만이면 iOS가 입력할 때 화면을 확대해요 */
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
   line-height: 1.5;
 }
 
@@ -300,7 +300,7 @@
   border: 1px solid var(--d4-bubble-line);
   border-radius: var(--button-radius);
 
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   line-height: 1.5;
 }
 
@@ -391,7 +391,7 @@
 
   color: var(--d4-label);
 
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   text-align: center;
 }
 
@@ -400,7 +400,13 @@
   margin: 0;
 
   color: #C0392B;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   line-height: 1.5;
   text-align: center;
+}
+
+/* 큰글씨 모드 (2026-11-19): 조건 요약 칩이 화면보다 길면 줄바꿈해요 */
+:root[data-text-size='large'] .d4-summary-chip {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

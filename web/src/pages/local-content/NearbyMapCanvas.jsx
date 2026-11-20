@@ -1,17 +1,29 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadNaverMaps, onNaverMapAuthFailure } from '../journey/naverMapLoader.js'
+import { useTextSize } from '../../textSize/useTextSize.js'
+import { getTextSize, TEXT_SIZE } from '../../textSize/textSizeStore.js'
 
 const MARKER_Z = 100
 const SELECTED_MARKER_Z = 1000
 
-// 번호 마커 모양. 선택한 마커는 더 크고 색이 반대예요(크기는 CSS와 맞춰요).
-function markerIcon(maps, markerNo, selected) {
-  const size = selected ? 38 : 30
+// 마커 바깥 크기(px). LocalContentPage.css의 --nearby-marker-size · --nearby-marker-selected-size와 같아야 해요.
+const MARKER_SIZE = {
+  default: { normal: 30, selected: 38 },
+  large: { normal: 40, selected: 50 },
+}
+
+// 번호 마커 모양. 선택한 마커는 더 크고 색이 반대예요. 기준점은 원의 가운데예요.
+function markerIcon(maps, markerNo, selected, isLarge) {
+  const sizes = isLarge ? MARKER_SIZE.large : MARKER_SIZE.default
+  const size = selected ? sizes.selected : sizes.normal
   return {
     content: `<span class="nearby-map-marker${selected ? ' is-selected' : ''}">${markerNo}</span>`,
     anchor: new maps.Point(size / 2, size / 2),
   }
 }
+
+// 지도를 만드는 effect가 글씨 크기에 의존하지 않도록 지금 값을 바로 읽어요 (전환해도 지도를 다시 만들지 않아요)
+const isLargeNow = () => getTextSize() === TEXT_SIZE.LARGE
 
 /*
   지도는 stops(한 페이지의 장소)가 바뀔 때만 새로 만들어요.
@@ -24,6 +36,7 @@ export default function NearbyMapCanvas({ stops, selectedId, onSelect }) {
   const mapsRef = useRef(null)
   const [status, setStatus] = useState('loading')
   const [markersVersion, setMarkersVersion] = useState(0)
+  const { isLarge } = useTextSize()
 
   useEffect(() => {
     let active = true
@@ -48,7 +61,7 @@ export default function NearbyMapCanvas({ stops, selectedId, onSelect }) {
           map,
           position: points[index],
           title: stop.name,
-          icon: markerIcon(maps, markerNo, false),
+          icon: markerIcon(maps, markerNo, false, isLargeNow()),
           zIndex: MARKER_Z,
         })
         markers.set(stop.key, { marker, markerNo })
@@ -87,16 +100,30 @@ export default function NearbyMapCanvas({ stops, selectedId, onSelect }) {
 
     if (prev != null && markers.has(prev)) {
       const { marker, markerNo } = markers.get(prev)
-      marker.setIcon(markerIcon(maps, markerNo, false))
+      marker.setIcon(markerIcon(maps, markerNo, false, isLargeNow()))
       marker.setZIndex(MARKER_Z)
     }
     if (next != null) {
       const { marker, markerNo } = markers.get(next)
-      marker.setIcon(markerIcon(maps, markerNo, true))
+      marker.setIcon(markerIcon(maps, markerNo, true, isLargeNow()))
       marker.setZIndex(SELECTED_MARKER_Z)
     }
     appliedRef.current = next
   }, [selectedId, markersVersion])
+
+  // 글씨 크기를 바꾸면 마커 아이콘(크기·기준점)만 다시 입혀요.
+  // 지도·위치·줌·선택 상태·zIndex는 그대로 두고, 범위 맞춤(fitBounds)도 하지 않아요.
+  const appliedSizeRef = useRef(isLarge)
+  useEffect(() => {
+    const maps = mapsRef.current
+    const markers = markersRef.current
+    if (appliedSizeRef.current === isLarge) return
+    appliedSizeRef.current = isLarge
+    if (!maps || !markers.size) return
+    markers.forEach(({ marker, markerNo }, key) => {
+      marker.setIcon(markerIcon(maps, markerNo, key === appliedRef.current, isLarge))
+    })
+  }, [isLarge])
 
   return (
     <section aria-label="주변 장소 지도">

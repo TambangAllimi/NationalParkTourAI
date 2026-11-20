@@ -71,11 +71,11 @@
 .b2-area-label {
   color: var(--lc-muted);
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 .b2-area-name {
-  font-size: 20px;
+  font-size: calc(20px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -112,7 +112,7 @@
 .b2-linked-title {
   color: var(--lc-muted);
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -186,11 +186,11 @@
 
   color: var(--lc-muted);
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 .b2-card-tags {
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
 }
 
 .b2-card-cta-row {
@@ -202,14 +202,14 @@
 .b2-card-cta {
   color: var(--lc-label);
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: var(--font-weight-semibold);
 }
 
 .b2-card-added {
   color: var(--color-primary);
 
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -242,7 +242,7 @@
 }
 
 .lc-image-fallback {
-  font-size: 28px;
+  font-size: calc(28px * var(--text-scale));
   opacity: 0.6;
 }
 
@@ -267,7 +267,7 @@
   border: 1px solid var(--lc-category-line);
   border-radius: var(--chip-radius);
 
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
 }
 
 
@@ -346,7 +346,7 @@
   color: var(--lc-muted);
   border: none;
 
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
 
   cursor: pointer;
 }
@@ -387,7 +387,7 @@
   /* 기본 h2 색(index.css)은 다크 모드에서 밝아져서 짙은 본문 색으로 고정해요. */
   color: var(--color-text-primary);
 
-  font-size: 20px;
+  font-size: calc(20px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -435,7 +435,7 @@
   border: 1px solid var(--lc-impact-line);
   border-radius: var(--card-radius);
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   line-height: 1.45;
 }
 
@@ -455,7 +455,7 @@
 
   border-radius: 6px;
 
-  font-size: 20px;
+  font-size: calc(20px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -493,7 +493,7 @@
   border: 1px solid var(--lc-impact-line);
   border-radius: var(--card-radius);
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   line-height: 1.45;
 }
 
@@ -544,26 +544,46 @@
   overflow: hidden;
 }
 
+/*
+  번호 마커 크기 (테두리 포함 바깥 크기).
+  NearbyMapCanvas.jsx의 MARKER_SIZE와 같은 값이어야 해요. 지도 SDK 기준점(anchor)을 이 크기의 절반으로 잡아요.
+  큰글씨 모드에서는 숫자가 1.3배 커지는 만큼 원도 키워요 (2026-11-19).
+*/
+:root {
+  --nearby-marker-size: 30px;
+  --nearby-marker-selected-size: 38px;
+}
+
+:root[data-text-size='large'] {
+  --nearby-marker-size: 40px;
+  --nearby-marker-selected-size: 50px;
+}
+
 .nearby-map-marker {
   display: grid;
-  width: 30px;
-  height: 30px;
+  width: var(--nearby-marker-size);
+  height: var(--nearby-marker-size);
+  box-sizing: border-box;
   place-items: center;
+  padding: 0;
   border: 2px solid white;
   border-radius: 50%;
   background: var(--color-primary);
   color: white;
+  font-size: calc(16px * var(--text-scale));
   font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 /* 선택한 장소 마커: 더 크게, 흰 바탕에 초록 번호, 두꺼운 테두리와 그림자 */
 .nearby-map-marker.is-selected {
-  width: 38px;
-  height: 38px;
+  width: var(--nearby-marker-selected-size);
+  height: var(--nearby-marker-selected-size);
   border: 3px solid var(--color-primary);
   background: var(--color-surface);
   color: var(--color-primary);
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9), 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
@@ -607,7 +627,7 @@
   color: var(--color-text-primary);
 
   font-family: var(--font-family-base);
-  font-size: 18px;
+  font-size: calc(18px * var(--text-scale));
   font-weight: var(--font-weight-bold);
   line-height: 1.35;
   letter-spacing: normal;
@@ -853,4 +873,15 @@
 
   font-size: var(--font-size-caption);
   line-height: 1.5;
+}
+
+/* =========================
+   큰글씨 보완: 카테고리 탭은 옆으로 밀지 않고 줄바꿈해서 한눈에 보이게 해요.
+========================= */
+
+:root[data-text-size='large'] .b2-category-chips {
+  flex-wrap: wrap;
+  overflow-x: visible;
+  margin: 0;
+  padding: 0;
 }

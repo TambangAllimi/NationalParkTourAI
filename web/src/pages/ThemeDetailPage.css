@@ -197,7 +197,7 @@
   color: var(--color-text-primary);
 
   font-family: var(--font-family-base);
-  font-size: 26px;
+  font-size: calc(26px * var(--text-scale));
   font-weight: var(--font-weight-bold);
   line-height: 1.25;
   letter-spacing: normal;
@@ -232,7 +232,7 @@
 
   border: 1px solid var(--d1a-tag-border);
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: var(--font-weight-semibold);
 }
 
@@ -322,7 +322,7 @@
 .d1a-itinerary-meta {
   color: var(--d1a-muted);
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 
@@ -398,4 +398,14 @@
 .d1a-tabbar {
   position: sticky;
   bottom: 0;
+}
+
+/* 실제 모드: DB 미니 타임라인 문구 (2026-11-19) */
+.d1a-itinerary-timeline {
+  margin: 0 0 12px;
+
+  color: var(--color-text-secondary, #5E5E5E);
+  font-size: calc(14px * var(--text-scale));
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }

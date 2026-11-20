@@ -109,6 +109,21 @@ export function getStoryPhotos(storyInput, recordPhotos) {
 }
 
 /*
+  실제 모드 R-2 사진 (서버 storyInput이 없어서 서버 사진 + Journey로 골라요)
+  - R-1과 같은 기준: AUTO · MANUAL로 연결됐고, 연결된 일정이 완료(completed)된 사진만
+  - 장소 이름은 Journey 일정의 placeName
+  서버 여행기 생성(VisitLogAssembler)은 완료 여부와 상관없이 연결된 사진을 쓰는 점이 달라요(팀 확인 필요).
+*/
+export function getServerStoryPhotos(journey, serverPhotos) {
+  const visitedById = new Map(
+    (journey?.items ?? []).filter((item) => item.completed).map((item) => [item.itemId, item.placeName]),
+  )
+  return (serverPhotos ?? [])
+    .filter((photo) => LINKED_STATUSES.has(photo.matchStatus) && visitedById.has(photo.journeyItemId))
+    .map((photo) => ({ ...photo, placeName: visitedById.get(photo.journeyItemId) }))
+}
+
+/*
   평가 '확인' 활성 조건
   TODO(정책 미정): 설계서 STY-04는 rating '1~5 또는 null', reuseIntent 선택(N)이에요.
   지금은 프론트 임시 UX 정책으로 '별점과 재사용 의향을 둘 다 골라야' 확인이 켜져요. 팀 결정 후 바꿔요.

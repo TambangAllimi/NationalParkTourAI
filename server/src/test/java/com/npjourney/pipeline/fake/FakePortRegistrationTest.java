@@ -72,7 +72,7 @@ class FakePortRegistrationTest {
 	}
 
 	private static ApplicationContextRunner runner() {
-		// Fake 가 받는 저장소는 JPA 없이 mock 으로 준다(빈 개수 규칙만 본다).
+		// FakePlaceResolver 는 샘플 밖 LOCAL_POI 를 DB 에서 찾는다(#23). 저장소는 mock 으로 제공한다.
 		return new ApplicationContextRunner().withUserConfiguration(FakeScanConfig.class)
 				.withBean(LocalPoiRepository.class, () -> mock(LocalPoiRepository.class));
 	}
@@ -94,9 +94,9 @@ class FakePortRegistrationTest {
 		assertThat(portFake.fake().isAnnotationPresent(Component.class)).isTrue();
 	}
 
-	@ParameterizedTest(name = "AC-E25: {0} 의 선언된 생성자는 모두 인자가 없다(FakePlaceResolver 는 LocalPoiRepository 하나)")
+	@ParameterizedTest(name = "AC-E25: {0} 의 생성자는 인자가 없거나 DB 저장소만 받는다(FakePlaceResolver 는 LocalPoiRepository 하나)")
 	@MethodSource("portFakes")
-	void fakeConstructorsTakeNoArguments(PortFake portFake) {
+	void fakeConstructorsTakeNoArgumentsOrOnlyRepositories(PortFake portFake) {
 		Constructor<?>[] constructors = portFake.fake().getDeclaredConstructors();
 		List<Class<?>> expected = CONSTRUCTOR_EXCEPTIONS.getOrDefault(portFake.fake(), List.of());
 

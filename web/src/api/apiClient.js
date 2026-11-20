@@ -111,13 +111,15 @@ function isApiResult(payload) {
   - path: '/api/v1/...' 상대경로
   - method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' (기본 GET)
   - body: 객체를 넘기면 JSON으로 보내요 (없으면 body 없이)
+          FormData를 넘기면 multipart로 그대로 보내요(사진 업로드 PHO-01). Content-Type은 브라우저가 정해요.
   - auth: true(기본)면 저장된 accessToken을 Authorization: Bearer ... 로 붙여요.
           공개 API(예: POST /api/v1/users/guest)는 auth: false
   반환: ApiResultDto의 data
 */
 export async function apiRequest(path, { method = 'GET', body, auth = true, signal } = {}) {
   const headers = { Accept: 'application/json' }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData
+  if (body !== undefined && !isFormData) headers['Content-Type'] = 'application/json'
   if (auth) {
     const token = getAccessToken()
     if (token) headers.Authorization = `Bearer ${token}`
@@ -128,7 +130,7 @@ export async function apiRequest(path, { method = 'GET', body, auth = true, sign
     response = await fetch(path, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
       signal,
     })
   } catch (error) {

@@ -46,7 +46,7 @@
 .m2-title {
   margin: 0;
 
-  font-size: 20px;
+  font-size: calc(20px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -68,7 +68,7 @@
   border-radius: 999px;
 
   font-family: var(--font-family-base);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: var(--font-weight-semibold);
 
   cursor: pointer;
@@ -100,7 +100,7 @@
 
 .m2-banner-text {
   color: var(--m2-changed);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: var(--font-weight-semibold);
 }
 
@@ -124,7 +124,7 @@
   margin: 8px 0 0;
 
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   line-height: 1.5;
 }
 
@@ -132,7 +132,7 @@
   margin: 0;
 
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 
@@ -154,7 +154,7 @@
   margin: 10px 0 6px;
 
   color: var(--b1-label);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -171,7 +171,7 @@
   padding-top: 12px;
 
   color: var(--b1-label);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -180,7 +180,7 @@
   padding: 6px 0 6px 50px;
 
   color: var(--b1-muted);
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
 }
 
 .m2-leg.is-estimated {
@@ -217,7 +217,7 @@
 
 .m2-fixed-help {
   color: var(--b1-muted);
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
 }
 
 .m2-fixed-badge {
@@ -230,7 +230,7 @@
   border: 1px solid var(--b1-endpoint-line);
   border-radius: 999px;
 
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -267,7 +267,7 @@
   margin: 0;
 
   color: var(--color-text-primary);
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   font-weight: var(--font-weight-bold);
   overflow-wrap: anywhere;
 }
@@ -278,7 +278,7 @@
   margin: 0;
 
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 .m2-card-original {
@@ -312,7 +312,7 @@
   border-radius: 8px;
 
   font-family: var(--font-family-base);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   font-weight: var(--font-weight-semibold);
 
   cursor: pointer;
@@ -353,7 +353,7 @@
   border: 1px solid var(--m2-changed-line);
   border-radius: 999px;
 
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   font-weight: var(--font-weight-bold);
   white-space: nowrap;
 }
@@ -377,7 +377,7 @@
 .m2-section-title {
   margin: 0;
 
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -386,7 +386,7 @@
   margin: 0;
 
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   line-height: 1.5;
 }
 
@@ -410,14 +410,14 @@
 .m2-summary-text {
   min-width: 0;
 
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   overflow-wrap: anywhere;
 }
 
 .m2-summary-return {
   margin: 0;
 
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
 }
 
 .m2-summary-delta {
@@ -448,7 +448,7 @@
 /* 공통 Button에 disabled가 없어서 이 화면 안에서만 만든 주 버튼 */
 .m2-cta {
   width: 100%;
-  height: var(--button-height);
+  min-height: var(--button-height);
 
   background-color: var(--color-primary);
   color: var(--color-on-primary);
@@ -483,7 +483,7 @@
 .m2-sheet-title {
   margin: 0;
 
-  font-size: 18px;
+  font-size: calc(18px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -499,7 +499,7 @@
   margin: 0;
 
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 .m2-candidates {
@@ -536,17 +536,17 @@
 
 .m2-candidate-name {
   color: var(--color-text-primary);
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
 }
 
 .m2-candidate-summary {
   color: var(--color-text-secondary);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 .m2-candidate-meta {
   color: var(--b1-label);
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
 }
 
 .m2-candidate-select {
@@ -561,7 +561,7 @@
   border-radius: 8px;
 
   font-family: var(--font-family-base);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 
   cursor: pointer;
@@ -600,12 +600,12 @@
 
 .m2-impact-detail {
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 .m2-impact-warning {
   color: var(--m2-changed);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: var(--font-weight-semibold);
 }
 
@@ -617,7 +617,7 @@
   border: 1px solid var(--m2-changed-line);
   border-radius: 999px;
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -646,7 +646,7 @@
   margin: 6px 0 0;
 
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: var(--font-weight-semibold);
 }
 
@@ -682,7 +682,7 @@
   flex-shrink: 0;
   width: 40px;
 
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -694,13 +694,13 @@
   flex-direction: column;
   gap: 2px;
 
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   overflow-wrap: anywhere;
 }
 
 .m2-compare-original {
   color: var(--m2-changed);
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
 }
 
 .m2-compare-list .m2-leg {
@@ -767,7 +767,7 @@
 
 .m2-condition-label {
   color: var(--b1-label);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -785,7 +785,7 @@
 .m2-condition-original,
 .m2-condition-warning {
   color: var(--m2-changed);
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
 }
 
 .m2-condition-warning {
@@ -794,7 +794,7 @@
 
 .m2-condition-error {
   color: #A0522D;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: var(--font-weight-semibold);
 }
 
@@ -802,6 +802,6 @@
   margin: 0;
 
   color: var(--b1-muted);
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   line-height: 1.5;
 }
