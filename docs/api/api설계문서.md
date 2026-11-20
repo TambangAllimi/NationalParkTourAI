@@ -425,18 +425,18 @@ AI 기반 국립공원 초개인화 여행 매니저(탐방알리미)의 내부 
 |  | 요청 파라미터 (Path·Query·Header) | Query: region(선택) |
 |  | 요청 DTO (Body) | 없음 |
 |  | 반환 DTO (data) | `ApiResultDto<List<ThemeCardResponseDto>>` |
-| 설명·규칙 | 설명 | 【언제】D-1 테마 카드 추천 화면 진입(앱 최초 화면) 시<br>【하는 일】① region 지정 시 해당 권역+권역무관(NULL) 테마 함께 조회, 없으면 전체 sort_order순 조회(ThemeCardService.findAll) ② 각 테마의 소속 코스 요약도 함께 반환<br>【주의】imageUrl이 null인 카드는 클라이언트가 기본 이미지로 대체(v4 추가 컬럼, 이용범위 확인 전이라 값이 비어 있을 수 있음) |
-|  | 벨리데이션 | region: NAEJANGSAN/DEOGYUSAN 또는 없음 |
+| 설명·규칙 | 설명 | 【언제】D-1 테마 카드 추천 화면 진입(앱 최초 화면) 시<br>【하는 일】① region 지정 시 해당 권역+권역무관(NULL) 테마 함께 조회, 없으면 전체 sort_order순 조회(ThemeCardService.findAll) ② 각 테마의 미니 일정(items: 코스·식음·관광 순서 목록)도 함께 반환(ThemeCardItemRepository.findAllWithPlaceByThemeIds로 한 번에 조회)<br>【주의】imageUrl이 null인 카드는 클라이언트가 기본 이미지로 대체(v4 추가 컬럼, 이용범위 확인 전이라 값이 비어 있을 수 있음) |
+|  | 벨리데이션 | region: NAEJANGSAN/DEOGYUSAN 또는 없음(그 밖의 값은 400 INVALID_REQUEST) |
 |  | 인가 | 공개 |
 | RAG·AI 관여 | 처리 방식 | 조회 |
 |  | RAG 단계 | - |
 |  | LLM 호출 (1회 호출당) | 0 |
 |  | 외부 API | 없음 |
-|  | 사용 테이블 (R: 읽기 / W: 쓰기) | R: theme_card, theme_card_course, national_park_course |
+|  | 사용 테이블 (R: 읽기 / W: 쓰기) | R: theme_card, theme_card_item, national_park_course, local_poi |
 | 응답·오류 | 성공 코드 | 200 |
 |  | 주요 에러코드 | - |
 | 구현·추적 | 담당 트랙 | 백엔드 |
-|  | 컨트롤러 → 서비스 | ThemeController → ThemeCardService.findAll |
+|  | 컨트롤러 → 서비스 | ThemeController.list → ThemeCardService.findAll |
 |  | 구현 단계 (SDP) | CORE 1 |
 |  | 상태 | 확정 |
 
@@ -454,18 +454,18 @@ AI 기반 국립공원 초개인화 여행 매니저(탐방알리미)의 내부 
 |  | 요청 파라미터 (Path·Query·Header) | Path: themeId(Long, 필수) |
 |  | 요청 DTO (Body) | 없음 |
 |  | 반환 DTO (data) | `ApiResultDto<ThemeCardResponseDto>` |
-| 설명·규칙 | 설명 | 【언제】D-1에서 카드를 짧게 탭했을 때<br>【하는 일】theme_card 단건 + 소속 코스 목록(ThemeCardCourseRepository.findAllWithCourseByThemeId) 조회<br>【주의】introStory는 팀이 사전 정의한 장소 범위 안에서 생성형 AI로 사전에 보강된 정적 문구이며, 이 API 호출 시점에는 LLM을 호출하지 않음(런타임 호출 대상 아님) |
+| 설명·규칙 | 설명 | 【언제】D-1에서 카드를 짧게 탭했을 때<br>【하는 일】theme_card 단건 + 미니 일정 목록(ThemeCardItemRepository.findAllWithPlaceByThemeId, seq_no 순) 조회. 응답 모양은 THM-01 항목과 같다<br>【주의】introStory는 팀이 사전 정의한 장소 범위 안에서 생성형 AI로 사전에 보강된 정적 문구이며, 이 API 호출 시점에는 LLM을 호출하지 않음(런타임 호출 대상 아님) |
 |  | 벨리데이션 | themeId 존재 |
 |  | 인가 | 공개 |
 | RAG·AI 관여 | 처리 방식 | 조회 |
 |  | RAG 단계 | - |
 |  | LLM 호출 (1회 호출당) | 0 |
 |  | 외부 API | 없음 |
-|  | 사용 테이블 (R: 읽기 / W: 쓰기) | R: theme_card, theme_card_course, national_park_course |
+|  | 사용 테이블 (R: 읽기 / W: 쓰기) | R: theme_card, theme_card_item, national_park_course, local_poi |
 | 응답·오류 | 성공 코드 | 200 |
-|  | 주요 에러코드 | THEME_NOT_FOUND(보완 제안) |
+|  | 주요 에러코드 | THEME_NOT_FOUND(보완 제안), INVALID_REQUEST(themeId가 숫자가 아님) |
 | 구현·추적 | 담당 트랙 | 백엔드 |
-|  | 컨트롤러 → 서비스 | ThemeController → ThemeCardService.get |
+|  | 컨트롤러 → 서비스 | ThemeController.get → ThemeCardService.findById |
 |  | 구현 단계 (SDP) | CORE 1 |
 |  | 상태 | 검토중 |
 |  | 비고 · TBD | THEME_NOT_FOUND가 클래스설계서 11.2 목록에 없음 — 05시트에 보완 제안 |
@@ -1279,14 +1279,28 @@ AI 기반 국립공원 초개인화 여행 매니저(탐방알리미)의 내부 
 | TravelStoryResponseDto | Response | STY-01~04 | content | String | Y | 최소 1자 | Step F 생성 본문(사용자 수정 가능, 원본 비보존) | travel_story.content |
 | StoryRatingRequestDto | Request | STY-04 | reuseIntent | Boolean | N | - | '다시 이용하고 싶나요?' 예/아니오 | travel_story.reuse_intent |
 | ThemeCardResponseDto | Response | THM-01, THM-02 | introStory | String | N | 최대 500자 권장, 사전 작성/AI 보강(런타임 호출 아님) | D-1a 감성 스토리 문구 | theme_card.intro_story |
-| ThemeCardResponseDto | Response | THM-01, THM-02 | miniTimeline | String | N | - | D-1a 미니 타임라인 미리보기('탐방 40분→한정식→찻집') | theme_card.mini_timeline |
+| ThemeCardResponseDto | Response | THM-01, THM-02 | themeId | Long | Y | - | 테마 ID | theme_card.theme_id |
+| ThemeCardResponseDto | Response | THM-01, THM-02 | themeName | String | Y | - | 테마명 | theme_card.theme_name |
+| ThemeCardResponseDto | Response | THM-01, THM-02 | titleEmoji | String | N | - | D-1a 제목 옆 이모지(V11 추가) | theme_card.title_emoji |
+| ThemeCardResponseDto | Response | THM-01, THM-02 | region | ParkName | N | NAEJANGSAN/DEOGYUSAN, null=권역무관 | 목적지 권역 | theme_card.region |
+| ThemeCardResponseDto | Response | THM-01, THM-02 | summary | String | N | - | D-1 카드 한 줄 설명(V11 추가) | theme_card.summary |
+| ThemeCardResponseDto | Response | THM-01, THM-02 | imageUrl | String | N | - | 카드 대표 이미지 경로(프런트 정적 경로 또는 URL). null이면 클라이언트가 기본 배경 | theme_card.image_url |
+| ThemeCardResponseDto | Response | THM-01, THM-02 | tags | `List<String>` | Y | 없으면 빈 배열 | D-1·D-1a 카드 칩 태그(V11 추가). DB는 콤마 구분 문자열 | theme_card.tags |
+| ThemeCardResponseDto | Response | THM-01, THM-02 | estimatedDurationLabel | String | N | - | D-1a '예상 소요시간' 표시 문구(예: 약 5시간). 팀 큐레이션 값, null이면 화면에서 숨김(AT-19 해소) | theme_card.estimated_duration_label |
+| ThemeCardResponseDto | Response | THM-01, THM-02 | difficultyLabel | String | N | 쉬움/보통/어려움 | D-1a '난이도' 표시값(AT-19 해소) | theme_card.difficulty_label |
 | UserProfileRequestDto | Request | USR-03 | interests | String | N | 콤마 구분(역사,문화,사진 등) | R-4 '관심사' 섹션(v5 추가, 화면-DB 불일치 해소) | user_profile.interests |
 | EventLogRequestDto | Request | EVT-01 | payload | JsonNode | N | 자유 스키마 | 이벤트별 부가 데이터. 09_이벤트카탈로그 참고 | event_log.payload |
 | GuestSessionResponseDto | Response | USR-01 | userId | String | Y | UUID | 이후 모든 요청에 실어야 하는 게스트 식별자 | app_user.user_id |
 | GuestSessionResponseDto | Response | USR-01 | guest | boolean | Y | - | 게스트 여부(회원 전환 UI 분기용). 필드명은 boolean 컬럼 규칙(is_xxx→xxx)에 따라 guest | app_user.is_guest |
 | SessionPrefillResponseDto | Response | USR-04 | profile | UserProfileResponseDto | N | - | 재방문 시 프로필 값. 최초 방문이면 모든 하위 필드가 null(클래스설계서 8.1 원문) | user_profile |
 | SessionPrefillResponseDto | Response | USR-04 | lastSession | SessionConditionResponseDto | N | - | 가장 최근 세션 조건(폼 기본값 참고용, 동반자·예산 등은 그대로 복사하면 안 됨) | session_condition 최신 1건 |
-| ThemeCardResponseDto | Response | THM-01, THM-02 | courses | `List<CourseSummaryResponseDto>` | N | - | D-1a 미니 타임라인 미리보기용 소속 코스 목록. 예상 소요시간·난이도를 화면에서 보여주려면 이 목록을 클라이언트가 직접 집계해야 함 | theme_card_course, national_park_course |
+| ThemeCardResponseDto | Response | THM-01, THM-02 | items | `List<ThemeItemResponseDto>` | Y | seqNo 오름차순, 없으면 빈 배열 | D-1a '미니 일정 미리보기'. 국립공원 코스와 지역 콘텐츠(식음·관광 등)가 섞인 순서 목록 | theme_card_item, national_park_course, local_poi |
+| ThemeItemResponseDto | Response | THM-01, THM-02 | seqNo | Integer | Y | 1 이상 | 미니 일정 순서(화면의 01, 02, 03) | theme_card_item.seq_no |
+| ThemeItemResponseDto | Response | THM-01, THM-02 | placeType | PlaceType | Y | PARK_COURSE/LOCAL_POI | 장소 유형. journey_item.place_type과 같은 규칙 | theme_card_item.place_type |
+| ThemeItemResponseDto | Response | THM-01, THM-02 | placeRefId | Long | Y | - | course_id 또는 poi_id. 장소 상세 API(/places/{placeType}/{placeRefId})와 같은 값 | theme_card_item.course_id / poi_id |
+| ThemeItemResponseDto | Response | THM-01, THM-02 | name | String | Y | - | 코스명 또는 장소명 | national_park_course.course_name / local_poi.name |
+| ThemeItemResponseDto | Response | THM-01, THM-02 | category | PlaceCategory | Y | TRAIL/FOOD/SIGHTSEEING/EXPERIENCE/LODGING/COMMERCIAL | 카테고리. 코스는 항상 TRAIL, 표시 문구(탐방·자연, 식음, 관광)는 클라이언트가 매핑 | local_poi.category |
+| ThemeItemResponseDto | Response | THM-01, THM-02 | stayMinutes | Integer | N | 0보다 큰 정수 | '체류 약 40분'. null이면 화면에서 숨김 | theme_card_item.stay_minutes |
 
 ---
 
@@ -1502,7 +1516,7 @@ IA v1.4의 TBD-001~016과 클래스설계서 13장 미결정#1~14를 병합·중
 | AT-16 | 사용자 식별·인증 방식 | 01시트 발견(클래스설계서 9.1 path/query 그대로) | 전 API의 파라미터 형태(path variable userId vs 인증 헤더), 소유권 검사 | 클래스설계서 9.1 표기(path/query의 userId)를 그대로 따름. 세션 하이재킹 방지책은 미정(401/403 코드 보완 제안과 연동) | 전체 | 미결정 |
 | AT-17 | 화면 UX 성격 TBD(API 설계에 직접 영향 적음) | IA TBD-001,002,003,004,006,007,010,011,012 | 지역콘텐츠 진입시점(TBD-001)·배지 노출방식(TBD-002)·단체버스 우선순위(TBD-003)·프로필 화면 필수범위(TBD-004)·헤더 알림기능(TBD-006)·최초진입 정책(TBD-007)·M-2/M-3 문구구분(TBD-010)·EXIF 수동태깅 인터랙션(TBD-011)·AI여행기 사람검수(TBD-012) | 화면/UX 결정 사항이며 이 API 설계서의 엔드포인트·DTO 구조에는 직접 영향 없음(기존 API로 지원 가능) | - | 협의중 |
 | AT-18 | Base Path | 01시트 발견 + 팀 참고 API설계문서 초안·팀원(고채현) 작성본 | 전체 엔드포인트 URL 접두어 | 해소: /api/v1로 확정(클래스설계서 9.1 원문은 /api였으나 다른 두 문서가 독립적으로 /api/v1을 채택해 팀 합의로 판단, 전체 엔드포인트에 반영) | 전체 | 결정 |
-| AT-19 | 테마 카드 예상 소요시간·난이도 라벨 근거 없음 | 03시트 DTO 작성 중 발견(팀원 작성본 AT-10과 유사 지적) | D-1a '약 5시간·쉬움' 같은 요약 라벨을 만들 집계 로직·전용 필드가 ThemeCardResponseDto에 없음(courses 목록만 있음) | 클라이언트가 courses의 durationMin·difficulty를 합산/최댓값으로 직접 계산하거나, 서버에 estimatedDurationLabel 필드 추가 여부 결정 필요 | THM-01, THM-02 | 미결정 |
+| AT-19 | 테마 카드 예상 소요시간·난이도 라벨 근거 없음 | 03시트 DTO 작성 중 발견(팀원 작성본 AT-10과 유사 지적) | D-1a '약 5시간·쉬움' 같은 요약 라벨을 만들 집계 로직·전용 필드가 없음 | 해소: 식음·관광은 소요시간·난이도 근거가 약해 자동 집계 대신 theme_card.estimated_duration_label·difficulty_label에 큐레이션 문구로 저장하고 ThemeCardResponseDto가 그대로 내려준다(V11) | THM-01, THM-02 | 결정 |
 
 ---
 

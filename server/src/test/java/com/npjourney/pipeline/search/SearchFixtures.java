@@ -65,7 +65,7 @@ final class SearchFixtures {
 
 	/** 테스트 트랜잭션 안에서 장소·테마 테이블을 비운다(롤백되므로 다른 테스트에 영향 없음). */
 	static void clearPlacesAndThemes(JdbcTemplate jdbc) {
-		jdbc.update("delete from theme_card_course");
+		jdbc.update("delete from theme_card_item");
 		jdbc.update("delete from theme_card");
 		jdbc.update("delete from local_poi");
 		jdbc.update("delete from national_park_course");

@@ -31,7 +31,7 @@ import org.springframework.mock.web.MockServletContext;
 class EndpointPermissionTableTest {
 
 	private static final Set<String> PUBLIC_KEYS = Set.of("POST /api/v1/auth/signup", "POST /api/v1/auth/login",
-			"POST /api/v1/users/guest");
+			"POST /api/v1/users/guest", "GET /api/v1/themes", "GET /api/v1/themes/{themeId}");
 	private static final Set<Integer> SUCCESS_STATUSES = Set.of(200, 201);
 	private static final Ctx SAMPLE = new Ctx("user-1", "session-1", "session-2", "journey-1", "77", "88", 5L, "login1",
 			"Passw0rd!");
@@ -108,8 +108,8 @@ class EndpointPermissionTableTest {
 	}
 
 	@Test
-	@DisplayName("AC-MG-W8 공개 행은 정확히 signup·login·guest 세 개이고, 공개 행의 무토큰 칸은 성공이다")
-	void publicRowsAreExactlyTheThreeAuthEntryPoints() {
+	@DisplayName("AC-MG-W8 공개 행은 정확히 signup·login·guest·themes 목록·themes 상세 다섯 개이고, 공개 행의 무토큰 칸은 성공이다")
+	void publicRowsAreExactlyTheFiveOpenEndpoints() {
 		Set<String> publicKeys = ROWS.stream().filter(Row::isPublic).map(Row::key).collect(Collectors.toSet());
 
 		assertThat(publicKeys).isEqualTo(PUBLIC_KEYS);

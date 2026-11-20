@@ -299,7 +299,7 @@ final class EndpointPermissionTable {
 		return "{\"loginId\":\"" + loginId + "\",\"password\":\"" + ctx.password() + "\"}";
 	}
 
-	// ---- 표 (부록 B: 공개 3 + 보호 20 + 여행기 5 = 28행, 사진 4·EVT-01 1 추가) ----
+	// ---- 표 (부록 B: 공개 3 + 보호 20 + 여행기 5 = 28행, 사진 4·EVT-01 1·THM-01·02 2 추가) ----
 
 	/** 표의 모든 행(정의 순서). 키 중복 검사를 위해 목록으로 둔다. */
 	static final List<Row> ROWS = buildRows();
@@ -316,7 +316,7 @@ final class EndpointPermissionTable {
 	private static List<Row> buildRows() {
 		List<Row> rows = new ArrayList<>();
 
-		// -- 공개 3 --
+		// -- 공개 3 (+ THM-01·02 는 아래에 이어서) --
 		rows.add(new Builder("POST /api/v1/auth/signup", Access.PUBLIC_TOKEN_OPTIONAL)
 				.noToken(Expect.ok(201))
 				.other(Expect.errorWithOwnMessage(ErrorCode.FORBIDDEN), Actor.STRANGER_MEMBER)
@@ -337,6 +337,19 @@ final class EndpointPermissionTable {
 				.missingNotApplicable("대상 리소스가 없다")
 				.self(201)
 				.build((ctx, shape) -> post(USERS + "/guest")));
+
+		rows.add(new Builder("GET /api/v1/themes", Access.PUBLIC_TOKEN_IGNORED)
+				.noToken(Expect.ok(200)).forged(Expect.ok(200))
+				.otherNotApplicable("토큰을 읽지 않는다(인가 검사 없음)")
+				.missingNotApplicable("대상 리소스가 없다(목록 조회)")
+				.self(200)
+				.build((ctx, shape) -> get(API + "/themes")));
+		rows.add(new Builder("GET /api/v1/themes/{themeId}", Access.PUBLIC_TOKEN_IGNORED)
+				.noToken(Expect.ok(200)).forged(Expect.ok(200))
+				.otherNotApplicable("토큰을 읽지 않는다(인가 검사 없음)")
+				.missing(ErrorCode.THEME_NOT_FOUND)
+				.self(200)
+				.build((ctx, shape) -> get(API + "/themes/" + (shape == Shape.MALFORMED ? MALFORMED_ID : ctx.themeId()))));
 
 		// -- 인증 필요 20 --
 		rows.add(protectedRow("GET /api/v1/auth/me")
