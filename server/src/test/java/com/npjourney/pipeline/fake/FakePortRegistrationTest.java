@@ -1,6 +1,7 @@
 package com.npjourney.pipeline.fake;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 import com.npjourney.pipeline.port.CandidateSearch;
 import com.npjourney.pipeline.port.ConditionExtraction;
@@ -10,6 +11,7 @@ import com.npjourney.pipeline.port.RatingWeightProvider;
 import com.npjourney.pipeline.port.ReasonGeneration;
 import com.npjourney.pipeline.port.TravelTimeService;
 import com.npjourney.pipeline.port.WeatherClient;
+import com.npjourney.place.repository.LocalPoiRepository;
 import java.lang.reflect.Constructor;
 import java.util.Arrays;
 import java.util.stream.Stream;
@@ -18,6 +20,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.data.repository.Repository;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
@@ -54,7 +57,9 @@ class FakePortRegistrationTest {
 	}
 
 	private static ApplicationContextRunner runner() {
-		return new ApplicationContextRunner().withUserConfiguration(FakeScanConfig.class);
+		// FakePlaceResolver 는 샘플 밖 LOCAL_POI 를 DB 에서 찾는다(#23). 저장소는 mock 으로 제공한다.
+		return new ApplicationContextRunner().withUserConfiguration(FakeScanConfig.class)
+				.withBean(LocalPoiRepository.class, () -> mock(LocalPoiRepository.class));
 	}
 
 	// ---- AC-E25 ----
@@ -74,13 +79,14 @@ class FakePortRegistrationTest {
 		assertThat(portFake.fake().isAnnotationPresent(Component.class)).isTrue();
 	}
 
-	@ParameterizedTest(name = "AC-E25: {0} 의 선언된 생성자는 모두 인자가 없다")
+	@ParameterizedTest(name = "AC-E25: {0} 의 생성자는 인자가 없거나 DB 저장소(Repository)만 받는다")
 	@MethodSource("portFakes")
-	void fakeConstructorsTakeNoArguments(PortFake portFake) {
+	void fakeConstructorsTakeNoArgumentsOrOnlyRepositories(PortFake portFake) {
 		Constructor<?>[] constructors = portFake.fake().getDeclaredConstructors();
 
 		assertThat(constructors).isNotEmpty();
-		assertThat(Arrays.stream(constructors).map(Constructor::getParameterCount)).containsOnly(0);
+		assertThat(Arrays.stream(constructors).flatMap(constructor -> Arrays.stream(constructor.getParameterTypes())))
+				.allSatisfy(type -> assertThat(Repository.class).isAssignableFrom(type));
 	}
 
 	@ParameterizedTest(name = "AC-E25: {0} 은 해당 포트를 구현한다")
