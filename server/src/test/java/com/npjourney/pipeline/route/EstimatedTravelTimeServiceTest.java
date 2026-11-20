@@ -25,7 +25,7 @@ class EstimatedTravelTimeServiceTest {
 
 	private static final GeoPointDto ORIGIN = new GeoPointDto(35.8468, 127.1294);
 
-	private final EstimatedTravelTimeService service = new EstimatedTravelTimeService();
+	private final EstimatedTravelTimeService service = new EstimatedTravelTimeService((from, to) -> java.util.Optional.empty());
 
 	private static PlaceCandidateDto candidate(long id, double lat, double lng) {
 		return new PlaceCandidateDto(PlaceType.LOCAL_POI, id, "후보" + id, PlaceCategory.SIGHTSEEING,
