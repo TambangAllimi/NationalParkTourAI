@@ -49,6 +49,7 @@ class PlaceTravelRegistrationTest {
 			.withUserConfiguration(PortScan.class)
 			.withBean(CourseCandidateRepository.class, () -> mock(CourseCandidateRepository.class))
 			.withBean(PoiCandidateRepository.class, () -> mock(PoiCandidateRepository.class))
+			// FakePlaceResolver 는 샘플에 없는 LOCAL_POI 를 DB 에서 찾으려고 이 저장소를 받는다(fix/server-local-poi-edit).
 			.withBean(LocalPoiRepository.class, () -> mock(LocalPoiRepository.class))
 			.withBean(DrivingRoute.class, () -> mock(DrivingRoute.class));
 

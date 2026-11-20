@@ -16,6 +16,7 @@ public class EditPortStubs {
 	@Bean
 	@Primary
 	ScriptablePlaceResolver scriptablePlaceResolver(LocalPoiRepository localPoiRepository) {
+		// 운영 fake 프로필과 같게: 샘플 장소 → 없으면 DB의 LOCAL_POI 로 위임한다.
 		return ScriptablePlaceResolver.withDelegate(new FakePlaceResolver(localPoiRepository));
 	}
 

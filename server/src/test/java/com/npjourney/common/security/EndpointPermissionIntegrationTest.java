@@ -16,6 +16,8 @@ import com.npjourney.common.security.EndpointPermissionTable.Expect;
 import com.npjourney.common.security.EndpointPermissionTable.Row;
 import com.npjourney.common.security.EndpointPermissionTable.Shape;
 import com.npjourney.journey.integration.PermissionScenarioSupport;
+import com.npjourney.pipeline.dto.WeatherForecastDto;
+import com.npjourney.pipeline.dto.WeatherForecastDto.WeatherCondition;
 import com.npjourney.session.support.ContractAssertions;
 import java.util.ArrayList;
 import java.util.List;
@@ -92,7 +94,7 @@ class EndpointPermissionIntegrationTest extends PermissionScenarioSupport {
 
 	private static Ctx ctxOf(World world) {
 		return new Ctx(world.ownerUserId(), world.sessionId(), world.createSessionId(), world.journeyId(),
-				world.itemId(), world.photoId(), world.themeId(), world.memberLoginId(), PASSWORD);
+				world.itemId(), world.photoId(), world.themeId(), world.poiId(), world.memberLoginId(), PASSWORD);
 	}
 
 	private static String tokenOf(Actor actor, World world) {
@@ -395,6 +397,10 @@ class EndpointPermissionIntegrationTest extends PermissionScenarioSupport {
 		}
 		if (row.path().endsWith("/story") || row.path().contains("/story/")) {
 			seedStoryPrecondition(row, world);
+		}
+		if (row.key().equals(EndpointPermissionTable.WEATHER_KEY)) {
+			// fake 날씨는 항상 empty 라 data=null 이 된다. 예보가 있는 정상 경로를 확인하려고 한 건을 준비한다.
+			weatherClient.respondWith(new WeatherForecastDto(WeatherCondition.CLEAR, 18));
 		}
 
 		MvcResult result = call(row, ctxOf(world), Shape.VALID, world.ownerToken());
