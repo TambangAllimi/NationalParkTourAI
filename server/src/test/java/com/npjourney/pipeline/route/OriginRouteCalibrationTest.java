@@ -103,6 +103,52 @@ class OriginRouteCalibrationTest {
 	}
 
 	@Test
+	@DisplayName("가장 가까운 POI 가 도로 밖(결과 없음)이면 다음으로 가까운 POI 로 다시 시도한다(최대 3곳)")
+	void triesNextPoiWhenNearestHasNoRoad() {
+		List<GeoPointDto[]> calls = new ArrayList<>();
+		DrivingRoute firstFails = (from, to) -> {
+			calls.add(new GeoPointDto[] {from, to});
+			return to.equals(NEAR_CENTER_POI) ? Optional.empty() : Optional.of(new RouteResultDto(95, 80_000, false));
+		};
+
+		TravelTimeMatrix matrix = new EstimatedTravelTimeService(firstFails)
+				.buildMatrix(JEONJU, CANDIDATES, TransportType.PRIVATE_CAR);
+
+		assertThat(calls).extracting(call -> call[1]).containsExactly(NEAR_CENTER_POI, FAR_POI);
+		assertThat(matrix.get(JEONJU, FAR_POI)).contains(new RouteResultDto(95, 80_000, false));
+	}
+
+	@Test
+	@DisplayName("도로변일 가능성이 높은 식당·상권 POI 를 관광·체험 POI 보다 먼저 시도한다(중심에서 더 멀어도)")
+	void prefersFoodAndCommercialPois() {
+		GeoPointDto mountainView = new GeoPointDto(35.8890, 127.7330);
+		GeoPointDto shop = new GeoPointDto(35.9100, 127.7100);
+		List<PlaceCandidateDto> candidates = List.of(
+				candidate(PlaceType.LOCAL_POI, 21, PlaceCategory.SIGHTSEEING, mountainView),
+				candidate(PlaceType.LOCAL_POI, 22, PlaceCategory.COMMERCIAL, shop));
+		RecordingRoute route = new RecordingRoute(Optional.of(new RouteResultDto(86, 77_000, false)));
+
+		new EstimatedTravelTimeService(route).buildMatrix(JEONJU, candidates, TransportType.PRIVATE_CAR);
+
+		assertThat(route.calls).singleElement().satisfies(call -> assertThat(call[1]).isEqualTo(shop));
+	}
+
+	@Test
+	@DisplayName("POI 가 여럿이어도 시도는 최대 3곳까지다")
+	void triesAtMostThreePois() {
+		List<PlaceCandidateDto> manyPois = new ArrayList<>();
+		for (int i = 0; i < 6; i++) {
+			manyPois.add(candidate(PlaceType.LOCAL_POI, 10 + i, PlaceCategory.FOOD,
+					new GeoPointDto(35.88 + i * 0.01, 127.73)));
+		}
+		RecordingRoute route = new RecordingRoute(Optional.empty());
+
+		new EstimatedTravelTimeService(route).buildMatrix(JEONJU, manyPois, TransportType.PRIVATE_CAR);
+
+		assertThat(route.calls).hasSize(EstimatedTravelTimeService.MAX_ANCHOR_TRIES);
+	}
+
+	@Test
 	@DisplayName("길찾기 결과가 없으면 모든 구간이 기존 추정과 같다")
 	void noRouteKeepsEstimates() {
 		RecordingRoute route = new RecordingRoute(Optional.empty());
