@@ -10,6 +10,7 @@ import com.npjourney.pipeline.port.TravelTimeService;
 import com.npjourney.pipeline.search.CourseCandidateRepository;
 import com.npjourney.pipeline.search.DbPlaceResolver;
 import com.npjourney.pipeline.search.PoiCandidateRepository;
+import com.npjourney.place.repository.LocalPoiRepository;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -48,6 +49,7 @@ class PlaceTravelRegistrationTest {
 			.withUserConfiguration(PortScan.class)
 			.withBean(CourseCandidateRepository.class, () -> mock(CourseCandidateRepository.class))
 			.withBean(PoiCandidateRepository.class, () -> mock(PoiCandidateRepository.class))
+			.withBean(LocalPoiRepository.class, () -> mock(LocalPoiRepository.class))
 			.withBean(DrivingRoute.class, () -> mock(DrivingRoute.class));
 
 	private static List<String> importsOf(Path file) throws IOException {
