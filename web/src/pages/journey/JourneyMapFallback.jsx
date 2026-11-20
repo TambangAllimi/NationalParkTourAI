@@ -71,7 +71,8 @@ function JourneyMapFallback({ stops, legs }) {
           <span
             key={leg.key}
             className={`b1-fallback-leg${leg.estimated ? ' is-estimated' : ''}`}
-            style={{ left: `${(from.x + to.x) / 2}%`, top: `${(from.y + to.y) / 2}%` }}
+            // left는 CSS에서 --leg-x로 계산해요. 큰글씨 모드에서 이동 정보가 지도 끝에 잘리지 않게 안쪽으로 당겨요
+            style={{ '--leg-x': (from.x + to.x) / 2, top: `${(from.y + to.y) / 2}%` }}
           >
             {leg.estimated && <em className="b1-fallback-estimated">추정</em>}
             {legLabel(leg)}
@@ -83,7 +84,8 @@ function JourneyMapFallback({ stops, legs }) {
             key={stop.key}
             // 이름표는 지도 안쪽으로: 왼쪽 마커는 오른쪽에, 오른쪽 마커는 왼쪽에 붙여요.
             className={`b1-fallback-stop ${slots[index].x < 50 ? 'name-right' : 'name-left'}`}
-            style={{ left: `${slots[index].x}%`, top: `${slots[index].y}%` }}
+            // --stop-x: 큰글씨 모드에서 이름표 최대 폭을 정할 때 써요 (지도 밖으로 잘리지 않게)
+            style={{ left: `${slots[index].x}%`, top: `${slots[index].y}%`, '--stop-x': slots[index].x }}
           >
             <span
               className={`b1-fallback-marker${stop.kind === 'RETURN' ? ' is-return' : ''}`}

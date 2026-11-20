@@ -3,12 +3,15 @@ import { useLocation, useNavigate } from 'react-router'
 
 import Header from '../components/common/Header.jsx'
 import { getJourney } from '../api/journeyApi.js'
-import { getErrorMessage } from '../api/apiClient.js'
+import { USE_MOCK_API, getErrorMessage } from '../api/apiClient.js'
 import { EDIT_PREVIEW_IS_MOCK, applyJourneyEdit, previewJourneyEdit } from '../api/journeyEditApi.js'
 import { toPreviewJourneys } from '../api/journeyEditAdapters.js'
 import { MOCK_JOURNEY_CONDITIONS } from '../mocks/data/journeys.js'
 import ConditionSummary from './journey/ConditionSummary.jsx'
 import TempNotice from './journey/TempNotice.jsx'
+import JourneyLoadError from './journey/JourneyLoadError.jsx'
+import { journeyUrl, readJourneyTarget } from './journey/journeyLocation.js'
+import { useJourneyConditions } from './journey/useJourneyConditions.js'
 import { buildConditionLabels } from './journey/conditionLabels.js'
 import { buildJourneyRoute } from './journey/journeyRoute.js'
 import ConditionEditPanel from './edit/ConditionEditPanel.jsx'
@@ -47,14 +50,19 @@ import './JourneyEditPage.css'
     2) 장소 바꾸기 시트 ReplacePlaceSheet (주소 없이 위에 열림)   (Figma 26:1208)
     3) 변경사항 확인   EditPreview (step === 'CONFIRM')          (Figma 26:1277)
 
-  B-1에서 넘어온 값: location.state = { journeyId, durationType, conditions, quickAnswers }
-    - journeyId로 B-1과 같은 Journey(getJourney)를 다시 불러와요. Journey 데이터를 새로 만들지 않아요.
-  주소로 바로 들어오면 당일 임시 Journey를 보여줘요.
+  주소: /journey/edit?journeyId=...&sessionId=...  (B-1과 같은 규칙, journey/journeyLocation.js)
+    - journeyId로 B-1과 같은 Journey(getJourney)를 다시 불러와요. 새로고침 · 주소 직접 입력도 같아요.
+  조건 요약 · 조건 수정 초기값
+    mock 모드: B-1이 state로 넘긴 화면 조건, 주소로 바로 들어오면 당일 임시 Journey · 임시 조건
+    실제 모드: B-1과 같은 서버 조건(useJourneyConditions: JRN-02 + SES-03). 임시 조건은 쓰지 않아요.
+               세션 조건이 없으면(sessionId 모름 등) 조건 수정 영역은 숨기고 장소 편집만 해요.
+               조건이 늦게 와도 사용자가 이미 고친 조건 draft는 덮어쓰지 않아요(conditionEdits가 null일 때만 원래 조건을 따라가요).
 
   상태
     result         원본 Journey (불러온 그대로, 절대 바꾸지 않아요)
     operations     사용자가 누른 편집 목록 (REMOVE / REPLACE / REORDER)
-    conditionDraft 수정 중인 조건 { walkLevel, foodRequest, availableTimeEnd } (원래 조건은 B-1 값 그대로)
+    conditionEdits 사용자가 고친 조건 { walkLevel, foodRequest, availableTimeEnd } (null = 아직 안 고침)
+    conditionDraft = conditionEdits ?? 원래 조건
     conditionOpen  조건 수정 영역 펼침 여부
     replaceItemId  장소 바꾸기 시트를 연 카드 (null이면 닫힘)
     step           'EDIT' | 'CONFIRM'
@@ -69,19 +77,25 @@ import './JourneyEditPage.css'
 function JourneyEditPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const journeyId = location.state?.journeyId ?? null
-  const conditions = location.state?.conditions ?? MOCK_JOURNEY_CONDITIONS
-  const quickAnswers = location.state
-    ? location.state.quickAnswers ?? []
-    : MOCK_JOURNEY_CONDITIONS.quickAnswers
-  const durationType = location.state?.durationType ?? conditions.durationType ?? 'DAY_TRIP'
-  const requestKey = journeyId ?? durationType
+  const { journeyId, sessionId, state: tripState } = readJourneyTarget(location)
+  // mock 모드만: B-1에서 넘어온 화면 조건, 없으면 임시 조건 (실제 모드에서는 쓰지 않아요)
+  const mockConditions = USE_MOCK_API ? tripState?.conditions ?? MOCK_JOURNEY_CONDITIONS : null
+  const mockQuickAnswers = USE_MOCK_API
+    ? tripState
+      ? tripState.quickAnswers ?? []
+      : MOCK_JOURNEY_CONDITIONS.quickAnswers
+    : []
+  const durationType = tripState?.durationType ?? mockConditions?.durationType ?? 'DAY_TRIP'
+  const [reloadCount, setReloadCount] = useState(0)
+  const requestKey = `${journeyId ?? durationType}|${reloadCount}`
 
   const [result, setResult] = useState({ key: null, journey: null, error: null })
   const [operations, setOperations] = useState([])
-  // 원래 조건은 처음 받은 값으로 고정해요. (useState 초기값은 처음 한 번만 계산돼요)
-  const [originalConditions] = useState(() => getInitialConditions(conditions, quickAnswers))
-  const [conditionDraft, setConditionDraft] = useState(originalConditions)
+  // mock 모드 원래 조건은 처음 받은 값으로 고정해요. (useState 초기값은 처음 한 번만 계산돼요)
+  const [mockOriginalConditions] = useState(() =>
+    USE_MOCK_API ? getInitialConditions(mockConditions, mockQuickAnswers) : null,
+  )
+  const [conditionEdits, setConditionEdits] = useState(null)
   const [conditionOpen, setConditionOpen] = useState(false)
   const [replaceItemId, setReplaceItemId] = useState(null)
   const [step, setStep] = useState('EDIT')
@@ -109,7 +123,23 @@ function JourneyEditPage() {
   }, [journeyId, durationType, requestKey])
 
   const isLoading = result.key !== requestKey
-  const { journey, error } = result
+  const journey = isLoading ? null : result.journey
+  const error = isLoading ? null : result.error
+
+  // 실제 모드 조건 (B-1과 같은 출처). 세션 조건을 불러온 경우(ready)만 조건 수정 초기값으로 써요.
+  const liveConditions = useJourneyConditions({ enabled: !USE_MOCK_API, journey, sessionId })
+  const conditionView = USE_MOCK_API
+    ? { status: 'ready', conditions: mockConditions, quickAnswers: mockQuickAnswers, note: '' }
+    : liveConditions
+  const liveOriginalConditions = useMemo(
+    () =>
+      !USE_MOCK_API && liveConditions.status === 'ready'
+        ? getInitialConditions(liveConditions.conditions, liveConditions.quickAnswers)
+        : null,
+    [liveConditions.status, liveConditions.conditions, liveConditions.quickAnswers],
+  )
+  const originalConditions = USE_MOCK_API ? mockOriginalConditions : liveOriginalConditions
+  const conditionDraft = conditionEdits ?? originalConditions
 
   // 원본 · 수정본 계산 (원본 journey는 그대로 두고 수정본만 새로 만들어요)
   const originalRoute = useMemo(() => (journey ? buildJourneyRoute(journey) : null), [journey])
@@ -119,10 +149,13 @@ function JourneyEditPage() {
   const changes = useMemo(() => (journey ? getEditChanges(journey.items, draft) : []), [journey, draft])
   const marks = useMemo(() => getChangeMarks(changes), [changes])
   const conditionChanges = useMemo(
-    () => getConditionChanges(originalConditions, conditionDraft),
+    () => (originalConditions && conditionDraft ? getConditionChanges(originalConditions, conditionDraft) : []),
     [originalConditions, conditionDraft],
   )
-  const conditionError = getConditionError(conditionDraft)
+  // 집 도착 희망 시각을 비운 경우만 막아요 (원래 값이 없는 여행은 장소 편집을 막지 않아요)
+  const conditionError = conditionChanges.some((change) => change.key === 'availableTimeEnd')
+    ? getConditionError(conditionDraft)
+    : null
   // 장소나 조건 중 하나라도 바뀌었으면 변경 있음
   const hasChanges = changes.length > 0 || conditionChanges.length > 0
   const canConfirm = hasChanges && !conditionError
@@ -155,7 +188,14 @@ function JourneyEditPage() {
       navigate(-1)
       return
     }
-    navigate('/journey', { replace: true, state: { journeyId, conditions, quickAnswers } })
+    navigate(journeyUrl('/journey', { journeyId, sessionId }), {
+      replace: true,
+      state: {
+        journeyId,
+        sessionId,
+        ...(USE_MOCK_API ? { conditions: mockConditions, quickAnswers: mockQuickAnswers } : {}),
+      },
+    })
   }
 
   // ---- 1) 수정 화면: 편집은 operations에만 쌓아요 ----
@@ -166,12 +206,12 @@ function JourneyEditPage() {
   // 되돌리기: API 호출 없이 장소·조건 모두 원래대로
   const handleReset = () => {
     setOperations([])
-    setConditionDraft(originalConditions)
+    setConditionEdits(null)
   }
 
   // 조건 수정도 draft에만 담아요
   const handleConditionChange = (key, value) => {
-    setConditionDraft((prev) => ({ ...prev, [key]: value }))
+    setConditionEdits((prev) => ({ ...(prev ?? originalConditions), [key]: value }))
   }
 
   // ---- 2) 장소 바꾸기 시트: 고르면 그 자리만 바꾸고 닫아요 ----
@@ -207,7 +247,7 @@ function JourneyEditPage() {
       draft,
       originalJourney: journey,
       editedJourney,
-      availableTimeEnd: conditionDraft.availableTimeEnd,
+      availableTimeEnd: conditionDraft?.availableTimeEnd ?? '',
     })
       .then((data) => {
         if (previewRequestRef.current === requestNo) setPreview({ state: 'ready', data, message: null })
@@ -234,7 +274,7 @@ function JourneyEditPage() {
         changes,
         draft,
         operations,
-        conditionChanges: toConditionPayload(conditionDraft, conditionChanges),
+        conditionChanges: conditionDraft ? toConditionPayload(conditionDraft, conditionChanges) : {},
       })
       // B-1로 돌아가면 B-1이 JRN-02를 다시 읽어 저장된 수정본을 보여줘요. (mock 모드는 원래 Journey 그대로)
       goBackToJourney()
@@ -263,7 +303,13 @@ function JourneyEditPage() {
 
       <main className="b1-content m2-content">
         {isLoading && <p className="b1-status">일정을 불러오는 중이에요.</p>}
-        {!isLoading && error && <p className="b1-status">일정을 불러오지 못했어요.</p>}
+        {!isLoading && error && (
+          <JourneyLoadError
+            error={error}
+            onRetry={() => setReloadCount((count) => count + 1)}
+            onGoList={() => navigate('/journeys')}
+          />
+        )}
 
         {!isLoading && journey && editedRoute && step === 'EDIT' && (
           <>
@@ -288,23 +334,29 @@ function JourneyEditPage() {
             </section>
 
             <ConditionSummary
-              labels={buildConditionLabels(conditions, quickAnswers)}
+              labels={buildConditionLabels(conditionView.conditions, conditionView.quickAnswers)}
               returnArrivalTime={beforeReturn}
               returnPlace={journey.origin?.name}
               showReturnDate={originalRoute.dayCount > 1}
+              status={conditionView.status}
+              note={conditionView.note}
+              onRetry={conditionView.retry}
             />
 
-            {/* 보행 선호 · 음식 요청 · 집 도착 희망 시각만 제한적으로 고쳐요 (D-3 전체 재입력 아님) */}
-            <ConditionEditPanel
-              open={conditionOpen}
-              onToggle={setConditionOpen}
-              original={originalConditions}
-              draft={conditionDraft}
-              changedKeys={conditionChanges.map((change) => change.key)}
-              error={conditionError}
-              editedReturn={afterReturn}
-              onChange={handleConditionChange}
-            />
+            {/* 보행 선호 · 음식 요청 · 집 도착 희망 시각만 제한적으로 고쳐요 (D-3 전체 재입력 아님)
+                실제 모드는 세션 조건을 불러왔을 때만 보여줘요 */}
+            {originalConditions && (
+              <ConditionEditPanel
+                open={conditionOpen}
+                onToggle={setConditionOpen}
+                original={originalConditions}
+                draft={conditionDraft}
+                changedKeys={conditionChanges.map((change) => change.key)}
+                error={conditionError}
+                editedReturn={afterReturn}
+                onChange={handleConditionChange}
+              />
+            )}
 
             <p className="m2-hint">↑ ↓ 버튼으로 순서를 바꾸고, 빼기 · 바꾸기로 장소를 조정하세요.</p>
 
@@ -341,7 +393,9 @@ function JourneyEditPage() {
             serverPreview={!EDIT_PREVIEW_IS_MOCK}
             changes={changes}
             conditionChanges={conditionChanges}
-            availableTimeEnd={EDIT_PREVIEW_IS_MOCK ? conditionDraft.availableTimeEnd : originalConditions.availableTimeEnd}
+            availableTimeEnd={
+              EDIT_PREVIEW_IS_MOCK ? conditionDraft?.availableTimeEnd ?? '' : originalConditions?.availableTimeEnd ?? ''
+            }
             marks={marks}
             preview={preview}
             applying={applying}

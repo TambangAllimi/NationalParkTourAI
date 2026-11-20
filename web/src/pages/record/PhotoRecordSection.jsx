@@ -11,13 +11,30 @@ import { takenAtText } from './recordHelpers.js'
 
   props
   - groups / unlinked: recordHelpers.groupPhotos() 결과
-  - uploading: 업로드 mock 진행 중
-  - error: 업로드 실패 문구
-  - onAddFiles(files) / onEditMatch(photoId) / onRetryUpload(photoId)
+  - uploading: 업로드 진행 중
+  - error: 업로드 실패 문구 / note: 업로드 뒤 안내(자동 연결 실패 등)
+  - loadState: 실제 모드 서버 사진 목록 { status: 'loading' | 'ready' | 'error', onRetry } (mock은 null)
+  - canAdd: 사진 추가 가능 여부 (실제 모드는 목록을 받은 뒤에만)
+  - accept: 고를 수 있는 파일 형식
+  - onAddFiles(files) / onEditMatch(photoId) / onRetryUpload(photoId) / onRemoveFailed(photoId | 없음)
 */
-function PhotoRecordSection({ groups, unlinked, uploading, error, onAddFiles, onEditMatch, onRetryUpload }) {
+function PhotoRecordSection({
+  groups,
+  unlinked,
+  uploading,
+  error,
+  note = '',
+  loadState = null,
+  canAdd = true,
+  accept = 'image/*',
+  onAddFiles,
+  onEditMatch,
+  onRetryUpload,
+  onRemoveFailed = null,
+}) {
   const inputRef = useRef(null)
   const isEmpty = groups.length === 0 && unlinked.length === 0
+  const listStatus = loadState?.status ?? 'ready'
 
   const handleChange = (event) => {
     const files = Array.from(event.target.files ?? [])
@@ -36,7 +53,7 @@ function PhotoRecordSection({ groups, unlinked, uploading, error, onAddFiles, on
           type="button"
           className="r1-add-photo"
           onClick={() => inputRef.current?.click()}
-          disabled={uploading}
+          disabled={uploading || !canAdd}
         >
           {uploading ? '올리는 중…' : '+ 사진 추가'}
         </button>
@@ -44,7 +61,7 @@ function PhotoRecordSection({ groups, unlinked, uploading, error, onAddFiles, on
           ref={inputRef}
           className="r1-file-input"
           type="file"
-          accept="image/*"
+          accept={accept}
           multiple
           onChange={handleChange}
           aria-label="사진 고르기"
@@ -57,7 +74,23 @@ function PhotoRecordSection({ groups, unlinked, uploading, error, onAddFiles, on
         </p>
       )}
 
-      {isEmpty && (
+      {note && (
+        <p className="r1-note" role="status">
+          {note}
+        </p>
+      )}
+
+      {listStatus === 'loading' && <p className="r1-empty">사진을 불러오는 중이에요.</p>}
+      {listStatus === 'error' && (
+        <div className="r1-load-error">
+          <p className="r1-empty">사진을 불러오지 못했어요.</p>
+          <button type="button" className="b1-plain-button" onClick={loadState.onRetry}>
+            다시 시도
+          </button>
+        </div>
+      )}
+
+      {listStatus === 'ready' && isEmpty && (
         <p className="r1-empty">아직 사진이 없어요. 사진을 추가하면 방문한 장소와 연결할 수 있어요.</p>
       )}
 
@@ -76,6 +109,7 @@ function PhotoRecordSection({ groups, unlinked, uploading, error, onAddFiles, on
                 photo={photo}
                 onEditMatch={onEditMatch}
                 onRetryUpload={onRetryUpload}
+                onRemoveFailed={onRemoveFailed}
               />
             ))}
           </ul>
@@ -86,7 +120,7 @@ function PhotoRecordSection({ groups, unlinked, uploading, error, onAddFiles, on
         <div className="r1-place-group is-unlinked">
           <div className="r1-place-head">
             <strong className="r1-place-name">연결이 필요한 사진</strong>
-            <span className="r1-place-sub">방문한 장소를 직접 골라 주세요. 자동으로 연결하지 않아요.</span>
+            <span className="r1-place-sub">자동으로 연결되지 않은 사진이에요. 방문한 장소를 직접 골라 주세요.</span>
           </div>
           <ul className="r1-photo-grid">
             {unlinked.map((photo) => (
@@ -95,6 +129,7 @@ function PhotoRecordSection({ groups, unlinked, uploading, error, onAddFiles, on
                 photo={photo}
                 onEditMatch={onEditMatch}
                 onRetryUpload={onRetryUpload}
+                onRemoveFailed={onRemoveFailed}
               />
             ))}
           </ul>

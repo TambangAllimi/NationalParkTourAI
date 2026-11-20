@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 
 import Button from '../components/common/Button.jsx'
 import Input from '../components/common/Input.jsx'
+import TextSizeToggle from '../textSize/TextSizeToggle.jsx'
 import { USE_MOCK_API, getErrorMessage } from '../api/apiClient.js'
 import { GUEST_TOKEN_EXPIRED, getMe, hasStoredSession, loginMember, signupMember } from '../api/authApi.js'
 
@@ -149,6 +150,10 @@ function LoginPage() {
 
   return (
     <div className="s1-page">
+      {/* 다른 화면 헤더와 같은 오른쪽 위 자리에 글씨 크기 전환 버튼 */}
+      <div className="s1-topbar">
+        <TextSizeToggle />
+      </div>
       <main className="s1-content">
         <div className="s1-brand">
           <div className="s1-avatar">

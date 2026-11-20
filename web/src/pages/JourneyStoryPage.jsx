@@ -12,10 +12,11 @@ import StoryActions from './story/StoryActions.jsx'
 import StoryBody from './story/StoryBody.jsx'
 import StoryKkomiGuide from './story/StoryKkomiGuide.jsx'
 import StoryPhotoStrip from './story/StoryPhotoStrip.jsx'
+import { useJourneyPhotos } from './record/useJourneyPhotos.js'
 import StoryShareSheet from './story/StoryShareSheet.jsx'
 import TripRating from './story/TripRating.jsx'
 import { STORY_COPY } from './story/storyCopy.js'
-import { STORY_VIEW_MODE, getStoryPhotos } from './story/storyHelpers.js'
+import { STORY_VIEW_MODE, getServerStoryPhotos, getStoryPhotos } from './story/storyHelpers.js'
 
 import './JourneyPage.css'
 import './JourneyStoryPage.css'
@@ -40,7 +41,8 @@ import './JourneyStoryPage.css'
     조회 실패(인증·서버 오류)는 오류 문구 + 다시 시도.
   - '저장' → STY-03 PUT { content }. 서버 저장 성공 응답을 받은 뒤에만 '저장했어요'. 실패하면 고친 글은 입력칸에 그대로.
   - 평가 '확인' → STY-04 PUT /story/rating.
-  - 사진은 업로드·매칭 API 연결 전이라 보이지 않아요.
+  - 사진(2026-11-19): 서버 사진 목록(PHO-05)에서 완료한 장소에 연결된 사진만 보여줘요. 장소 이름은 JRN-02 일정.
+    사진만 못 불러오면 본문은 그대로 두고 사진 칸에만 오류 + 다시 시도를 보여줘요.
 
   주소 뒤 임시 확인용(mock): ?storySave=ERROR (저장 실패) / ?rating=ERROR (평가 실패)
   (생성 실패 ?story=ERROR 는 R-1에서 확인해요. M-1 주소에 붙이면 R-1 → R-2까지 그대로 넘어가요)
@@ -107,9 +109,14 @@ function JourneyStoryPage() {
     setReloadCount((count) => count + 1)
   }
 
-  // R-1 기록은 읽기만 (사진 미리보기 주소 재사용)
-  const recordPhotos = peekJourneyRecord(journeyId)?.photos ?? []
-  const photos = story ? getStoryPhotos(story.storyInput, recordPhotos) : []
+  // 사진은 읽기만 해요. mock: R-1 임시 보관함 / 실제: 서버 사진 목록(PHO-05)
+  const serverPhotos = useJourneyPhotos(journeyId, { enabled: !USE_MOCK_API && Boolean(story) })
+  const photos = !story
+    ? []
+    : USE_MOCK_API
+      ? getStoryPhotos(story.storyInput, peekJourneyRecord(journeyId)?.photos ?? [])
+      : getServerStoryPhotos(current?.journey, serverPhotos.photos)
+  const photoStatus = USE_MOCK_API ? 'ready' : current?.journey ? serverPhotos.status : 'unavailable'
 
   const rating = choice?.rating ?? story?.rating ?? null
   const reuseIntent = choice ? choice.reuseIntent : story?.reuseIntent ?? null
@@ -249,7 +256,7 @@ function JourneyStoryPage() {
 
             <StoryKkomiGuide message={isReadOnly ? STORY_COPY.kkomiReadOnly : STORY_COPY.kkomiReady} />
 
-            <StoryPhotoStrip photos={photos} />
+            <StoryPhotoStrip photos={photos} status={photoStatus} onRetry={serverPhotos.retry} />
 
             <StoryBody
               body={story.body}

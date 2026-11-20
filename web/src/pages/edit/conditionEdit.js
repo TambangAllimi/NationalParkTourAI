@@ -25,11 +25,15 @@ const FOOD_QUICK_ANSWERS = QUICK_ANSWER_OPTIONS.filter((option) => option.target
   (option) => option.value,
 )
 
-// B-1에서 받은 conditions · quickAnswers → M-2 조건 기본값
+// B-1과 같은 conditions · quickAnswers → M-2 조건 기본값
+// 실제 모드 conditions에는 서버 음식 선호(foodRequest)가 있어요 → 그 값을 먼저 써요.
 export function getInitialConditions(conditions, quickAnswers = []) {
   return {
     walkLevel: conditions?.walkLevel ?? null,
-    foodRequest: quickAnswers.filter((answer) => FOOD_QUICK_ANSWERS.includes(answer)).join(', '),
+    foodRequest:
+      typeof conditions?.foodRequest === 'string'
+        ? conditions.foodRequest
+        : quickAnswers.filter((answer) => FOOD_QUICK_ANSWERS.includes(answer)).join(', '),
     availableTimeEnd: conditions?.availableTimeEnd ?? '',
   }
 }

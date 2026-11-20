@@ -22,7 +22,7 @@
   margin: 0;
 
   color: var(--color-text-primary);
-  font-size: 17px;
+  font-size: calc(17px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -30,7 +30,7 @@
   margin: 4px 0 0;
 
   color: var(--color-text-support);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 /* =========================
@@ -74,7 +74,7 @@
   border: 1px solid #F0DDB8;
   border-radius: 8px;
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 .r4-bandali-frame {
@@ -114,11 +114,11 @@
   border: 2px dashed var(--b1-chip-line);
   border-radius: 50%;
 
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
 }
 
 .r4-bandali-placeholder strong {
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
 }
 
 .r4-style-row {
@@ -134,7 +134,7 @@
   margin-right: 2px;
 
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 .r4-style-chip {
@@ -147,7 +147,7 @@
   border-radius: 14px;
 
   font-family: var(--font-family-base);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 
   cursor: pointer;
 }
@@ -177,14 +177,14 @@
   margin: 0;
 
   color: var(--color-text-primary);
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
 .r4-pref-hint,
 .r4-pref-empty {
   color: var(--b1-faint);
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   font-weight: var(--font-weight-regular);
 }
 
@@ -225,7 +225,7 @@
   margin: 4px 0 10px;
 
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 .r4-suggest-list {
@@ -259,7 +259,7 @@
   color: var(--color-on-primary);
   border-radius: 6px;
 
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -271,7 +271,7 @@
   min-width: 0;
 
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 .r4-suggest-body strong {
@@ -291,7 +291,7 @@
   border-radius: 8px;
 
   font-family: var(--font-family-base);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 
   cursor: pointer;
@@ -321,7 +321,7 @@
   margin: 0;
 
   color: var(--color-text-secondary);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   line-height: 1.7;
 }
 
@@ -374,7 +374,7 @@
   min-width: 0;
 
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 .r4-history-link strong {
@@ -386,7 +386,7 @@
   flex-shrink: 0;
 
   color: var(--color-primary);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -403,7 +403,7 @@
 
 .r4-save-button {
   width: 100%;
-  height: var(--button-height);
+  min-height: var(--button-height);
 
   background-color: var(--color-primary);
   color: var(--color-on-primary);
@@ -426,7 +426,7 @@
   margin: 0;
 
   color: var(--b1-faint);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   text-align: center;
 }
 
@@ -439,7 +439,7 @@
   border: 1px solid #F1C9C1;
   border-radius: 8px;
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 /* =========================
@@ -482,7 +482,7 @@
 
 .r4-story-cover-empty {
   color: var(--b1-faint);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 .r4-story-body {
@@ -495,7 +495,7 @@
 
 .r4-story-title {
   color: var(--color-text-primary);
-  font-size: 17px;
+  font-size: calc(17px * var(--text-scale));
   font-weight: var(--font-weight-bold);
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -503,12 +503,12 @@
 
 .r4-story-meta {
   color: var(--color-text-support);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 .r4-story-rating {
   color: #E7A33E;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   letter-spacing: 1px;
 }
 
@@ -580,4 +580,10 @@
 .r4-page .r4-account-button.is-primary {
   background-color: var(--color-primary);
   color: var(--color-on-primary);
+}
+
+/* 큰글씨 모드 (2026-11-19): 글자가 커져 두 줄이면 너무 짧아서 네 줄까지 보여줘요. 전체 본문은 R-2에서 봐요 */
+:root[data-text-size='large'] .r4-story-excerpt {
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
 }

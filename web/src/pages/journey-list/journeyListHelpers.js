@@ -1,4 +1,5 @@
 import { DURATION_LABELS, REGION_META } from '../journey/journeyOptions.js'
+import { journeyUrl } from '../journey/journeyLocation.js'
 import { tripDateText } from '../record/recordHelpers.js'
 import { CARD_ACTIONS, JOURNEY_TABS } from './journeyListOptions.js'
 
@@ -72,7 +73,8 @@ export function cardActionLabel(journey) {
 export function cardDestination(journey) {
   const { journeyId } = journey
   if (journey.status === 'PLANNING') {
-    return { path: '/journey', state: { journeyId, from: 'R3' } }
+    // 주소에도 journeyId를 넣어 B-1 새로고침 후에도 같은 여행을 읽어요 (목록에는 sessionId가 없어요)
+    return { path: journeyUrl('/journey', { journeyId }), state: { journeyId, from: 'R3' } }
   }
   if (journey.status === 'IN_PROGRESS') {
     return { path: '/journey/progress', state: { journeyId, durationType: journey.durationType, from: 'R3' } }
