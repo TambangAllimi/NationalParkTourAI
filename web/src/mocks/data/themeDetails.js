@@ -3,7 +3,7 @@
 
   - 모양은 THM-01·02 응답(ThemeCardResponseDto)과 같아요. api/themeApi.js 설명 참고.
   - 키·themeId는 서버처럼 숫자예요. 내용은 서버 시드(V12__seed_theme_cards.sql)와 같게 맞췄어요.
-  - 소개 문구 '(임시 문구)'는 시드와 같은 임시값이라 팀이 확정하면 서버 시드와 함께 바꿔요.
+  - 소개 문구는 아직 가안이에요. 팀이 확정하면 서버 시드와 함께 바꿔요.
 */
 
 export const THEME_DETAILS = {
@@ -30,9 +30,9 @@ export const THEME_DETAILS = {
     themeName: '가벼운 트레킹',
     titleEmoji: null,
     region: 'DEOGYUSAN',
-    summary: '(임시 문구) 무리 없는 코스로 숲길을 걷는 여행',
-    introStory: '(임시 문구) 무리 없는 코스로 숲길을 걷는 여행',
-    imageUrl: null,
+    summary: '무리 없는 코스로 숲길을 걷는 여행',
+    introStory: '무리 없는 코스로 숲길을 걷는 여행',
+    imageUrl: '/images/d1/theme_tracking.png',
     tags: ['탐방로 입구', '전망대'],
     estimatedDurationLabel: null,
     difficultyLabel: null,
@@ -47,9 +47,9 @@ export const THEME_DETAILS = {
     themeName: '사진 명소 산책',
     titleEmoji: null,
     region: 'DEOGYUSAN',
-    summary: '(임시 문구) 계절 풍경을 사진으로 남기는 여행',
-    introStory: '(임시 문구) 계절 풍경을 사진으로 남기는 여행',
-    imageUrl: null,
+    summary: '계절 풍경을 사진으로 남기는 여행',
+    introStory: '계절 풍경을 사진으로 남기는 여행',
+    imageUrl: '/images/d1/theme_photo.png',
     tags: ['포토 스팟', '계곡'],
     estimatedDurationLabel: null,
     difficultyLabel: null,
@@ -64,9 +64,9 @@ export const THEME_DETAILS = {
     themeName: '가족과 함께',
     titleEmoji: null,
     region: 'NAEJANGSAN',
-    summary: '(임시 문구) 아이와 어르신도 편하게 즐기는 여행',
-    introStory: '(임시 문구) 아이와 어르신도 편하게 즐기는 여행',
-    imageUrl: null,
+    summary: '아이와 어르신도 편하게 즐기는 여행',
+    introStory: '아이와 어르신도 편하게 즐기는 여행',
+    imageUrl: '/images/d1/theme_family.png',
     tags: ['평탄한 길', '쉼터'],
     estimatedDurationLabel: null,
     difficultyLabel: null,
@@ -81,9 +81,9 @@ export const THEME_DETAILS = {
     themeName: '역사·문화 탐방',
     titleEmoji: null,
     region: 'NAEJANGSAN',
-    summary: '(임시 문구) 사찰과 문화유산을 둘러보는 여행',
-    introStory: '(임시 문구) 사찰과 문화유산을 둘러보는 여행',
-    imageUrl: null,
+    summary: '사찰과 문화유산을 둘러보는 여행',
+    introStory: '사찰과 문화유산을 둘러보는 여행',
+    imageUrl: '/images/d1/theme_history.png',
     tags: ['사찰', '문화유산'],
     estimatedDurationLabel: null,
     difficultyLabel: null,

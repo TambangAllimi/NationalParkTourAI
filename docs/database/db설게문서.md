@@ -602,6 +602,7 @@ AI 트랙이 손대는 컬럼은 모두 텍스트 생성 결과가 담기는 자
 - **v5:** 요구사항 설계 충족도 분석(2026.09.27)에서 R-4 화면과 스키마가 맞지 않는다고 지적된 `user_profile.interests`를 추가했다. '과거여행 활용'은 컬럼 추가 없이 `event_log`(rating·reuse_intent) 조회로 해소하기로 했다(클래스설계서 CandidateSearchService). '체력(staminaLevel) 반영 불명확'은 DB가 아니라 Journey Engine 입력 DTO(PlanInputDto) 보완 사항이라 이 문서 범위 밖이다.
 - **V11(테마 카드 확장):** 테마 카드에 식음·관광 같은 지역 콘텐츠를 담기 위해 `theme_card_course`를 순서·체류시간이 있는 `theme_card_item`(코스 또는 POI 중 하나를 가리킴)으로 대체했다. `theme_card`에는 D-1·D-1a 표시용 `title_emoji`, `summary`, `tags`, `estimated_duration_label`, `difficulty_label`을 추가했다. 이 문서의 필드 수·테이블 대조는 v5 기준이며 V11 이후 `theme_card` 13개, `theme_card_item` 7개로 합계 174개다.
 - **V12(테마 카드 시드):** 테마 5종을 적재한다. '느긋한 힐링'만 Figma D-1a 문구와 미니 일정(내장산 전망대코스 → 정원한정식 → 정읍 쌍화차거리)을 담고, 나머지 4종은 목업의 임시 문구·태그를 옮기고, 미니 일정은 실제 `local_poi`·코스 초안(트레킹·사진=덕유산, 가족·역사=내장산)으로 채우고 `region`도 그 권역으로 지정했다. 소개 문구와 두 라벨(소요시간·난이도)은 확정 전이라 임시값 또는 NULL이다. 장소는 `(provider, external_id)`로 찾으며, 찾지 못하면 마이그레이션이 실패한다.
+- **V13(테마 카드 문구·사진):** V12가 적용된 DB가 있어 V12를 고치지 않고 값만 갱신했다. 4개 테마 문구에서 '(임시 문구)' 표시를 지우고 `image_url`에 `web/public/images/d1/`의 대표 사진 경로(트레킹·사진·가족·역사)를 채웠다. 스키마 변경은 없다.
 
 ### 6.2 설계 판단 15가지 (팀 확인 필요)
 

@@ -134,8 +134,21 @@ class ThemeApiIntegrationTest {
 		JsonNode trekking = data.get(1);
 		assertThat(trekking.has("titleEmoji")).isTrue();
 		assertThat(trekking.get("titleEmoji").isNull()).isTrue();
-		assertThat(trekking.get("imageUrl").isNull()).isTrue();
 		assertThat(trekking.get("estimatedDurationLabel").isNull()).isTrue();
+	}
+
+	@Test
+	@DisplayName("THM-01 모든 시드 테마에 대표 사진이 있고, 문구에 '(임시 문구)' 표시가 남아 있지 않다")
+	void seedThemesHaveImagesAndNoPlaceholderCopy() throws Exception {
+		List<JsonNode> data = seeded(ApiJson.successData(call(THEMES_URL), 200));
+
+		assertThat(data.stream().map(theme -> theme.get("imageUrl").stringValue()).toList()).containsExactly(
+				"/images/d1/theme_healing.png", "/images/d1/theme_tracking.png", "/images/d1/theme_photo.png",
+				"/images/d1/theme_family.png", "/images/d1/theme_history.png");
+		data.forEach(theme -> {
+			assertThat(theme.get("summary").stringValue()).doesNotContain("임시 문구");
+			assertThat(theme.get("introStory").stringValue()).doesNotContain("임시 문구");
+		});
 	}
 
 	@Test
