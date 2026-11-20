@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router'
 import './styles/tokens.css'
 import './index.css'
 import './styles/character-fonts.css'
+import './textSize/textSizeStore.js'
 
 import App from './App.jsx'
 

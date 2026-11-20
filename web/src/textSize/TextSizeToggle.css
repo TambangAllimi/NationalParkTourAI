@@ -1,0 +1,46 @@
+/* 글씨 크기 전환 (기본 / 큰글씨). 글씨는 --text-scale 을 따라 함께 커져요. */
+
+.text-size-toggle {
+  flex-shrink: 0;
+
+  display: inline-flex;
+  align-items: stretch;
+
+  padding: 2px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-primary);
+  border-radius: 999px;
+
+  box-sizing: border-box;
+}
+
+.text-size-toggle-option {
+  min-width: 44px;
+  min-height: 32px;
+  padding: 4px 10px;
+
+  background: none;
+  border: none;
+  border-radius: 999px;
+
+  color: var(--color-primary);
+
+  font-family: var(--font-family-base);
+  font-size: calc(12px * var(--text-scale));
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.2;
+  white-space: nowrap;
+
+  cursor: pointer;
+}
+
+.text-size-toggle-option[aria-pressed='true'] {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.text-size-toggle-option:focus-visible {
+  outline: 3px solid #E0A526;
+  outline-offset: 2px;
+}

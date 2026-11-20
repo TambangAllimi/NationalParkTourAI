@@ -76,7 +76,7 @@
   color: var(--color-text-primary);
 
   font-family: var(--font-family-base);
-  font-size: 24px;
+  font-size: calc(24px * var(--text-scale));
   font-weight: var(--font-weight-bold);
   line-height: 1.25;
   letter-spacing: normal;
@@ -294,7 +294,7 @@
   color: var(--color-on-primary);
 
   font-family: var(--font-family-base);
-  font-size: 27px;
+  font-size: calc(27px * var(--text-scale));
   font-weight: var(--font-weight-bold);
   line-height: 1.2;
   letter-spacing: normal;
@@ -321,7 +321,7 @@
 
   background-color: rgba(248, 244, 237, 0.85);
 
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   font-weight: 500;
 }
 
@@ -400,15 +400,6 @@
   font-size: var(--font-size-body);
 }
 
-/* 테마를 불러오는 중이거나 불러오지 못했을 때 */
-.d1-status {
-  margin: 0;
-
-  color: var(--color-text-support);
-  font-size: var(--font-size-body);
-  text-align: center;
-}
-
 /* 목적지 연결이 안 된 테마로 시작하려 할 때 안내 (D-1a .d1a-start-notice와 같은 모양) */
 .d1-start-notice {
   margin: 8px 0 0;
@@ -435,7 +426,7 @@
 
   color: var(--d1-text-muted);
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 .d1-destinations-list {
@@ -459,7 +450,7 @@
   border-radius: 999px;
 
   font-family: var(--font-family-base);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: 500;
   white-space: nowrap;
 
@@ -479,4 +470,64 @@
 .d1-tabbar {
   position: sticky;
   bottom: 0;
+}
+
+/* 실제 모드 테마 목록 상태: 불러오는 중 · 실패(다시 시도) · 테마 없음 (2026-11-19) */
+.d1-theme-status {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+
+  padding: 24px 16px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 16px;
+
+  color: var(--color-text-primary);
+  font-size: calc(14px * var(--text-scale));
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.d1-theme-status p {
+  margin: 0;
+}
+
+/* DB 소개 문구가 길어도 카드 높이(356px) 안에 들어오게 4줄까지만 보여줘요. 전체 문구는 D-1a 상세에서 */
+.d1-card-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+}
+
+/* 큰글씨 모드 (2026-11-19): 카드 높이를 고정하지 않고 글자만큼 늘려요. 소개 문구·태그가 잘리지 않게 해요 */
+:root[data-text-size='large'] .d1-card {
+  height: auto;
+  min-height: 356px;
+  gap: 16px;
+}
+
+:root[data-text-size='large'] .d1-card-peek {
+  height: auto;
+  align-self: stretch;
+}
+
+:root[data-text-size='large'] .d1-card-description {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  overflow: visible;
+}
+
+:root[data-text-size='large'] .d1-destination {
+  height: auto;
+  min-height: 48px;
+  padding: 8px 14px;
+  white-space: normal;
+  text-align: left;
 }

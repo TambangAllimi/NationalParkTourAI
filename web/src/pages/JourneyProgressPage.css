@@ -25,7 +25,7 @@
   color: var(--b1-label);
   border: 1px solid var(--b1-chip-line);
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -64,7 +64,7 @@
   background-color: var(--b1-avatar-bg);
   border-radius: 50%;
 
-  font-size: 30px;
+  font-size: calc(30px * var(--text-scale));
 }
 
 .m1-weather-image {
@@ -97,7 +97,7 @@
 }
 
 .m1-weather-label {
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
 }
 
 .m1-weather-temp {
@@ -107,7 +107,7 @@
   color: var(--b1-label);
   border-radius: 999px;
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -116,7 +116,7 @@
   margin: 0;
 
   color: var(--b1-muted);
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
 }
 
 .m1-weather.is-error .m1-weather-icon {
@@ -142,7 +142,7 @@
   border-radius: 999px;
 
   font-family: var(--font-family-base);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: var(--font-weight-semibold);
 
   cursor: pointer;
@@ -162,7 +162,7 @@
   margin: 0;
 
   color: var(--b1-muted);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   font-weight: var(--font-weight-semibold);
 }
 
@@ -197,7 +197,7 @@
 .m1-card-name {
   min-width: 0;
 
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
 }
 
 .m1-card-time,
@@ -234,7 +234,7 @@
 
   border-radius: 999px;
 
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   font-weight: var(--font-weight-bold);
   white-space: nowrap;
 }
@@ -269,7 +269,7 @@
 .m1-section-title {
   margin: 0;
 
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -277,7 +277,7 @@
   margin: 0;
 
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 .m1-check-list {
@@ -318,7 +318,7 @@
   height: 22px;
 
   color: var(--b1-muted);
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
 }
 
 .m1-check-row.is-done .m1-check-mark,
@@ -334,7 +334,7 @@
   border: 2px solid var(--color-primary);
   border-radius: 6px;
 
-  font-size: 10px;
+  font-size: calc(10px * var(--text-scale));
 
   cursor: pointer;
 }
@@ -343,13 +343,13 @@
 .m1-check-mark.is-undo {
   border-color: var(--b1-chip-line);
 
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
 }
 
 .m1-check-time {
   flex-shrink: 0;
 
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -361,7 +361,7 @@
   flex: 1;
   min-width: 0;
 
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   overflow-wrap: anywhere;
 }
 
@@ -374,7 +374,7 @@
   padding: 4px 0 4px 24px;
 
   color: var(--b1-muted);
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
 }
 
 .m1-check-item + .m1-check-item {
@@ -417,14 +417,14 @@
   height: 100%;
 
   color: var(--b1-muted);
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
 }
 
 .m1-photo-count {
   margin: 0;
 
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 .m1-replan {
@@ -442,7 +442,7 @@
 .m1-replan-title {
   margin: 0;
 
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -467,7 +467,7 @@
 }
 
 .m1-ended-title {
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
 }
 
 .m1-ended-text {
@@ -523,7 +523,7 @@
   margin: 0;
 
   color: var(--color-text-primary);
-  font-size: 17px;
+  font-size: calc(17px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -599,7 +599,7 @@
 /* 1박 2일 전체 목록의 'N일차' */
 .m1-check-day {
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 /* 안내 카드: journeyId 없음 · 불러오기 실패 · 시작 전 · 갱신 실패 */
@@ -627,4 +627,20 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* 오늘의 추억: 실제 모드 사진 불러오기 실패 → 다시 시도 (2026-11-19) */
+.m1-photo-retry {
+  padding: 0;
+
+  background: none;
+  color: var(--color-primary);
+  border: none;
+
+  font-family: var(--font-family-base);
+  font-size: inherit;
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+
+  cursor: pointer;
 }

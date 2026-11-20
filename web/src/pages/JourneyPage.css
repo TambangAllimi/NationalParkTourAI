@@ -75,7 +75,7 @@
 .b1-summary-title {
   margin: 0;
 
-  font-size: 22px;
+  font-size: calc(22px * var(--text-scale));
   font-weight: var(--font-weight-bold);
   line-height: 1.3;
 }
@@ -178,7 +178,7 @@
   border: 1px solid var(--b1-chip-line);
   border-radius: var(--chip-radius);
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   white-space: nowrap;
 }
 
@@ -192,6 +192,49 @@
 
 .b1-return-summary strong {
   color: var(--color-text-primary);
+}
+
+/* 실제 모드 조건 불러오기 상태 · 값 없음 안내 */
+.b1-condition-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  margin: 0;
+
+  color: var(--b1-muted);
+
+  font-size: var(--font-size-caption);
+}
+
+.b1-condition-retry,
+.b1-status-action {
+  padding: 4px 12px;
+
+  border: 1px solid var(--b1-chip-line);
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: var(--b1-label);
+
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.b1-status-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+
+  margin: 40px 0;
+}
+
+.b1-status-box .b1-status {
+  margin: 0;
 }
 
 
@@ -251,7 +294,7 @@
 
   color: var(--b1-muted);
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 .b1-transfer-line {
@@ -345,7 +388,7 @@
 }
 
 .b1-badge-icon {
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   line-height: 1;
 }
 
@@ -361,7 +404,7 @@
   border: 1px solid var(--b1-category-line);
   border-radius: var(--chip-radius);
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 /* B-1a 출처 배지 (누르면 M-5). Figma는 공식/참고 같은 모양이라 색을 나누지 않았어요. */
@@ -381,7 +424,7 @@
   border-radius: var(--chip-radius);
 
   font-family: var(--font-family-base);
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   font-weight: 500;
   white-space: nowrap;
 
@@ -457,7 +500,7 @@
 
   color: var(--b1-muted);
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   line-height: 1.5;
 }
 
@@ -487,7 +530,7 @@
 .b1-fallback-title {
   margin: 0;
 
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -500,7 +543,7 @@
   border-radius: 6px;
 
   color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   line-height: 1.4;
 }
 
@@ -544,6 +587,7 @@
 
 .b1-fallback-leg {
   position: absolute;
+  left: calc(var(--leg-x) * 1%);
   transform: translate(-50%, -50%);
 
   display: inline-flex;
@@ -556,7 +600,7 @@
   border-radius: 999px;
 
   color: var(--b1-muted);
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   white-space: nowrap;
 }
 
@@ -587,20 +631,20 @@
   border: 2px solid var(--color-text-primary);
   border-radius: 50%;
 
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
 .b1-fallback-marker.is-return {
   border-color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 .b1-fallback-name {
   position: absolute;
   top: 50%;
 
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   font-weight: var(--font-weight-semibold);
   line-height: 1.3;
   white-space: nowrap;
@@ -625,7 +669,7 @@
   margin: 0;
 
   color: var(--b1-muted);
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
 }
 
 .b1-legend-item {
@@ -690,14 +734,14 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 
   color: #2E3D2F;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
 .b1-naver-marker.is-return {
   border-color: var(--b1-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 
 .b1-naver-info {
@@ -709,12 +753,12 @@
   max-width: 220px;
 
   color: var(--color-text-primary);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   line-height: 1.4;
 }
 
 .b1-naver-info strong {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
 }
 
 .b1-naver-info span {
@@ -737,7 +781,7 @@
 .b1-nearby-title {
   margin: 0;
 
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }
 
@@ -750,7 +794,7 @@
 /* '조건 수정': Figma의 연한 버튼 (공통 Button에 없는 모양이라 화면 안에서만 만들었어요) */
 .b1-plain-button {
   width: 100%;
-  height: var(--button-height);
+  min-height: var(--button-height);
 
   background-color: var(--color-background);
   color: var(--b1-muted);
@@ -790,4 +834,52 @@
   font-size: var(--font-size-caption);
   line-height: 1.45;
   text-align: center;
+}
+
+/* =========================
+   큰글씨 보완
+   - 추천 이유는 두 줄로 자르지 않고 모두 보여줘요.
+   - 장소 이름과 출처 배지는 자리가 모자라면 다음 줄로 내려가요.
+========================= */
+
+:root[data-text-size='large'] .b1-place-reason {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+
+:root[data-text-size='large'] .b1-place-header {
+  flex-wrap: wrap;
+}
+
+/* 큰글씨 모드: 조건 칩이 길면 줄바꿈해요 */
+:root[data-text-size='large'] .b1-page .b1-condition-chip {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* 큰글씨 모드: 경로 그림(B-5 대체 지도)의 장소 이름이 지도 밖으로 잘리지 않게,
+   마커에서 지도 끝까지 남은 폭만큼만 쓰고 넘치면 줄바꿈해요. cqw = 지도 폭의 1% */
+:root[data-text-size='large'] .b1-fallback-canvas {
+  height: 440px;
+  container-type: inline-size;
+}
+
+:root[data-text-size='large'] .b1-fallback-name {
+  width: max-content;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:root[data-text-size='large'] .b1-fallback-stop.name-right .b1-fallback-name {
+  max-width: calc(100cqw * (100 - var(--stop-x)) / 100 - 30px);
+}
+
+:root[data-text-size='large'] .b1-fallback-stop.name-left .b1-fallback-name {
+  max-width: calc(100cqw * var(--stop-x) / 100 - 30px);
+}
+
+/* 이동 정보 칸은 가운데 기준이라, 지도 끝 가까이 있으면 절반 폭만큼 안쪽으로 당겨요 */
+:root[data-text-size='large'] .b1-fallback-leg {
+  left: clamp(72px, calc(var(--leg-x) * 1%), calc(100% - 72px));
 }

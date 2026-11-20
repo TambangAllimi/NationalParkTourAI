@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 
 import Header from '../components/common/Header.jsx'
@@ -9,9 +9,9 @@ import { getErrorMessage } from '../api/apiClient.js'
 import { refineSession } from '../api/sessionApi.js'
 import { hasExtraRequest, toExtractRequest } from '../api/sessionAdapters.js'
 import { createJourney } from '../api/journeyApi.js'
-import { getThemeDetail } from '../api/themeApi.js'
 import { TRANSPORT_OPTIONS } from './discover/discoverOptions.js'
 import { useRefineInput } from './refine/useRefineInput.js'
+import { journeyUrl } from './journey/journeyLocation.js'
 import {
   QUICK_ANSWER_OPTIONS,
   WALK_LEVEL_SUMMARY,
@@ -32,11 +32,12 @@ import './RefinePage.css'
   'Journey 만들기' (mock/실제 전환은 api 파일 안에서)
     추가 요청 있음: SES-02 POST /api/v1/sessions/extract → JRN-01 POST /api/v1/journeys
     추가 요청 없음: JRN-01만
-    → B-1로 JRN-01 응답의 journeyId를 넘겨요.
+    → B-1로 JRN-01 응답의 journeyId와 sessionId를 주소(query)와 state로 넘겨요.
+      (주소에 있어야 B-1 새로고침 · 주소 직접 입력에서도 같은 여행 · 조건을 다시 읽어요)
 
   이미지
   - 상단 배경: D-1/D-1a에서 고른 테마(conditions.themeId)의 이미지
-               (THM-02 응답의 imageUrl) → 이미지가 있는 테마만 사진 + 반투명 overlay, 없으면 초록 그라데이션
+               (D-3가 받아 둔 테마 사진 conditions.themeImageUrl) → 이미지가 있는 테마만 사진 + 반투명 overlay, 없으면 초록 그라데이션
   - 반달이:    /images/characters/bandali/conversation.png → 없으면 빈 동그라미 자리
                (캐릭터 이미지는 public/images/characters/bandali/ 에 모아요)
 */
@@ -77,21 +78,6 @@ function RefinePage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
 
-  // 상단 배경 사진은 테마 상세(THM-02)의 imageUrl이에요. 못 불러와도 초록 배경으로 그냥 보여줘요.
-  const themeId = conditions?.themeId ?? null
-  const [heroResult, setHeroResult] = useState({ themeId: null, imageUrl: null })
-
-  useEffect(() => {
-    if (!themeId) return
-
-    const controller = new AbortController()
-    getThemeDetail(themeId, { signal: controller.signal })
-      .then((theme) => setHeroResult({ themeId, imageUrl: theme.imageUrl }))
-      .catch(() => {})
-
-    return () => controller.abort()
-  }, [themeId])
-
   // D-3를 거치지 않고 주소로 바로 들어오면 조건·sessionId가 없어서 D-3로 돌려보내요.
   if (!conditions || !sessionId) {
     return <Navigate to="/discover" replace />
@@ -111,9 +97,11 @@ function RefinePage() {
       }
       const journey = await createJourney(sessionId, { durationType: conditions.durationType })
 
-      navigate('/journey', {
+      navigate(journeyUrl('/journey', { journeyId: journey.journeyId, sessionId }), {
         state: {
           journeyId: journey.journeyId,
+          sessionId,
+          // 아래 화면 값은 mock 모드 조건 요약에만 써요. 실제 모드 B-1은 서버(SES-03)에서 다시 읽어요.
           conditions,
           // B-1·M-2 조건 요약 칩은 지금처럼 화면 글자를 받아요 (서버 코드값 아님)
           quickAnswers: quickAnswerLabels(extract.quickAnswers),
@@ -127,7 +115,8 @@ function RefinePage() {
   }
 
   const summaryLabels = getSummaryLabels(conditions)
-  const heroImage = heroResult.themeId === themeId ? heroResult.imageUrl : null
+  // 실제 모드: D-3(DiscoverPage)가 테마 상세에서 받아 둔 사진(themeImageUrl). 없으면 초록 그라데이션
+  const heroImage = conditions.themeImageUrl ?? null
 
   return (
     <div className="d4-page">

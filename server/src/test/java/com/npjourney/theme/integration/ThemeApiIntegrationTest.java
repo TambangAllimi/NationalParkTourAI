@@ -90,6 +90,7 @@ class ThemeApiIntegrationTest {
 	void healingCardFields() throws Exception {
 		JsonNode healing = seeded(ApiJson.successData(call(THEMES_URL), 200)).get(0);
 
+		assertThat(ApiJson.keys(healing)).isEqualTo(ApiJson.contractKeys("theme.list.json", "/responses/200/data/0"));
 		assertThat(healing.get("themeId").longValue()).isEqualTo(themeIdOf("느긋한 힐링"));
 		assertThat(healing.get("titleEmoji").stringValue()).isEqualTo("🌿");
 		assertThat(healing.get("region").stringValue()).isEqualTo("NAEJANGSAN");
@@ -109,6 +110,8 @@ class ThemeApiIntegrationTest {
 		JsonNode items = seeded(ApiJson.successData(call(THEMES_URL), 200)).get(0).get("items");
 
 		assertThat(items.size()).isEqualTo(3);
+		assertThat(ApiJson.keys(items.get(0)))
+				.isEqualTo(ApiJson.contractKeys("theme.list.json", "/responses/200/data/0/items/0"));
 		assertThat(items.get(0).get("seqNo").intValue()).isEqualTo(1);
 		assertThat(items.get(0).get("placeType").stringValue()).isEqualTo("PARK_COURSE");
 		assertThat(items.get(0).get("category").stringValue()).isEqualTo("TRAIL");
@@ -143,6 +146,7 @@ class ThemeApiIntegrationTest {
 		JsonNode detail = ApiJson.successData(call(THEMES_URL + "/" + themeIdOf("느긋한 힐링")), 200);
 
 		assertThat(detail).isEqualTo(fromList);
+		assertThat(ApiJson.keys(detail)).isEqualTo(ApiJson.contractKeys("theme.get.json", "/responses/200/data"));
 	}
 
 	@Test

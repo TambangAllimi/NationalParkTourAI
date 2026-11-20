@@ -1,0 +1,67 @@
+{
+  "id": "THM-02",
+  "description": "테마 상세(D-1a). 공개 API(토큰 없음). theme_card 한 건을 THM-01 원소와 같은 모양으로 돌려준다. 각 테마의 items 는 theme_card_item 의 미니 일정(seq_no 오름차순)이며 탐방 코스(PARK_COURSE)와 지역 콘텐츠(LOCAL_POI: 식음·관광 등)가 섞일 수 있다. placeType·placeRefId 는 GET /api/v1/places/{placeType}/{placeRefId} 와 같은 규칙이다. 일정이 없으면 items 는 빈 배열이다. tags 는 콤마로 저장된 값을 나눈 문자열 배열(없으면 빈 배열)이고, titleEmoji·summary·imageUrl·estimatedDurationLabel·difficultyLabel 은 DB 값 그대로이며 null 일 수 있다(difficultyLabel 은 쉬움/보통/어려움). 없는 themeId 는 404 THEME_NOT_FOUND, 숫자가 아닌 themeId 는 400 INVALID_REQUEST. 값은 예시이며 키 집합이 계약이다.",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/themes/{themeId}",
+    "headers": {},
+    "body": null,
+    "validation": {
+      "themeId": "필수. Long"
+    }
+  },
+  "responses": {
+    "200": {
+      "success": true,
+      "data": {
+        "themeId": 1,
+        "themeName": "(예시) 테마 이름",
+        "titleEmoji": null,
+        "region": "NAEJANGSAN",
+        "summary": null,
+        "introStory": null,
+        "imageUrl": null,
+        "tags": [
+          "(예시) 태그"
+        ],
+        "estimatedDurationLabel": null,
+        "difficultyLabel": null,
+        "items": [
+          {
+            "seqNo": 1,
+            "placeType": "PARK_COURSE",
+            "placeRefId": 12,
+            "name": "(예시) 코스 이름",
+            "category": "TRAIL",
+            "stayMinutes": 90
+          },
+          {
+            "seqNo": 2,
+            "placeType": "LOCAL_POI",
+            "placeRefId": 345,
+            "name": "(예시) 식당 이름",
+            "category": "FOOD",
+            "stayMinutes": null
+          }
+        ]
+      },
+      "error": null
+    },
+    "400": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "INVALID_REQUEST",
+        "message": "요청 값이 올바르지 않습니다."
+      }
+    },
+    "404": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "THEME_NOT_FOUND",
+        "message": "테마를 찾을 수 없습니다."
+      }
+    }
+  }
+}

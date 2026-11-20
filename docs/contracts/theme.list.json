@@ -1,0 +1,61 @@
+{
+  "id": "THM-01",
+  "description": "테마 카드 목록(D-1). 공개 API(토큰 없음). region(NAEJANGSAN/DEOGYUSAN)을 주면 그 권역 + 권역 무관(region=null) 테마, 없으면 전체를 sort_order 오름차순으로 돌려준다. 각 테마의 items 는 theme_card_item 의 미니 일정(seq_no 오름차순)이며 탐방 코스(PARK_COURSE)와 지역 콘텐츠(LOCAL_POI: 식음·관광 등)가 섞일 수 있다. placeType·placeRefId 는 GET /api/v1/places/{placeType}/{placeRefId} 와 같은 규칙이다. 일정이 없으면 items 는 빈 배열이다. tags 는 콤마로 저장된 값을 나눈 문자열 배열(없으면 빈 배열)이고, titleEmoji·summary·imageUrl·estimatedDurationLabel·difficultyLabel 은 DB 값 그대로이며 null 일 수 있다(difficultyLabel 은 쉬움/보통/어려움). 테마가 없으면 data 는 빈 배열이며 서버가 임의 테마를 만들지 않는다. 잘못된 region 은 400 INVALID_REQUEST. 값은 예시이며 키 집합이 계약이다.",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/themes",
+    "query": {
+      "region": "선택. NAEJANGSAN | DEOGYUSAN"
+    },
+    "headers": {},
+    "body": null
+  },
+  "responses": {
+    "200": {
+      "success": true,
+      "data": [
+        {
+          "themeId": 1,
+          "themeName": "(예시) 테마 이름",
+          "titleEmoji": null,
+          "region": "NAEJANGSAN",
+          "summary": null,
+          "introStory": null,
+          "imageUrl": null,
+          "tags": [
+            "(예시) 태그"
+          ],
+          "estimatedDurationLabel": null,
+          "difficultyLabel": null,
+          "items": [
+            {
+              "seqNo": 1,
+              "placeType": "PARK_COURSE",
+              "placeRefId": 12,
+              "name": "(예시) 코스 이름",
+              "category": "TRAIL",
+              "stayMinutes": 90
+            },
+            {
+              "seqNo": 2,
+              "placeType": "LOCAL_POI",
+              "placeRefId": 345,
+              "name": "(예시) 식당 이름",
+              "category": "FOOD",
+              "stayMinutes": null
+            }
+          ]
+        }
+      ],
+      "error": null
+    },
+    "400": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "INVALID_REQUEST",
+        "message": "요청 값이 올바르지 않습니다."
+      }
+    }
+  }
+}

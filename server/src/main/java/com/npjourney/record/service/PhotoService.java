@@ -86,6 +86,16 @@ public class PhotoService {
         }
     }
 
+    /** PHO-05. Journey(404·403)를 확인하고 이 Journey 의 사진 전체를 PHO-02 와 같은 순서로 돌려준다. 아무것도 바꾸지 않는다. */
+    @Transactional(readOnly = true)
+    public List<PhotoResponseDto> list(UUID journeyId) {
+        loadOwnedJourney(journeyId);
+        return photoRepository.findByJourney_JourneyId(journeyId).stream()
+                .sorted(RESPONSE_ORDER)
+                .map(PhotoResponseDto::from)
+                .toList();
+    }
+
     /** 이 Journey 의 UNMATCHED 사진만 규칙으로 매칭하고, 사진 전체를 정렬해 돌려준다. */
     public List<PhotoResponseDto> autoMatch(UUID journeyId) {
         Journey journey = journeyRepository.findWithItemsByJourneyId(journeyId)

@@ -22,6 +22,21 @@ export function mapWalkLevelToApi(walkLevel) {
 }
 
 /*
+  서버 WalkLevel 3단계 → 보행량 4단계(화면)
+  HARD는 화면의 '많이(MORE)'와 '도전적으로(CHALLENGING)' 둘 다에서 오지만 서버에서 구분할 수 없어서 '많이'로 보여줘요.
+  TODO(설계서 미결정#5): 매핑이 정해지면 위 표와 같이 바꿔요.
+*/
+const WALK_LEVEL_FROM_API = {
+  EASY: 'LIGHT',
+  NORMAL: 'NORMAL',
+  HARD: 'MORE',
+}
+
+export function mapWalkLevelFromApi(maxWalkLevel) {
+  return WALK_LEVEL_FROM_API[maxWalkLevel] ?? null
+}
+
+/*
   themeId: 서버는 Long(숫자). THM-01·02 응답의 themeId(숫자)를 그대로 보내요.
   숫자로 안전하게 바뀌는 값만 보내고, 아니면 null. (글자를 임의 숫자로 바꾸지 않아요)
 */

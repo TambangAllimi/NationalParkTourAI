@@ -6,7 +6,12 @@ import Badge from '../components/common/Badge.jsx'
 import Button from '../components/common/Button.jsx'
 import TabBar from '../components/common/TabBar.jsx'
 import { getErrorMessage } from '../api/apiClient.js'
-import { THEME_NOT_READY_MESSAGE, canStartWithTheme, getThemeDetail } from '../api/themeApi.js'
+import {
+  THEME_NOT_READY_MESSAGE,
+  canStartWithTheme,
+  getThemeDetail,
+  isThemeNotFound,
+} from '../api/themeApi.js'
 import { CATEGORY_META } from './journey/journeyOptions.js'
 
 import './ThemeDetailPage.css'
@@ -15,7 +20,10 @@ import './ThemeDetailPage.css'
   D-1a 테마 상세·스토리 (Figma node 3:588)
 
   주소: /themes/:themeId  (D-1 테마 카드를 누르면 들어와요)
-  데이터: api/themeApi.js의 getThemeDetail()  ← THM-02 GET /api/v1/themes/{themeId}
+  데이터: api/themeApi.js의 getThemeDetail()  ← THM-02 GET /api/v1/themes/{themeId} (mock 모드는 같은 모양의 임시 데이터)
+  주소로 바로 들어오거나 새로고침해도 themeId로 다시 불러요.
+  - 없는 테마(404 THEME_NOT_FOUND · 실제 모드의 글자 id) → '테마 정보를 찾을 수 없어요' + 다른 테마 보기
+  - 불러오기 실패(연결 · 서버 오류) → '테마 정보를 불러오지 못했어요' + 다시 시도
   화면은 영역별 작은 컴포넌트(ThemeHero, MiniItinerary ...)로 나눠서 디자인이 바뀌면 그 부분만 고치면 돼요.
 */
 
@@ -31,27 +39,29 @@ function ThemeDetailPage() {
   const navigate = useNavigate()
 
   // 어떤 themeId의 결과인지 함께 저장해서, 주소가 바뀌면 자동으로 '불러오는 중'이 돼요.
-  const [result, setResult] = useState({ themeId: null, theme: null, error: null })
+  const [reloadCount, setReloadCount] = useState(0)
+  const requestKey = `${themeId}|${reloadCount}`
+  const [result, setResult] = useState({ key: null, theme: null, error: null })
 
   useEffect(() => {
-    let ignore = false
+    const controller = new AbortController()
 
-    getThemeDetail(themeId)
+    getThemeDetail(themeId, { signal: controller.signal })
       .then((theme) => {
-        if (!ignore) setResult({ themeId, theme, error: null })
+        if (!controller.signal.aborted) setResult({ key: requestKey, theme, error: null })
       })
       .catch((error) => {
-        if (!ignore) setResult({ themeId, theme: null, error })
+        if (!controller.signal.aborted) setResult({ key: requestKey, theme: null, error })
       })
 
-    // 화면을 떠나거나 themeId가 바뀌면 이전 응답은 무시해요.
-    return () => {
-      ignore = true
-    }
-  }, [themeId])
+    // 화면을 떠나거나 themeId가 바뀌면 이전 요청을 멈추고 응답은 무시해요.
+    return () => controller.abort()
+  }, [themeId, requestKey])
 
-  const isLoading = result.themeId !== themeId
+  const isLoading = result.key !== requestKey
   const { theme, error } = result
+  const notFound = Boolean(error) && isThemeNotFound(error)
+  const retry = () => setReloadCount((count) => count + 1)
 
   const goHome = () => navigate('/home')
 
@@ -65,7 +75,8 @@ function ThemeDetailPage() {
       setNotReadyThemeId(themeId)
       return
     }
-    navigate('/discover', { state: { themeId } })
+    // DB 숫자 themeId를 그대로 넘겨요 (SES-01 themeId)
+    navigate('/discover', { state: { themeId: theme.themeId ?? themeId } })
   }
 
   return (
@@ -75,9 +86,19 @@ function ThemeDetailPage() {
       <main className="d1a-content">
         {isLoading && <p className="d1a-status">테마를 불러오는 중이에요.</p>}
 
-        {!isLoading && error && (
+        {!isLoading && notFound && (
           <>
-            <p className="d1a-status">{getErrorMessage(error, '테마 정보를 찾을 수 없어요.')}</p>
+            <p className="d1a-status">테마 정보를 찾을 수 없어요.</p>
+            <Button variant="secondary" onClick={goHome}>
+              다른 테마 보기
+            </Button>
+          </>
+        )}
+
+        {!isLoading && error && !notFound && (
+          <>
+            <p className="d1a-status">{getErrorMessage(error, '테마 정보를 불러오지 못했어요.')}</p>
+            <Button onClick={retry}>다시 시도</Button>
             <Button variant="secondary" onClick={goHome}>
               다른 테마 보기
             </Button>
@@ -198,9 +219,7 @@ function MiniItinerary({ items = [] }) {
 
             <div className="d1a-itinerary-text">
               <span className="d1a-itinerary-name">{item.name}</span>
-              <span className="d1a-itinerary-meta">
-                {getItemMeta(item)}
-              </span>
+              <span className="d1a-itinerary-meta">{getItemMeta(item)}</span>
             </div>
           </li>
         ))}

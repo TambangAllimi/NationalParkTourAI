@@ -1,6 +1,9 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { USE_MOCK_API } from '../../api/apiClient.js'
+import { getSessionPrefill } from '../../api/sessionApi.js'
 import { SESSION_PREFILL } from '../../mocks/data/sessionPrefill.js'
+import { toPrefillConditions } from './prefillConditions.js'
 
 /*
   D-3 여행 조건 입력의 모든 입력값을 한곳에서 관리하는 훅이에요.
@@ -10,8 +13,23 @@ import { SESSION_PREFILL } from '../../mocks/data/sessionPrefill.js'
   섹션 배치만 바꾸면 되고, 이 훅은 그대로 쓸 수 있어요.
 
   initial: D-1 / D-1a에서 넘어온 값 { themeId, parkId }
-           D-4에서 뒤로 돌아온 경우 { restoredConditions } ← 이 값이 있으면 그대로 다시 보여줘요
+           D-4에서 뒤로 돌아온 경우 { restoredConditions, restoredPrefillStatus } ← 있으면 그대로 다시 보여줘요
+
+  기본 취향(동반자 · 보행량 · 이동수단 · 음식)
+    mock 모드: mocks/data/sessionPrefill.js 값을 처음부터 채워요(기존 그대로).
+    실제 모드: USR-04 GET /api/v1/users/{userId}/prefill 응답으로 채워요(discover/prefillConditions.js).
+      - 빈 값으로 시작하고, 응답이 오면 '사용자가 아직 건드리지 않은 칸'만 채워요.
+        늦게 와도 사용자가 고르거나 지운 값은 덮어쓰지 않아요.
+      - D-4에서 돌아온 경우(restoredConditions)는 부르지 않아요. 복원값이 먼저예요.
+      - 실패해도 직접 입력해서 여행을 만들 수 있어요(prefillStatus로 안내만).
 */
+export const PREFILL_STATUS = {
+  LOADING: 'LOADING',
+  LOADED: 'LOADED',
+  EMPTY: 'EMPTY',
+  ERROR: 'ERROR',
+  NONE: 'NONE', // 안내 없음 (D-4에서 돌아왔는데 이전 상태를 모를 때)
+}
 
 // 개발/테스트용 기본값: 매번 날짜·출발지·시간을 입력하지 않아도 되게 미리 채워요.
 // 날짜는 고정 날짜가 아니라 '오늘(이 기기 날짜) + 7일'로 계산해요. (YYYY-MM-DD)
@@ -55,7 +73,9 @@ function createInitialConditions({ themeId = null, parkId = null, restoredCondit
     availableTimeEnd: '',
     walkLevel: null,
     transport: null,
-    ...SESSION_PREFILL,
+    foodPref: null, // D-3 화면 칸은 없고, 실제 모드 프리필(R-4 음식 취향)을 SES-01로 보낼 때만 써요
+    // mock 모드만 임시 취향을 바로 채워요. 실제 모드는 USR-04 응답이 오면 채워요(useTripConditions).
+    ...(USE_MOCK_API ? SESSION_PREFILL : {}),
     ...createTestTripDefaults(),
 
     // 8. 숙박 (D-3b): 1박 2일일 때만 화면에 보여요
@@ -64,11 +84,55 @@ function createInitialConditions({ themeId = null, parkId = null, restoredCondit
   }
 }
 
+function getInitialPrefillStatus({ restoredConditions = null, restoredPrefillStatus = null } = {}) {
+  if (restoredConditions) {
+    return [PREFILL_STATUS.LOADED, PREFILL_STATUS.EMPTY, PREFILL_STATUS.ERROR].includes(restoredPrefillStatus)
+      ? restoredPrefillStatus
+      : PREFILL_STATUS.NONE
+  }
+  return USE_MOCK_API ? PREFILL_STATUS.LOADED : PREFILL_STATUS.LOADING
+}
+
 export function useTripConditions(initial) {
   const [conditions, setConditions] = useState(() => createInitialConditions(initial))
+  const [prefillStatus, setPrefillStatus] = useState(() => getInitialPrefillStatus(initial))
+  // 사용자가 직접 바꾼 칸 이름 (프리필이 늦게 와도 이 칸은 건드리지 않아요)
+  const touchedRef = useRef(new Set())
+  const shouldFetchPrefill = !USE_MOCK_API && !initial?.restoredConditions
+
+  useEffect(() => {
+    if (!shouldFetchPrefill) return undefined
+    const controller = new AbortController()
+
+    getSessionPrefill({ signal: controller.signal })
+      .then((dto) => {
+        if (controller.signal.aborted) return
+        const values = toPrefillConditions(dto)
+        const names = Object.keys(values)
+        if (names.length === 0) {
+          setPrefillStatus(PREFILL_STATUS.EMPTY)
+          return
+        }
+        setConditions((prev) => {
+          const next = { ...prev }
+          names.forEach((name) => {
+            if (!touchedRef.current.has(name)) next[name] = values[name]
+          })
+          return next
+        })
+        setPrefillStatus(PREFILL_STATUS.LOADED)
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return
+        setPrefillStatus(PREFILL_STATUS.ERROR)
+      })
+
+    return () => controller.abort()
+  }, [shouldFetchPrefill])
 
   // 하나의 값만 바꿀 때 (목적, 날짜, 동반자, 출발지, 시간, 보행량, 이동수단, 당일/1박 등)
   const setField = useCallback((name, value) => {
+    touchedRef.current.add(name)
     setConditions((prev) => ({ ...prev, [name]: value }))
   }, [])
 
@@ -83,6 +147,7 @@ export function useTripConditions(initial) {
 
   return {
     conditions,
+    prefillStatus,
     setField,
     setAccommodationNeeded,
   }

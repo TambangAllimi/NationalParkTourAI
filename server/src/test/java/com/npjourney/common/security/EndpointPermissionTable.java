@@ -31,10 +31,14 @@ final class EndpointPermissionTable {
 	private static final String USERS = API + "/users";
 	private static final String SESSIONS = API + "/sessions";
 	private static final String PHOTOS = API + "/photos";
+	private static final String PLACES = API + "/places";
+	/** 날씨(WTH) 행 키. W7 이 본인 정상 전에 예보 한 건을 준비한다(fake 날씨는 항상 비어 data=null 이 된다). */
+	static final String WEATHER_KEY = "GET /api/v1/weather";
 	private static final String MALFORMED_ID = "abc";
 	/** 성공 응답 data 가 null 인 엔드포인트(EVT-01). W7 이 data 존재 대신 null 을 확인한다. */
 	static final String EVENTS_KEY = "POST /api/v1/events";
 	private static final long MISSING_THEME_ID = 999_999_999L;
+	private static final long MISSING_POI_ID = 987_654_321_014L;
 	private static final long MISSING_ITEM_ID = 987_654_321_012L;
 	private static final long MISSING_PHOTO_ID = 987_654_321_013L;
 	/** PHO-01 본인 정상(201)용 8×8 PNG. */
@@ -99,25 +103,25 @@ final class EndpointPermissionTable {
 
 	/** 요청 한 건을 만들 때 쓰는 대상 값. 모두 문자열이라 경로·본문에 그대로 쓴다. */
 	record Ctx(String userId, String sessionId, String createSessionId, String journeyId, String itemId,
-			String photoId, long themeId, String loginId, String password) {
+			String photoId, long themeId, long poiId, String loginId, String password) {
 
-		/** 존재하지 않는 userId·sessionId·journeyId·photoId·themeId 로 바꾼 값(항목 id 는 그대로). */
+		/** 존재하지 않는 userId·sessionId·journeyId·photoId·themeId·poiId 로 바꾼 값(항목 id 는 그대로). */
 		Ctx withMissingPrimaryTarget() {
 			return new Ctx(UUID.randomUUID().toString(), UUID.randomUUID().toString(), UUID.randomUUID().toString(),
-					UUID.randomUUID().toString(), itemId, Long.toString(MISSING_PHOTO_ID), MISSING_THEME_ID, loginId,
-					password);
+					UUID.randomUUID().toString(), itemId, Long.toString(MISSING_PHOTO_ID), MISSING_THEME_ID, MISSING_POI_ID,
+					loginId, password);
 		}
 
 		/** Journey 는 그대로, 항목 id 만 존재하지 않는 값으로 바꾼다. */
 		Ctx withMissingItem() {
 			return new Ctx(userId, sessionId, createSessionId, journeyId, Long.toString(MISSING_ITEM_ID), photoId,
-					themeId, loginId, password);
+					themeId, poiId, loginId, password);
 		}
 
 		/** 같은 값에서 항목 id 만 바꾼다(다른 Journey 의 항목을 끼워 넣는 용). */
 		Ctx withItemId(String otherItemId) {
-			return new Ctx(userId, sessionId, createSessionId, journeyId, otherItemId, photoId, themeId, loginId,
-					password);
+			return new Ctx(userId, sessionId, createSessionId, journeyId, otherItemId, photoId, themeId, poiId,
+					loginId, password);
 		}
 
 		String freshLoginId() {
@@ -134,6 +138,10 @@ final class EndpointPermissionTable {
 
 		String photo(Shape shape) {
 			return shape == Shape.MALFORMED ? MALFORMED_ID : photoId;
+		}
+
+		String poi(Shape shape) {
+			return shape == Shape.MALFORMED ? MALFORMED_ID : Long.toString(poiId);
 		}
 	}
 
@@ -299,7 +307,7 @@ final class EndpointPermissionTable {
 		return "{\"loginId\":\"" + loginId + "\",\"password\":\"" + ctx.password() + "\"}";
 	}
 
-	// ---- 표 (부록 B: 공개 3 + 보호 20 + 여행기 5 = 28행, 사진 4·EVT-01 1·THM-01·02 2 추가) ----
+	// ---- 표 (부록 B: 공개 3 + 보호 20 + 여행기 5 = 28행, 사진 4·EVT-01 1 추가, PHO-05 사진 목록 1 · 공개 테마 THM-01·02 2 · 장소 PLC 5 · 날씨 1 추가) ----
 
 	/** 표의 모든 행(정의 순서). 키 중복 검사를 위해 목록으로 둔다. */
 	static final List<Row> ROWS = buildRows();
@@ -338,18 +346,29 @@ final class EndpointPermissionTable {
 				.self(201)
 				.build((ctx, shape) -> post(USERS + "/guest")));
 
+		// -- 공개 테마 THM-01·02 (토큰 무시) --
 		rows.add(new Builder("GET /api/v1/themes", Access.PUBLIC_TOKEN_IGNORED)
 				.noToken(Expect.ok(200)).forged(Expect.ok(200))
-				.otherNotApplicable("토큰을 읽지 않는다(인가 검사 없음)")
-				.missingNotApplicable("대상 리소스가 없다(목록 조회)")
+				.otherNotApplicable("공개 목록이라 소유자가 없다")
+				.missingNotApplicable("대상 리소스가 없다(테마가 없으면 빈 목록)")
 				.self(200)
-				.build((ctx, shape) -> get(API + "/themes")));
+				.build((ctx, shape) -> shape == Shape.MALFORMED ? get(API + "/themes").param("region", "BOGUS")
+						: get(API + "/themes")));
 		rows.add(new Builder("GET /api/v1/themes/{themeId}", Access.PUBLIC_TOKEN_IGNORED)
 				.noToken(Expect.ok(200)).forged(Expect.ok(200))
-				.otherNotApplicable("토큰을 읽지 않는다(인가 검사 없음)")
+				.otherNotApplicable("공개 테마라 소유자가 없다")
 				.missing(ErrorCode.THEME_NOT_FOUND)
 				.self(200)
-				.build((ctx, shape) -> get(API + "/themes/" + (shape == Shape.MALFORMED ? MALFORMED_ID : ctx.themeId()))));
+				.build((ctx, shape) -> get(API + "/themes/"
+						+ (shape == Shape.MALFORMED ? MALFORMED_ID : Long.toString(ctx.themeId())))));
+
+		// -- 공개 장소 상세 PLC (PublicEndpoints GET /api/v1/places/*/*, 토큰 무시) --
+		rows.add(new Builder("GET /api/v1/places/{placeType}/{placeRefId}", Access.PUBLIC_TOKEN_IGNORED)
+				.noToken(Expect.ok(200)).forged(Expect.ok(200))
+				.otherNotApplicable("공개 장소 정보라 소유자가 없다")
+				.missing(ErrorCode.PLACE_NOT_FOUND)
+				.self(200)
+				.build((ctx, shape) -> get(PLACES + "/LOCAL_POI/" + ctx.poi(shape))));
 
 		// -- 인증 필요 20 --
 		rows.add(protectedRow("GET /api/v1/auth/me")
@@ -441,6 +460,9 @@ final class EndpointPermissionTable {
 		rows.add(protectedRow("POST /api/v1/journeys/{journeyId}/photos")
 				.forbiddenForOthers().missing(ErrorCode.JOURNEY_NOT_FOUND).self(201)
 				.build(EndpointPermissionTable::photoUpload));
+		rows.add(protectedRow("GET /api/v1/journeys/{journeyId}/photos")
+				.forbiddenForOthers().missing(ErrorCode.JOURNEY_NOT_FOUND).self(200)
+				.build((ctx, shape) -> get(JOURNEYS + "/" + ctx.journey(shape) + "/photos")));
 		rows.add(protectedRow("POST /api/v1/journeys/{journeyId}/photos/auto-match")
 				.forbiddenForOthers().missing(ErrorCode.JOURNEY_NOT_FOUND).self(200)
 				.build((ctx, shape) -> post(JOURNEYS + "/" + ctx.journey(shape) + "/photos/auto-match")));
@@ -453,6 +475,34 @@ final class EndpointPermissionTable {
 				.forbiddenForOthers().missing(ErrorCode.PHOTO_NOT_FOUND).self(200)
 				.build((ctx, shape) -> json(patch(PHOTOS + "/" + ctx.photo(shape) + "/memo"),
 						shape == Shape.MALFORMED ? "not-json" : "{\"memo\":\"권한 표 메모\"}")));
+
+		// -- 장소·날씨 (place·weather 컨트롤러, PublicEndpoints 에 없어서 인증 필요) --
+		rows.add(protectedRow("GET /api/v1/places/search")
+				.otherNotApplicable("검색어만 받고 사용자 소유 리소스가 없다")
+				.missingNotApplicable("대상 리소스가 없다(외부 검색이 꺼져 있으면 NOT_CONFIGURED 빈 결과)")
+				.self(200)
+				.build((ctx, shape) -> shape == Shape.MALFORMED ? get(PLACES + "/search")
+						: get(PLACES + "/search").param("query", "내장산")));
+		rows.add(protectedRow("GET /api/v1/places/map")
+				.otherNotApplicable("공개 장소 데이터라 소유자가 없다")
+				.missingNotApplicable("대상 리소스가 없다(조건에 맞는 장소가 없으면 빈 페이지)")
+				.self(200)
+				.build((ctx, shape) -> shape == Shape.MALFORMED ? get(PLACES + "/map")
+						: get(PLACES + "/map").param("region", "JEONGEUP").param("size", "5")));
+		rows.add(protectedRow("GET /api/v1/places/local")
+				.forbiddenForOthers().missing(ErrorCode.JOURNEY_NOT_FOUND).self(200)
+				.build((ctx, shape) -> get(PLACES + "/local").param("journeyId", ctx.journey(shape))));
+		rows.add(protectedRow("GET /api/v1/places/LOCAL_POI/{poiId}/enrichment")
+				.otherNotApplicable("공개 장소 정보라 소유자가 없다")
+				.missing(ErrorCode.PLACE_NOT_FOUND)
+				.self(200)
+				.build((ctx, shape) -> get(PLACES + "/LOCAL_POI/" + ctx.poi(shape) + "/enrichment")));
+		rows.add(protectedRow(WEATHER_KEY)
+				.otherNotApplicable("좌표만 받고 사용자 소유 리소스가 없다")
+				.missingNotApplicable("대상 리소스가 없다(예보가 없으면 data=null)")
+				.self(200)
+				.build((ctx, shape) -> shape == Shape.MALFORMED ? get(API + "/weather")
+						: get(API + "/weather").param("lat", "35.49").param("lng", "126.88")));
 
 		// -- 여행기 STY-01~05 (story Handoff 2.1·5장). GET /story/context 는 제거됐다(ADR-0309) — 행을 두지 않는다.
 		rows.add(protectedRow("POST /api/v1/journeys/{journeyId}/story")

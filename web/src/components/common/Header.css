@@ -1,6 +1,6 @@
 .common-header {
   width: 100%;
-  height: var(--header-height);
+  min-height: var(--header-height);
   padding: 0 var(--header-padding-x);
 
   display: flex;
@@ -22,13 +22,17 @@
 
   color: var(--color-text-primary);
 
-  font-size: 24px;
+  font-size: calc(24px * var(--text-scale));
 
   cursor: pointer;
 }
 
 .common-header-title {
+  flex: 1;
+  min-width: 0;
+
   color: var(--color-text-primary);
+  overflow-wrap: anywhere;
 
   font-family: var(--font-family-base);
   font-size: var(--font-size-header);
@@ -40,6 +44,9 @@
 ========================= */
 
 .common-header-brand {
+  flex: 1;
+  min-width: 0;
+
   display: flex;
   align-items: center;
   gap: 10px;
@@ -59,7 +66,7 @@
   border-radius: 50%;
 
   font-family: var(--font-family-base);
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
   font-weight: 800;
 }
 
@@ -69,7 +76,7 @@
   gap: 1px;
 
   font-family: var(--font-family-base);
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   line-height: normal;
   text-align: left;
 }
@@ -82,4 +89,15 @@
 .common-header-brand-subtitle {
   color: #4A6244;
   font-weight: var(--font-weight-regular);
+}
+
+/* 글씨 크기 전환 버튼: 헤더 오른쪽 끝(뒤로가기 · 제목과 겹치지 않게 flex 로 자리를 나눠요) */
+.common-header-text-size {
+  margin-left: auto;
+}
+
+/* 큰글씨: 헤더가 높아지면 위아래 여백을 둬요(제목이 두 줄이 돼도 버튼과 겹치지 않아요) */
+:root[data-text-size='large'] .common-header {
+  padding-top: 8px;
+  padding-bottom: 8px;
 }

@@ -36,13 +36,14 @@ public abstract class PermissionScenarioSupport extends ManageIntegrationSupport
 	 * @param createSessionId 소유자의 또 다른 세션(JRN-01 생성 입력)
 	 * @param journeyId 소유자의 계획중 Journey(항목 5개, 항목 3번 id 는 itemId)
 	 * @param photoId 소유자 Journey 의 사진(UNMATCHED, 메모 없음). PHO-03·04 대상
+	 * @param poiId 참조 데이터의 공개 장소(LOCAL_POI) id. 장소 상세·보강(PLC) 대상(읽기만 한다)
 	 * @param foreignJourneyId 타인이 소유한 Journey, {@code foreignItemId} 는 그 Journey 의 첫 항목 id(소유자의 경로에 끼워 넣는 용)
 	 * @param secrets 타인에게 보이면 안 되는 문자열(소유자 userId·토큰·세션 id·title·장소명)
 	 */
 	public record World(String ownerUserId, String ownerToken, String strangerUserId, String strangerToken,
 			String strangerMemberUserId, String strangerMemberToken, String ghostToken, String memberLoginId,
 			String sessionId, String createSessionId, long themeId, String journeyId, String itemId,
-			String photoId, String foreignJourneyId, String foreignItemId, List<String> secrets) {
+			String photoId, long poiId, String foreignJourneyId, String foreignItemId, List<String> secrets) {
 	}
 
 	protected World newWorld() throws Exception {
@@ -63,8 +64,21 @@ public abstract class PermissionScenarioSupport extends ManageIntegrationSupport
 		return new World(owner.userId(), owner.token(), stranger.userId(), stranger.token(), member.getUserId(),
 				JwtTestSupport.validToken(member.getUserId(), false), JwtTestSupport.validToken(
 						UUID.randomUUID().toString(), true), memberLoginId, editCase.sessionId(), createSessionId,
-				newTheme(), editCase.journey().id(), itemId, photoId, foreignJourney.toString(), foreignItemId,
+				newTheme(), editCase.journey().id(), itemId, photoId, existingPoiId(), foreignJourney.toString(),
+				foreignItemId,
 				List.copyOf(secrets));
+	}
+
+	/**
+	 * 장소 상세·보강 대상 LOCAL_POI(마이그레이션이 넣은 참조 데이터 중 가장 작은 poi_id). 행을 새로 넣지 않는다:
+	 * 커밋되는 장소 행이 생기면 후보 검색 테스트(현재 시드 기준)의 결과가 달라진다.
+	 */
+	private long existingPoiId() {
+		Long poiId = jdbc.queryForObject("select min(poi_id) from local_poi", Long.class);
+		if (poiId == null) {
+			throw new IllegalStateException("local_poi 참조 데이터가 없다(마이그레이션 시드 확인)");
+		}
+		return poiId;
 	}
 
 	/** journeyId 에 UNMATCHED 사진 한 행을 넣고 photo_id 를 돌려준다(PHO-01 을 거치지 않는다). */

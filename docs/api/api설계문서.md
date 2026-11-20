@@ -89,7 +89,7 @@ AI 기반 국립공원 초개인화 여행 매니저(탐방알리미)의 내부 
 | Journey | 6 | JRN-01, JRN-02, JRN-03, JRN-04, JRN-05, JRN-06 |
 | JourneyEdit | 7 | EDT-01, EDT-02, EDT-03, EDT-04, EDT-05, EDT-06, EDT-07 |
 | Place | 2 | PLC-01, PLC-02 |
-| Photo | 4 | PHO-01, PHO-02, PHO-03, PHO-04 |
+| Photo | 5 | PHO-01, PHO-02, PHO-03, PHO-04, PHO-05 |
 | Story | 4 | STY-01, STY-02, STY-03, STY-04 |
 | Event | 1 | EVT-01 |
 | Admin | 1 | ADM-01 |
@@ -191,6 +191,7 @@ AI 기반 국립공원 초개인화 여행 매니저(탐방알리미)의 내부 
 | PHO-02 | Photo | 사진 자동 매칭 | F13 | R-1 | POST | /api/v1/journeys/{id}/photos/auto-match | 세션·본인 소유 | 규칙(결정론) | 백엔드 | RECORD | 확정 |
 | PHO-03 | Photo | 사진 수동 매칭 | F13 | R-1(편집 연필 아이콘) | PUT | /api/v1/photos/{photoId}/match | 세션·본인 소유 | 규칙(결정론) | 백엔드 | RECORD | 확정 |
 | PHO-04 | Photo | 사진 메모 수정 | F13 | R-1 | PATCH | /api/v1/photos/{photoId}/memo | 세션·본인 소유 | 규칙(결정론) | 백엔드 | RECORD | 검토중 |
+| PHO-05 | Photo | 사진 목록 조회(읽기 전용, 매칭 안 함) | F13 | R-1, M-1('오늘의 추억'), R-2 | GET | /api/v1/journeys/{id}/photos | 세션·본인 소유 | 규칙(결정론) | 백엔드 | RECORD | 검토중 |
 | STY-01 | Story | AI 여행기 생성 | F14 | R-1('AI 여행기 만들기') → R-2 | POST | /api/v1/journeys/{id}/story | 세션·본인 소유 | LLM | AI | RECORD | 확정 |
 | STY-02 | Story | 여행기 조회 | F14 | R-2, R-5(카드 탭 시 읽기전용) | GET | /api/v1/journeys/{id}/story | 세션·본인 소유 | 조회 | 백엔드 | RECORD | 검토중 |
 | STY-03 | Story | 여행기 본문 수정 | F14 | R-2('저장') | PUT | /api/v1/journeys/{id}/story | 세션·본인 소유 | 규칙(결정론) | 백엔드 | RECORD | 확정 |
