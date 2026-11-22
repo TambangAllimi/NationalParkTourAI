@@ -1,110 +1,63 @@
+import { ApiError, USE_MOCK_API, apiRequest, mockDelay } from './apiClient.js'
 import { THEME_DETAILS } from '../mocks/data/themeDetails.js'
-import { ApiError, USE_MOCK_API, apiRequest } from './apiClient.js'
 
 /*
-  D-1 · D-1a 테마 API (VITE_USE_MSW로 mock / 실제 전환, 2026-11-19)
+  테마 카드 API (둘 다 공개 API라 토큰 없이 불러요)
 
-  실제 모드 — 서버 ThemeController (docs/contracts/theme.list.json · theme.get.json)
-  ※ develop에는 없고 feature/server-theme-api 브랜치에 추가한 API예요.
-  - THM-01 GET /api/v1/themes            공개 API → ThemeCardResponseDto[] (sort_order 순, 테마가 없으면 [])
-  - THM-02 GET /api/v1/themes/{themeId}  공개 API → ThemeCardResponseDto (없으면 404 THEME_NOT_FOUND)
-  ThemeCardResponseDto { themeId(숫자), themeName, region(NAEJANGSAN|DEOGYUSAN|null), introStory, miniTimeline, imageUrl, courses[] }
-  courses[]: CourseSummaryResponseDto { courseId, parkName, region, courseName, difficulty, distanceKm, durationMin, ... }
-  → toThemeView · toThemeCard로 화면 모양으로 바꿔요. DB에 없는 소개 문구 · 소요시간 · 난이도 요약을 지어내지 않아요.
-    imageUrl이 null이면 화면이 기존처럼 초록 배경만 보여줘요(이미지가 없어도 카드 · 상세는 그대로 보여요).
-  실제 모드에서는 mock 테마 목록(HomePage THEME_CARDS · themeDetails.js)을 쓰지 않아요. 오류 · 빈 목록도 그대로 보여줘요.
+  THM-01 GET /api/v1/themes?region=NAEJANGSAN|DEOGYUSAN
+         → data: ThemeCardResponseDto[]  (sort_order 순. region을 주면 그 권역 + 권역 미정 테마만, 없으면 [])
+  THM-02 GET /api/v1/themes/{themeId}
+         → data: ThemeCardResponseDto    (없으면 404 THEME_NOT_FOUND)
+  계약 파일: docs/contracts/theme.list.json · theme.get.json
 
-  테마 id
-  - mock: 'healing' 같은 글자 (/themes/healing). SES-01에는 보내지 않아요(sessionAdapters.toApiThemeId → null).
-  - 실제: DB theme_id 숫자 (/themes/3). D-3 → SES-01 themeId로 그대로 보내요.
+  ThemeCardResponseDto
+    themeId(숫자) · themeName · titleEmoji · region(NAEJANGSAN|DEOGYUSAN|null) · summary · introStory
+    imageUrl · tags(글자 배열) · estimatedDurationLabel · difficultyLabel
+    items: [{ seqNo, placeType, placeRefId, name, category, stayMinutes }]  ← 미니 일정(D-1a). 탐방 코스와 식음·관광이 섞여 있어요.
+  값이 없는 필드도 키는 null로 와요. 화면은 null이면 그 부분을 숨겨요. (화면용 값을 지어내지 않아요)
 
-  mock 응답은 설계서 공통 규약(ApiResultDto) 모양 그대로예요.
+  테마 id는 DB 숫자(/themes/3). D-3 → SES-01 themeId로 그대로 보내요.
+  mock 모드(VITE_USE_MSW=true)는 서버 없이 같은 모양(mocks/data/themeDetails.js)으로 돌려줘요.
 */
-
-const DIFFICULTY_LABELS = { EASY: '쉬움', NORMAL: '보통', HARD: '어려움' }
 
 const themesPath = (suffix = '') => `/api/v1/themes${suffix}`
 
-// 코스 한 줄 설명: '약 90분 · 2.5km · 쉬움' (값이 없는 부분은 빼요)
-function courseMeta(course) {
-  const parts = []
-  if (course.durationMin != null) parts.push(`약 ${course.durationMin}분`)
-  if (course.distanceKm != null) parts.push(`${course.distanceKm}km`)
-  if (DIFFICULTY_LABELS[course.difficulty]) parts.push(DIFFICULTY_LABELS[course.difficulty])
-  return parts.join(' · ')
-}
-
-// 서버 테마 → D-1a 화면 모양 (themeDetails.js와 같은 키를 쓰되 없는 값은 비워 둬요)
-export function toThemeView(dto) {
-  const courses = Array.isArray(dto.courses) ? dto.courses : []
-  return {
-    themeId: dto.themeId,
-    themeName: dto.themeName ?? '',
-    titleEmoji: null,
-    region: dto.region ?? null,
-    introStory: dto.introStory ?? null,
-    miniTimeline: dto.miniTimeline ?? null,
-    imageUrl: dto.imageUrl ?? null,
-    tags: [],
-    courses,
-    itineraryTitle: '이 테마의 탐방 코스',
-    previewItems: courses.map((course) => ({
-      key: `course-${course.courseId}`,
-      name: course.courseName,
-      meta: courseMeta(course),
-    })),
-    estimatedDurationLabel: null, // 서버 요약 값 없음 (API 설계서 AT-19 미결정)
-    difficultyLabel: null,
+// D-1 테마 목록. 오류 · 빈 목록은 그대로 화면에 알려요(임시 카드로 바꾸지 않아요).
+export async function getThemeList({ region, signal } = {}) {
+  if (USE_MOCK_API) {
+    await mockDelay()
+    return Object.values(THEME_DETAILS).filter((theme) => !region || !theme.region || theme.region === region)
   }
+
+  const query = region ? `?region=${encodeURIComponent(region)}` : ''
+  const list = await apiRequest(themesPath(query), { auth: false, signal })
+  return Array.isArray(list) ? list : []
 }
 
-// 서버 테마 → D-1 카드 모양 (HomePage THEME_CARDS와 같은 키)
-export function toThemeCard(dto) {
-  const view = toThemeView(dto)
-  return {
-    id: view.themeId,
-    title: view.themeName,
-    description: view.introStory ?? '',
-    places: view.courses.slice(0, 3).map((course) => course.courseName),
-    imageUrl: view.imageUrl,
-    region: view.region,
-  }
-}
-
-// D-1 테마 목록 (실제 모드 전용. mock 화면은 HomePage의 THEME_CARDS를 그대로 써요)
-export async function getThemeList({ signal } = {}) {
-  const list = await apiRequest(themesPath(), { auth: false, signal })
-  return Array.isArray(list) ? list.map(toThemeCard) : []
-}
-
-// 테마를 못 찾았는지 (mock은 Error('THEME_NOT_FOUND'), 실제는 ApiError code)
+// 테마를 못 찾았는지 (404 THEME_NOT_FOUND · 숫자가 아닌 예전 주소 /themes/healing)
 export function isThemeNotFound(error) {
-  return error?.code === 'THEME_NOT_FOUND' || error?.message === 'THEME_NOT_FOUND'
+  return error?.code === 'THEME_NOT_FOUND'
 }
 
-/*
-  THM-02 테마 상세
-  - 실제: 숫자가 아닌 id(예: 예전 주소 /themes/healing)는 서버에 묻지 않고 '찾을 수 없음'으로 봐요.
-  - mock: themeDetails.js 임시 데이터
-*/
+// THM-02 테마 상세. 숫자가 아닌 id(예: 예전 주소 /themes/healing)는 서버에 묻지 않고 '찾을 수 없음'으로 봐요.
 export async function getThemeDetail(themeId, { signal } = {}) {
-  if (!USE_MOCK_API) {
-    const id = String(themeId ?? '').trim()
-    if (!/^\d+$/.test(id)) {
-      throw new ApiError('테마를 찾을 수 없어요.', { code: 'THEME_NOT_FOUND', status: 404 })
+  const id = String(themeId ?? '').trim()
+  if (!/^\d+$/.test(id)) {
+    throw new ApiError('테마를 찾을 수 없어요.', { code: 'THEME_NOT_FOUND', status: 404, userFacing: true })
+  }
+
+  if (USE_MOCK_API) {
+    await mockDelay()
+    const theme = THEME_DETAILS[id]
+    if (!theme) {
+      throw new ApiError('대상 테마가 없어요.', { code: 'THEME_NOT_FOUND', status: 404, userFacing: true })
     }
-    const dto = await apiRequest(themesPath(`/${id}`), { auth: false, signal })
-    if (!dto) throw new ApiError('테마 정보가 비어 있어요.', { code: 'EMPTY_THEME' })
-    return toThemeView(dto)
+    return theme
   }
 
-  const result = await fetchThemeDetailMock(themeId)
-
-  if (!result.success) {
-    throw new Error(result.error?.code ?? 'UNKNOWN_ERROR')
-  }
-
-  return result.data
+  const theme = await apiRequest(themesPath(`/${id}`), { auth: false, signal })
+  if (!theme) throw new ApiError('테마 정보가 비어 있어요.', { code: 'EMPTY_THEME' })
+  return theme
 }
 
 /*
@@ -118,18 +71,4 @@ export const THEME_NOT_READY_MESSAGE = '이 테마는 아직 목적지 연결이
 
 export function canStartWithTheme(theme) {
   return Boolean(theme?.region)
-}
-
-async function fetchThemeDetailMock(themeId) {
-  const theme = THEME_DETAILS[themeId]
-
-  if (!theme) {
-    return {
-      success: false,
-      data: null,
-      error: { code: 'THEME_NOT_FOUND', message: '대상 테마가 없어요.' },
-    }
-  }
-
-  return { success: true, data: theme, error: null }
 }

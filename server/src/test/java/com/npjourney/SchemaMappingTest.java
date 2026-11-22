@@ -38,8 +38,8 @@ import com.npjourney.record.repository.TravelStoryRepository;
 import com.npjourney.session.entity.SessionCondition;
 import com.npjourney.session.repository.SessionConditionRepository;
 import com.npjourney.theme.entity.ThemeCard;
-import com.npjourney.theme.entity.ThemeCardCourse;
-import com.npjourney.theme.repository.ThemeCardCourseRepository;
+import com.npjourney.theme.entity.ThemeCardItem;
+import com.npjourney.theme.repository.ThemeCardItemRepository;
 import com.npjourney.theme.repository.ThemeCardRepository;
 import com.npjourney.user.entity.AppUser;
 import com.npjourney.user.entity.UserProfile;
@@ -76,7 +76,7 @@ class SchemaMappingTest {
 	@Autowired NationalParkCourseRepository courseRepository;
 	@Autowired LocalPoiRepository poiRepository;
 	@Autowired ThemeCardRepository themeRepository;
-	@Autowired ThemeCardCourseRepository themeCourseRepository;
+	@Autowired ThemeCardItemRepository themeItemRepository;
 	@Autowired PhotoRepository photoRepository;
 	@Autowired TravelStoryRepository storyRepository;
 	@Autowired EventLogRepository eventLogRepository;
@@ -313,17 +313,99 @@ class SchemaMappingTest {
 	}
 
 	@Test
-	@DisplayName("테마 카드와 코스 매핑을 조회할 수 있다")
-	void themeCardCourseMapping() {
+	@DisplayName("테마 카드의 미니 일정이 코스·식음·관광 순서대로 조회된다")
+	void themeCardItemMixedMapping() {
 		NationalParkCourse course = courseRepository.save(NationalParkCourse.create(ParkName.NAEJANGSAN,
 				RegionName.JEONGEUP, "코스", Difficulty.EASY, new GeoPoint(35.4, 126.8),
 				new SourceInfo(DataSource.PLAN_A_OFFICIAL, null)));
+		LocalPoi food = poiRepository.save(LocalPoi.create(RegionName.JEONGEUP, PoiCategory.FOOD, "정읍 산채한정식",
+				new GeoPoint(35.57, 126.85), new SourceInfo(DataSource.PLAN_B_TEAM, null)));
+		LocalPoi sight = poiRepository.save(LocalPoi.create(RegionName.JEONGEUP, PoiCategory.SIGHTSEEING, "정읍 쌍화차거리",
+				new GeoPoint(35.56, 126.86), new SourceInfo(DataSource.PLAN_B_TEAM, null)));
 		ThemeCard theme = themeRepository.save(ThemeCard.create("느긋한 힐링", ParkName.NAEJANGSAN, "스토리", "탐방→식사", null, 1));
-		themeCourseRepository.saveAndFlush(ThemeCardCourse.create(theme, course));
+		// 일부러 순서를 뒤섞어 저장해도 seq_no 순으로 나와야 한다
+		themeItemRepository.save(ThemeCardItem.ofPoi(theme, 3, sight, 50));
+		themeItemRepository.save(ThemeCardItem.ofCourse(theme, 1, course, 40));
+		themeItemRepository.saveAndFlush(ThemeCardItem.ofPoi(theme, 2, food, 60));
 		em.clear();
 
-		assertThat(themeCourseRepository.findAllWithCourseByThemeId(theme.getThemeId())).hasSize(1);
-		assertThat(themeRepository.findByRegionOrRegionIsNullOrderBySortOrderAsc(ParkName.DEOGYUSAN)).isEmpty();
+		List<ThemeCardItem> items = themeItemRepository.findAllWithPlaceByThemeId(theme.getThemeId());
+
+		assertThat(items).extracting(ThemeCardItem::getSeqNo).containsExactly(1, 2, 3);
+		assertThat(items).extracting(ThemeCardItem::getPlaceType)
+				.containsExactly(PlaceType.PARK_COURSE, PlaceType.LOCAL_POI, PlaceType.LOCAL_POI);
+		assertThat(items.get(0).getCourse().getCourseName()).isEqualTo("코스");
+		assertThat(items.get(0).getPoi()).isNull();
+		assertThat(items.get(1).getPoi().getCategory()).isEqualTo(PoiCategory.FOOD);
+		assertThat(items.get(1).getStayMinutes()).isEqualTo(60);
+		// 내장산 전용 테마는 덕유산 조회(권역 전용 + 권역무관)에 나오지 않는다
+		assertThat(themeRepository.findByRegionOrRegionIsNullOrderBySortOrderAsc(ParkName.DEOGYUSAN))
+				.extracting(ThemeCard::getThemeId).doesNotContain(theme.getThemeId());
+	}
+
+	@Test
+	@DisplayName("V12 시드: 테마 5종이 sort_order 순으로 있고 모두 미니 일정이 있으며 '느긋한 힐링'은 Figma 일정 3개를 가진다")
+	void seededThemeCards() {
+		List<ThemeCard> themes = themeRepository.findAllByOrderBySortOrderAsc();
+
+		assertThat(themes).extracting(ThemeCard::getThemeName).containsExactly("느긋한 힐링", "가벼운 트레킹",
+				"사진 명소 산책", "가족과 함께", "역사·문화 탐방");
+		ThemeCard healing = themes.get(0);
+		assertThat(healing.getRegion()).isEqualTo(ParkName.NAEJANGSAN);
+		assertThat(healing.getTags()).isEqualTo("조각공원 길,단풍 탐방로,휴식 공간");
+		assertThat(healing.getEstimatedDurationLabel()).isEqualTo("약 5시간");
+		assertThat(healing.getDifficultyLabel()).isEqualTo(Difficulty.EASY);
+		assertThat(themes).extracting(ThemeCard::getRegion).containsExactly(ParkName.NAEJANGSAN, ParkName.DEOGYUSAN,
+				ParkName.DEOGYUSAN, ParkName.NAEJANGSAN, ParkName.NAEJANGSAN);
+
+		List<ThemeCardItem> items = themeItemRepository.findAllWithPlaceByThemeId(healing.getThemeId());
+		assertThat(items).extracting(ThemeCardItem::getPlaceType)
+				.containsExactly(PlaceType.PARK_COURSE, PlaceType.LOCAL_POI, PlaceType.LOCAL_POI);
+		assertThat(items).extracting(ThemeCardItem::getStayMinutes).containsExactly(40, 60, 50);
+		assertThat(items.get(0).getCourse().getCourseName()).isEqualTo("전망대코스");
+		assertThat(items.get(1).getPoi().getCategory()).isEqualTo(PoiCategory.FOOD);
+		assertThat(items.get(2).getPoi().getName()).isEqualTo("정읍 쌍화차거리");
+		assertThat(themes).allSatisfy(t -> assertThat(themeItemRepository.findAllWithPlaceByThemeId(t.getThemeId()))
+				.isNotEmpty());
+	}
+
+	@Test
+	@DisplayName("테마 일정 항목에 place_type 과 맞는 참조가 없으면 거부된다")
+	void themeCardItemRequiresMatchingReference() {
+		ThemeCard theme = themeRepository.saveAndFlush(ThemeCard.create("가족과 함께", null, null, null, null, 2));
+
+		assertThatThrownBy(() -> jdbc.update(
+				"insert into theme_card_item (theme_id, seq_no, place_type) values (?, 1, 'local_poi')",
+				theme.getThemeId())).isInstanceOf(DataIntegrityViolationException.class);
+	}
+
+	@Test
+	@DisplayName("테마 일정 항목에 코스와 POI 를 동시에 지정하면 거부된다")
+	void themeCardItemRejectsBothReferences() {
+		ThemeCard theme = themeRepository.saveAndFlush(ThemeCard.create("가족과 함께", null, null, null, null, 2));
+		NationalParkCourse course = courseRepository.save(NationalParkCourse.create(ParkName.NAEJANGSAN,
+				RegionName.JEONGEUP, "코스", Difficulty.EASY, new GeoPoint(35.4, 126.8),
+				new SourceInfo(DataSource.PLAN_A_OFFICIAL, null)));
+		LocalPoi poi = poiRepository.saveAndFlush(LocalPoi.create(RegionName.JEONGEUP, PoiCategory.FOOD, "한식당",
+				new GeoPoint(35.5, 126.8), new SourceInfo(DataSource.PLAN_B_TEAM, null)));
+
+		assertThatThrownBy(() -> jdbc.update(
+				"insert into theme_card_item (theme_id, seq_no, place_type, course_id, poi_id) values (?, 1, 'park_course', ?, ?)",
+				theme.getThemeId(), course.getCourseId(), poi.getPoiId()))
+				.isInstanceOf(DataIntegrityViolationException.class);
+	}
+
+	@Test
+	@DisplayName("같은 테마에서 같은 순서(seq_no)를 두 번 쓸 수 없다")
+	void themeCardItemSeqIsUnique() {
+		ThemeCard theme = themeRepository.saveAndFlush(ThemeCard.create("가족과 함께", null, null, null, null, 2));
+		LocalPoi poi = poiRepository.saveAndFlush(LocalPoi.create(RegionName.MUJU, PoiCategory.FOOD, "무주 한식당",
+				new GeoPoint(35.9, 127.6), new SourceInfo(DataSource.PLAN_B_TEAM, null)));
+		themeItemRepository.saveAndFlush(ThemeCardItem.ofPoi(theme, 1, poi, 60));
+
+		assertThatThrownBy(() -> jdbc.update(
+				"insert into theme_card_item (theme_id, seq_no, place_type, poi_id) values (?, 1, 'local_poi', ?)",
+				theme.getThemeId(), poi.getPoiId())).isInstanceOf(DataIntegrityViolationException.class);
 	}
 
 	@Test

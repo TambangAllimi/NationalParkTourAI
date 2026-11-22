@@ -1,6 +1,7 @@
 package com.npjourney.theme.entity;
 
 import com.npjourney.common.entity.BaseCreatedEntity;
+import com.npjourney.common.enums.Difficulty;
 import com.npjourney.common.enums.ParkName;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -8,6 +9,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.util.ArrayList;
 import java.util.List;
@@ -42,11 +44,29 @@ public class ThemeCard extends BaseCreatedEntity {
     @Column(name = "image_url")
     private String imageUrl;
 
+    @Column(name = "title_emoji")
+    private String titleEmoji;
+
+    /** D-1 카드의 한 줄 설명. D-1a 상세 스토리는 introStory. */
+    @Column(name = "summary")
+    private String summary;
+
+    /** 카드 칩 태그. 콤마 구분. */
+    @Column(name = "tags")
+    private String tags;
+
+    @Column(name = "estimated_duration_label")
+    private String estimatedDurationLabel;
+
+    @Column(name = "difficulty_label")
+    private Difficulty difficultyLabel;
+
     @Column(name = "sort_order", nullable = false)
     private int sortOrder;
 
     @OneToMany(mappedBy = "themeCard")
-    private List<ThemeCardCourse> courseLinks = new ArrayList<>();
+    @OrderBy("seqNo ASC")
+    private List<ThemeCardItem> items = new ArrayList<>();
 
     private ThemeCard(String themeName, ParkName region, String introStory, String miniTimeline,
                       String imageUrl, int sortOrder) {

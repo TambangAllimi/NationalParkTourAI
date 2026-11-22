@@ -324,7 +324,7 @@ final class EndpointPermissionTable {
 	private static List<Row> buildRows() {
 		List<Row> rows = new ArrayList<>();
 
-		// -- 공개 3 --
+		// -- 공개 3 (+ THM-01·02 는 아래에 이어서) --
 		rows.add(new Builder("POST /api/v1/auth/signup", Access.PUBLIC_TOKEN_OPTIONAL)
 				.noToken(Expect.ok(201))
 				.other(Expect.errorWithOwnMessage(ErrorCode.FORBIDDEN), Actor.STRANGER_MEMBER)

@@ -10,7 +10,6 @@ import { refineSession } from '../api/sessionApi.js'
 import { hasExtraRequest, toExtractRequest } from '../api/sessionAdapters.js'
 import { createJourney } from '../api/journeyApi.js'
 import { TRANSPORT_OPTIONS } from './discover/discoverOptions.js'
-import { THEME_IMAGES } from '../data/themeImages.js'
 import { useRefineInput } from './refine/useRefineInput.js'
 import { journeyUrl } from './journey/journeyLocation.js'
 import {
@@ -38,7 +37,7 @@ import './RefinePage.css'
 
   이미지
   - 상단 배경: D-1/D-1a에서 고른 테마(conditions.themeId)의 이미지
-               (경로는 data/themeImages.js) → 이미지가 있는 테마만 사진 + 반투명 overlay, 없으면 초록 그라데이션
+               (D-3가 받아 둔 테마 사진 conditions.themeImageUrl) → 이미지가 있는 테마만 사진 + 반투명 overlay, 없으면 초록 그라데이션
   - 반달이:    /images/characters/bandali/conversation.png → 없으면 빈 동그라미 자리
                (캐릭터 이미지는 public/images/characters/bandali/ 에 모아요)
 */
@@ -116,8 +115,8 @@ function RefinePage() {
   }
 
   const summaryLabels = getSummaryLabels(conditions)
-  // mock: 글자 테마 id의 이미지 / 실제: D-3에서 받은 DB 테마 사진(themeImageUrl). 둘 다 없으면 초록 그라데이션
-  const heroImage = THEME_IMAGES[conditions.themeId] ?? conditions.themeImageUrl ?? null
+  // 실제 모드: D-3(DiscoverPage)가 테마 상세에서 받아 둔 사진(themeImageUrl). 없으면 초록 그라데이션
+  const heroImage = conditions.themeImageUrl ?? null
 
   return (
     <div className="d4-page">

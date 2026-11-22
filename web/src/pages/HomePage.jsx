@@ -5,62 +5,20 @@ import Header from '../components/common/Header.jsx'
 import Badge from '../components/common/Badge.jsx'
 import Button from '../components/common/Button.jsx'
 import TabBar from '../components/common/TabBar.jsx'
-import { USE_MOCK_API, getErrorMessage } from '../api/apiClient.js'
-import { THEME_NOT_READY_MESSAGE, canStartWithTheme, getThemeDetail, getThemeList } from '../api/themeApi.js'
-import { THEME_IMAGES } from '../data/themeImages.js'
+import { getErrorMessage } from '../api/apiClient.js'
+import { THEME_NOT_READY_MESSAGE, canStartWithTheme, getThemeList } from '../api/themeApi.js'
 
 import './HomePage.css'
 
 /*
   D-1 테마 카드 추천 (Figma node 3:538)
 
-  mock 모드(VITE_USE_MSW=true): 아래 임시 데이터(THEME_CARDS)로 화면을 그려요.
-  첫 번째 카드만 Figma 문구 그대로이고, 나머지 4장은 점(●) 5개에 맞춰 넣은 자리표시 데이터예요.
-
-  실제 모드(2026-11-19): THM-01 GET /api/v1/themes 의 DB 테마로 카드를 그려요(themeApi.getThemeList).
+  THM-01 GET /api/v1/themes 의 DB 테마로 카드를 그려요(themeApi.getThemeList). mock 모드도 같은 모양의 임시 데이터예요.
   - 카드 id는 DB 숫자 themeId → /themes/{id}, D-3 state.themeId
-  - 소개 문구는 introStory, 태그는 테마에 묶인 코스 이름. 사진(imageUrl)이 없으면 초록 배경만
+  - 제목 themeName · 한 줄 설명 summary · 칩 tags · 사진 imageUrl(없으면 초록 배경만)
+  - '오늘의 추천'은 아직 개인화 없이 서버 sort_order 순서 그대로예요.
   - 불러오는 중 / 실패(다시 시도) / 테마 없음을 따로 보여주고, 임시 카드로 바꾸지 않아요.
 */
-
-// Claude가 적은 임시 문구입니다. 추후 확정 시 수정 예정
-const THEME_CARDS = [
-  {
-    id: 'healing',
-    title: '느긋한 힐링',
-    description: '서두르지 않고, 가을 숲의 결을 따라 머무는 여행',
-    places: ['조각공원 길', '단풍 탐방로', '휴식 공간'],
-    imageUrl: THEME_IMAGES.healing,
-  },
-  {
-    id: 'trekking',
-    title: '가벼운 트레킹',
-    description: '(임시 문구) 무리 없는 코스로 숲길을 걷는 여행',
-    places: ['탐방로 입구', '전망대'],
-    imageUrl: THEME_IMAGES.trekking,
-  },
-  {
-    id: 'photo',
-    title: '사진 명소 산책',
-    description: '(임시 문구) 계절 풍경을 사진으로 남기는 여행',
-    places: ['포토 스팟', '계곡'],
-    imageUrl: THEME_IMAGES.photo,
-  },
-  {
-    id: 'family',
-    title: '가족과 함께',
-    description: '(임시 문구) 아이와 어르신도 편하게 즐기는 여행',
-    places: ['평탄한 길', '쉼터'],
-    imageUrl: THEME_IMAGES.family,
-  },
-  {
-    id: 'culture',
-    title: '역사·문화 탐방',
-    description: '(임시 문구) 사찰과 문화유산을 둘러보는 여행',
-    places: ['사찰', '문화유산'],
-    imageUrl: THEME_IMAGES.culture,
-  },
-]
 
 // 파일럿 국립공원 2곳 (Figma "이미 가고 싶은 곳이 정해져 있나요?" 영역)
 const DESTINATIONS = [
@@ -71,7 +29,7 @@ const DESTINATIONS = [
 /*
   Figma 이미지 파일 자리. web/public/images/d1/ 폴더에 같은 이름으로 넣으면 화면에 나타나요.
   파일이 아직 없으면 이미지는 숨기고 색 배경만 보여줘요.
-  테마 카드 사진 경로는 data/themeImages.js에서 한 곳으로 관리해요. (null인 카드는 초록 배경만)
+  테마 카드 사진 경로는 서버(theme_card.image_url)가 줘요. (null인 카드는 초록 배경만)
   반달이 같은 캐릭터 이미지는 여러 화면이 같이 쓰니까 public/images/characters/bandali/ 에 둬요.
 */
 const IMAGES = {
@@ -93,12 +51,11 @@ function HomePage() {
   const [notReadyThemeId, setNotReadyThemeId] = useState(null)
   const touchStartX = useRef(null)
 
-  // 실제 모드 테마 목록 { key, cards, error }. key가 지금 요청과 다르면 불러오는 중이에요.
+  // 테마 목록 { key, cards, error }. key가 지금 요청과 다르면 불러오는 중이에요.
   const [reloadCount, setReloadCount] = useState(0)
   const [themeResult, setThemeResult] = useState({ key: null, cards: [], error: null })
 
   useEffect(() => {
-    if (USE_MOCK_API) return undefined
     const controller = new AbortController()
     getThemeList({ signal: controller.signal })
       .then((cards) => {
@@ -110,14 +67,8 @@ function HomePage() {
     return () => controller.abort()
   }, [reloadCount])
 
-  const listStatus = USE_MOCK_API
-    ? 'ready'
-    : themeResult.key !== reloadCount
-      ? 'loading'
-      : themeResult.error
-        ? 'error'
-        : 'ready'
-  const cards = USE_MOCK_API ? THEME_CARDS : listStatus === 'ready' ? themeResult.cards : []
+  const listStatus = themeResult.key !== reloadCount ? 'loading' : themeResult.error ? 'error' : 'ready'
+  const cards = listStatus === 'ready' ? themeResult.cards : []
   const retryThemes = () => setReloadCount((count) => count + 1)
 
   const lastIndex = Math.max(cards.length - 1, 0)
@@ -148,13 +99,12 @@ function HomePage() {
   }
 
   // 테마에 목적지 권역(region)이 있을 때만 D-3 조건 입력으로 이동해요. (D-1a와 같은 정책, api/themeApi.js)
-  const handleStart = async () => {
+  const handleStart = () => {
     if (!currentCard) return
-    const themeId = currentCard.id
-    // 실제 모드는 목록 응답에 region이 이미 있어요. mock은 기존처럼 상세 임시 데이터로 확인해요.
-    const theme = USE_MOCK_API ? await getThemeDetail(themeId).catch(() => null) : currentCard
+    const themeId = currentCard.themeId
 
-    if (!canStartWithTheme(theme)) {
+    // 목록 응답에 region이 이미 있어서 상세를 다시 부르지 않아요.
+    if (!canStartWithTheme(currentCard)) {
       setNotReadyThemeId(themeId)
       return
     }
@@ -165,7 +115,7 @@ function HomePage() {
   // 카드를 누르면 D-1a 테마 상세로 이동해요.
   const handleCardClick = () => {
     if (!currentCard) return
-    navigate(`/themes/${currentCard.id}`)
+    navigate(`/themes/${currentCard.themeId}`)
   }
 
   const handleCardKeyDown = (event) => {
@@ -235,7 +185,7 @@ function HomePage() {
                   className="d1-card"
                   role="button"
                   tabIndex={0}
-                  aria-label={`${currentCard.title} 테마 상세 보기`}
+                  aria-label={`${currentCard.themeName} 테마 상세 보기`}
                   onClick={handleCardClick}
                   onKeyDown={handleCardKeyDown}
                 >
@@ -257,12 +207,12 @@ function HomePage() {
 
                   <div className="d1-card-details">
                     <div className="d1-card-copy">
-                      <h2 className="d1-card-title">{currentCard.title}</h2>
-                      <p className="d1-card-description">{currentCard.description}</p>
+                      <h2 className="d1-card-title">{currentCard.themeName}</h2>
+                      <p className="d1-card-description">{currentCard.summary}</p>
                     </div>
 
                     <div className="d1-card-tags">
-                      {currentCard.places.map((place) => (
+                      {currentCard.tags.map((place) => (
                         <Badge key={place} className="d1-card-tag">
                           {place}
                         </Badge>
@@ -288,7 +238,7 @@ function HomePage() {
                 <div className="d1-pagination-dots">
                   {cards.map((card, index) => (
                     <button
-                      key={card.id}
+                      key={card.themeId}
                       type="button"
                       className={`d1-pagination-dot ${index === safeIndex ? 'active' : ''}`}
                       onClick={() => setCurrentIndex(index)}
@@ -315,7 +265,7 @@ function HomePage() {
         {currentCard && (
           <div className="d1-action">
             <Button onClick={handleStart}>이 카드로 시작하기</Button>
-            {notReadyThemeId === currentCard.id && (
+            {notReadyThemeId === currentCard.themeId && (
               <p className="d1-start-notice" role="status">
                 {THEME_NOT_READY_MESSAGE}
               </p>

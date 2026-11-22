@@ -399,13 +399,3 @@
   position: sticky;
   bottom: 0;
 }
-
-/* 실제 모드: DB 미니 타임라인 문구 (2026-11-19) */
-.d1a-itinerary-timeline {
-  margin: 0 0 12px;
-
-  color: var(--color-text-secondary, #5E5E5E);
-  font-size: calc(14px * var(--text-scale));
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}

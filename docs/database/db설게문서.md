@@ -22,7 +22,7 @@
 | 원천 데이터 | `national_park_course` | 국립공원 탐방코스(F05) |
 | 원천 데이터 | `local_poi` | 정읍·무주 지역 콘텐츠(F06) |
 | 테마 | `theme_card` | 목적지 미정 사용자용 테마 카드(F03) |
-| 테마 | `theme_card_course` | 테마-코스 매핑(F03) |
+| 테마 | `theme_card_item` | 테마의 순서 있는 일정 구성. 국립공원 코스와 지역 콘텐츠(식음·관광 등)를 함께 담는다(F03) |
 | Journey | `journey` | 확정된 여행 일정의 헤더(F04) |
 | Journey | `journey_item` | 일정표 각 장소(F04·F07·F08·F09·F10·F11) |
 | Journey | `journey_edit_log` | 수정·재계획 변경 이력(F09·F10) |
@@ -237,11 +237,11 @@
 
 **명세서 세부사항:** 테이블 세부사항
 
-**설계 설명:** 목적지를 정하지 않은 사용자에게 제시할 테마(예: '혼자 힐링')와 소개 스토리, 미리보기 일정을 담는다(F03). `intro_story`는 팀이 정한 장소 범위 안에서 생성형 AI가 소개 문구만 보강하는 필드(화면정의서 D-1a)이고, 장소·구성은 `theme_card_course` 매핑으로 팀이 사전 큐레이션한다. v4에서 `image_url`(D-1·D-1a)을 추가했다.
+**설계 설명:** 목적지를 정하지 않은 사용자에게 제시할 테마(예: '혼자 힐링')와 소개 스토리, 미리보기 일정을 담는다(F03). `intro_story`는 팀이 정한 장소 범위 안에서 생성형 AI가 소개 문구만 보강하는 필드(화면정의서 D-1a)이고, 장소·구성은 `theme_card_item`으로 팀이 사전 큐레이션한다. v4에서 `image_url`(D-1·D-1a)을 추가했다. V11에서 D-1·D-1a 표시용 `title_emoji`, `summary`, `tags`, `estimated_duration_label`, `difficulty_label`을 추가했다. `summary`는 D-1 카드의 한 줄 설명으로, D-1a 상세 스토리(`intro_story`)와 문구가 달라 별도 컬럼으로 둔다. `tags`는 카드 칩(조각공원 길 등)으로 미니 일정의 장소명과 별개로 팀이 큐레이션하며, 두 라벨은 식음·관광의 소요시간·난이도 근거가 약해 자동 집계 대신 큐레이션 문구로 저장한다(API 설계서 AT-19의 해소 방향. API 설계서에는 아직 반영 전). `mini_timeline`은 `theme_card_item`에서 만들 수 있어 중복이므로 폐기 후보이나, API 설계서 DTO(`miniTimeline`)가 아직 참조하므로 컬럼은 유지한다.
 
-**RAG 관점:** theme_card와 theme_card_course는 Step B-2(후보 0건 시 단계적 완화)의 최종 폴백 경로다. 1~3차 완화 후에도 0건이면 4차로 이 매핑을 조회하므로 Journey 생성이 '후보 없음'으로 완전히 실패하지 않는 안전망이다. `intro_story`의 AI 보강은 Step E와 별개의 가벼운 LLM 호출(또는 팀이 사전 작성한 정적 문구)로 처리할 수 있어 Step A/E/F 3곳 호출 제한과는 별도 트랙으로 본다.
+**RAG 관점:** theme_card와 theme_card_item은 Step B-2(후보 0건 시 단계적 완화)의 최종 폴백 경로다. 1~3차 완화 후에도 0건이면 4차로 이 매핑을 조회하므로 Journey 생성이 '후보 없음'으로 완전히 실패하지 않는 안전망이다. `intro_story`의 AI 보강은 Step E와 별개의 가벼운 LLM 호출(또는 팀이 사전 작성한 정적 문구)로 처리할 수 있어 Step A/E/F 3곳 호출 제한과는 별도 트랙으로 본다.
 
-**필드 명세** (필드 수: 8)
+**필드 명세** (필드 수: 13)
 
 | 컬럼명 | 컬럼 ID | 타입 및 길이 | Not null | PK | FK | IDX | 기본값 | 제약조건 | 유효성 조건 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -249,32 +249,42 @@
 | 테마명 | theme_name | text | Y |  |  |  |  |  | 최소 1자 이상, 최대 100자 권장 |
 | 권역 | region | text |  |  |  |  |  | CHECK IN ('내장산','덕유산'), NULL=권역무관 | 내장산/덕유산 중 하나 또는 NULL |
 | 소개 스토리 | intro_story | text |  |  |  |  |  | 생성형 AI 보강 필드 | 최대 500자 권장 |
-| 미니 타임라인 | mini_timeline | text |  |  |  |  |  |  | - |
+| 미니 타임라인 | mini_timeline | text |  |  |  |  |  |  | 표시용 요약 문자열. theme_card_item으로 대체 가능(폐기 후보, 3.7 설명 참조) |
 | 대표 이미지 URL | image_url | text |  |  |  |  |  | v4 추가 | D-1·D-1a 카드 대표 이미지 URL(http/https) |
+| 제목 이모지 | title_emoji | text |  |  |  |  |  | V11 추가 | D-1a 제목 옆 이모지(예: 🌿). NULL 허용 |
+| 카드 요약 | summary | text |  |  |  |  |  | V11 추가 | D-1 카드의 한 줄 설명. D-1a 상세 스토리는 intro_story |
+| 태그 | tags | text |  |  |  |  |  | 콤마구분 자유텍스트, V11 추가 | D-1·D-1a 카드 칩 태그. 콤마(,)로 구분(예: 조각공원 길,단풍 탐방로,휴식 공간) |
+| 예상 소요시간 라벨 | estimated_duration_label | text |  |  |  |  |  | V11 추가 | D-1a '예상 소요시간' 표시 문구(예: 약 5시간). 팀 큐레이션 값 |
+| 난이도 라벨 | difficulty_label | text |  |  |  |  |  | CHECK IN ('쉬움','보통','어려움'), V11 추가 | D-1a '난이도' 표시값. national_park_course.difficulty와 같은 어휘 |
 | 정렬 순서 | sort_order | integer | Y |  |  |  | 0 |  | 0 이상 정수 |
 | 생성시간 | created_at | timestamptz | Y |  |  |  | now() |  | - |
 
-**SQL 구현:** PK `theme_id`. `sort_order`는 NOT NULL DEFAULT 0이다.
+**SQL 구현:** PK `theme_id`. `sort_order`는 NOT NULL DEFAULT 0이다. V11에서 `title_emoji`, `summary`, `tags`, `estimated_duration_label`, `difficulty_label`을 ALTER TABLE로 추가했다. 초기 데이터는 V12 시드(테마 5종, 미니 일정은 '느긋한 힐링'만)로 적재한다.
 
-### 3.8 `theme_card_course`
+### 3.8 `theme_card_item`
 
 - **요구사항 ID:** F03
-- **테이블 설명:** 테마 카드와 국립공원 코스의 매핑
+- **테이블 설명:** 테마 카드의 순서 있는 일정 구성. 국립공원 코스와 지역 콘텐츠(식음·관광 등)를 함께 담는다.
 
 **명세서 세부사항:** 테이블 세부사항
 
-**설계 설명:** theme_card와 national_park_course의 다대다 매핑이다. 두 FK의 복합 PK이며 둘 다 ON DELETE CASCADE이다.
+**설계 설명:** V11에서 기존 `theme_card_course`(국립공원 코스 전용 N:N 매핑, 순서·체류시간 없음)를 대체했다. Figma D-1a의 '미니 일정 미리보기'는 내장산국립공원 탐방 → 정읍 산채한정식 → 정읍 쌍화차거리처럼 탐방·식음·관광이 섞인 순서 목록이고 장소별 체류시간을 보여주는데, 기존 구조로는 코스 외 장소와 순서를 담을 수 없었다. 한 행은 `place_type`에 따라 `course_id` 또는 `poi_id` 중 **정확히 하나**만 채우며 CHECK로 강제한다. `journey_item`은 다형 참조(`place_ref_id`, DB FK 없음)를 쓰지만, 테마 일정은 팀이 사전 큐레이션하는 소량 데이터이고 원본 삭제 시 함께 정리돼야 하므로 두 FK를 분리해 참조 무결성과 `ON DELETE CASCADE`를 DB가 지키게 했다. `place_type` 값은 `journey_item.place_type`과 같은 `park_course`/`local_poi`를 쓴다. `stay_minutes`는 코스의 `duration_min`과 달리 POI에는 체류시간이 없어(6.2절 11번) 테마 일정에서 직접 지정한다. 화면의 카테고리 라벨(탐방·자연, 식음, 관광)은 `place_type`과 `local_poi.category`에서 얻는다.
 
 **RAG 관점:** theme_card와 함께 Step B-2 최종 폴백 경로를 이룬다.
 
-**필드 명세** (필드 수: 2)
+**필드 명세** (필드 수: 7)
 
 | 컬럼명 | 컬럼 ID | 타입 및 길이 | Not null | PK | FK | IDX | 기본값 | 제약조건 | 유효성 조건 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 테마 ID | theme_id | bigint | Y | Y | Y | many to one |  | REFERENCES theme_card(theme_id) ON DELETE CASCADE | theme_card에 존재하는 테마 ID인지 확인 |
-| 코스 ID | course_id | bigint | Y | Y | Y | many to one |  | REFERENCES national_park_course(course_id) ON DELETE CASCADE | national_park_course에 존재하는 코스 ID인지 확인 |
+| ID | item_id | bigint | Y | Y |  |  | IDENTITY |  | - |
+| 테마 ID | theme_id | bigint | Y |  | Y | many to one |  | REFERENCES theme_card(theme_id) ON DELETE CASCADE | theme_card에 존재하는 테마 ID인지 확인 |
+| 순서 | seq_no | integer | Y |  |  |  |  | CHECK (seq_no >= 1), UNIQUE(theme_id, seq_no) | 1 이상 정수, 같은 테마 안에서 중복 불가 |
+| 장소 유형 | place_type | text | Y |  |  |  |  | CHECK IN ('park_course','local_poi') | park_course/local_poi 중 하나 |
+| 코스 ID | course_id | bigint |  |  | Y | many to one |  | REFERENCES national_park_course(course_id) ON DELETE CASCADE | place_type='park_course'일 때만 필수, 그 외에는 NULL |
+| 지역 콘텐츠 ID | poi_id | bigint |  |  | Y | many to one |  | REFERENCES local_poi(poi_id) ON DELETE CASCADE | place_type='local_poi'일 때만 필수, 그 외에는 NULL |
+| 체류시간(분) | stay_minutes | integer |  |  |  |  |  | CHECK (stay_minutes > 0) | 0보다 큰 정수. NULL이면 화면에서 숨김 |
 
-**SQL 구현:** 복합 PK (theme_id, course_id).
+**SQL 구현:** PK `item_id`. `ck_theme_card_item_place`(place_type과 course_id·poi_id가 정확히 하나만 대응), `uq_theme_card_item_seq`(theme_id, seq_no). 기존 `theme_card_course` 행은 테마별 course_id 순으로 seq_no를 매기고 `stay_minutes`에 코스 `duration_min`(0 이하면 NULL)을 옮긴 뒤 테이블을 삭제했다.
 
 ### 3.9 `journey`
 
@@ -467,8 +477,9 @@ flowchart LR
   app_user -->|1:1| user_profile
   app_user -->|1:N| session_condition
   session_condition -->|1:1| group_meta
-  theme_card -->|N:N| theme_card_course
-  national_park_course -->|N:N| theme_card_course
+  theme_card -->|1:N| theme_card_item
+  national_park_course -->|1:N| theme_card_item
+  local_poi -->|1:N| theme_card_item
   theme_card -->|1:N| session_condition
   session_condition -->|1:N| journey
   app_user -->|1:N| journey
@@ -490,7 +501,8 @@ flowchart LR
 | `session_condition.user_id` → `app_user.user_id` | N:1 | 게스트는 NULL 허용, ON DELETE SET NULL |
 | `session_condition.theme_id` → `theme_card.theme_id` | N:1 | 테마로 시작하지 않으면 NULL |
 | `group_meta.session_id` → `session_condition.session_id` | 1:1 | PK=FK, ON DELETE CASCADE |
-| `theme_card_course.(theme_id, course_id)` | N:N | 두 FK의 복합 PK |
+| `theme_card_item.theme_id` → `theme_card.theme_id` | N:1 | ON DELETE CASCADE |
+| `theme_card_item.course_id` / `poi_id` | N:1 | 각각 `national_park_course`, `local_poi` 참조(ON DELETE CASCADE). 둘 중 정확히 하나만 채워짐(CHECK) |
 | `journey.user_id` / `session_id` | N:1 | 둘 다 SET NULL (탈퇴/세션만료에도 Journey 기록 보존) |
 | `journey_item.journey_id` → `journey.journey_id` | N:1 | ON DELETE CASCADE |
 | `journey_item.place_ref_id` | 다형 참조 | `place_type`으로 대상 테이블 분기, DB FK 없음 |
@@ -527,7 +539,7 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | F01 | 여행 요구 파악 | `session_condition`, `group_meta` | Step A 출력 | LLM이 자연어에서 뽑은 조건 JSON을 그대로 받아 저장 |
 | F02 | 개인화 프로필 | `user_profile`, `user_profile.interests` | Step A 입력 보강 | 재방문 시 이 테이블 값을 Step A 프롬프트에 주입 |
-| F03 | 여행 발견 | `theme_card`, `theme_card_course` | Step B-2 폴백 | region이 null일 때, 그리고 조건완화 4단계에서도 후보가 없을 때 조회 |
+| F03 | 여행 발견 | `theme_card`, `theme_card_item` | Step B-2 폴백 | region이 null일 때, 그리고 조건완화 4단계에서도 후보가 없을 때 조회 |
 
 F01~F03은 아직 Journey가 없는 단계다. 필수 컬럼 누락이나 CHECK 위반이 생기면 Step B 이후 전체가 시작하지 못하므로 단위 테스트(SDP 7.1절)에서 '조건 누락 시 기본값 처리'를 가장 먼저 검증해야 한다.
 
@@ -588,6 +600,9 @@ AI 트랙이 손대는 컬럼은 모두 텍스트 생성 결과가 담기는 자
 - **v3:** 좌표 스냅샷(`journey_item.lat/lng`), 출발지 좌표(`session_condition.departure_lat/departure_lng`), 장소 적재 키(`provider`, `external_id`), `local_poi.address`를 추가하고 `journey_item`의 (journey_id, seq_no)에 UNIQUE(DEFERRABLE) 제약을 두었다.
 - **v4:** 예산·숙박 입력을 빼는 방안을 검토하며 `budget`, `accommodation_needed`, `accommodation_type`을 한때 삭제했으나 요구사항정리서 F01·2.4에 명시되어 있어 유지로 재결정하고 복원했다(입력 화면 D-3a·D-3b 신규 설계). D-4 보완 입력용 `travel_style`, `rest_level`, `refine_text`, 화면 표시용 컬럼(`national_park_course.operating_hours/image_url/description`, `local_poi.image_url/description`, `theme_card.image_url`), `journey`의 출발·귀가 구간·`memo`·`reason_status`, `journey_item.travel_estimated`, `journey_edit_log.reason_codes`를 추가했다.
 - **v5:** 요구사항 설계 충족도 분석(2026.09.27)에서 R-4 화면과 스키마가 맞지 않는다고 지적된 `user_profile.interests`를 추가했다. '과거여행 활용'은 컬럼 추가 없이 `event_log`(rating·reuse_intent) 조회로 해소하기로 했다(클래스설계서 CandidateSearchService). '체력(staminaLevel) 반영 불명확'은 DB가 아니라 Journey Engine 입력 DTO(PlanInputDto) 보완 사항이라 이 문서 범위 밖이다.
+- **V11(테마 카드 확장):** 테마 카드에 식음·관광 같은 지역 콘텐츠를 담기 위해 `theme_card_course`를 순서·체류시간이 있는 `theme_card_item`(코스 또는 POI 중 하나를 가리킴)으로 대체했다. `theme_card`에는 D-1·D-1a 표시용 `title_emoji`, `summary`, `tags`, `estimated_duration_label`, `difficulty_label`을 추가했다. 이 문서의 필드 수·테이블 대조는 v5 기준이며 V11 이후 `theme_card` 13개, `theme_card_item` 7개로 합계 174개다.
+- **V12(테마 카드 시드):** 테마 5종을 적재한다. '느긋한 힐링'만 Figma D-1a 문구와 미니 일정(내장산 전망대코스 → 정원한정식 → 정읍 쌍화차거리)을 담고, 나머지 4종은 목업의 임시 문구·태그를 옮기고, 미니 일정은 실제 `local_poi`·코스 초안(트레킹·사진=덕유산, 가족·역사=내장산)으로 채우고 `region`도 그 권역으로 지정했다. 소개 문구와 두 라벨(소요시간·난이도)은 확정 전이라 임시값 또는 NULL이다. 장소는 `(provider, external_id)`로 찾으며, 찾지 못하면 마이그레이션이 실패한다.
+- **V13(테마 카드 문구·사진):** V12가 적용된 DB가 있어 V12를 고치지 않고 값만 갱신했다. 4개 테마 문구에서 '(임시 문구)' 표시를 지우고 `image_url`에 `web/public/images/d1/`의 대표 사진 경로(트레킹·사진·가족·역사)를 채웠다. 스키마 변경은 없다.
 
 ### 6.2 설계 판단 15가지 (팀 확인 필요)
 
