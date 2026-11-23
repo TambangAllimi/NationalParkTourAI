@@ -35,7 +35,7 @@ class SearchStructureTest {
 	private static final Set<String> SEARCH_FILES = Set.of("CandidateSearchService.java",
 			"CourseCandidateRepository.java", "PoiCandidateRepository.java", "CandidateScorer.java",
 			"CompanionMatcher.java", "TagTokens.java", "PlaceCandidateMapper.java", "BoundingBox.java",
-			"SearchAnchors.java", "DbPlaceResolver.java");
+			"SearchAnchors.java", "DbPlaceResolver.java", "PoiSuitability.java");
 	private static final String PROJECT_PACKAGE = "com.npjourney.";
 	private static final Set<String> ALLOWED_REPOSITORY_IMPORTS = Set.of(
 			"import com.npjourney.theme.repository.ThemeCardRepository;");

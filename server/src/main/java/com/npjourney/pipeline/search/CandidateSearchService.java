@@ -131,6 +131,7 @@ public class CandidateSearchService implements CandidateSearch {
         BoundingBox box = BoundingBox.around(anchor);
         List<PlaceCandidateDto> scored = poiRepository.findInBoundingBox(park.region(), POI_CATEGORIES,
                         box.minLat(), box.maxLat(), box.minLng(), box.maxLng()).stream()
+                .filter(poi -> PoiSuitability.isRecommendable(poi.getCategory(), poi.getName()))
                 .filter(poi -> CompanionMatcher.matches(companion, poi.getSuitableFor()))
                 .map(poi -> PlaceCandidateMapper.fromPoi(poi, poiScore(poi, anchor, preferenceTokens)))
                 .toList();
