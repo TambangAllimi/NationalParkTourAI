@@ -137,7 +137,7 @@ function HomePage() {
         <section className="d1-intro">
           <h1 className="d1-intro-title">오늘은 어떤 여행을 원하세요?</h1>
           <p className="d1-intro-description">
-            AI가 지난 여행의 선호와 오늘의 상황을 바탕으로 테마를 추천해요.
+            마음에 드는 테마를 골라보세요. 여행 조건에 맞춰 AI가 일정을 만들어 드려요.
           </p>
         </section>
 

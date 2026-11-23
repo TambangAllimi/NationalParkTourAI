@@ -20,15 +20,50 @@ import { ensureGuestSession } from './authApi.js'
     departureLat, departureLng, availableTimeStart, availableTimeEnd, transport, maxWalkLevel, travelStyle, restLevel
     - D-4 빠른 답변은 따로 저장되지 않고 travelStyle(콤마 태그)·restLevel·foodPref에 반영돼요.
 
+  SES-02 응답(ConditionExtractResponseDto) = 위 17필드(평면) + extractionFailed(boolean)
+    - extractionFailed=true: 자유 텍스트 해석(Step A)만 실패. 빠른 답변은 이미 저장된 뒤라 응답 조건에 들어 있어요.
+    - 서버는 이미 있는 조건을 자연어 추출값으로 덮어쓰지 않아요(빈 칸만 채움, ConditionMergePolicy).
+
   mock 모드(VITE_USE_MSW=true)는 서버 없이 같은 모양으로 돌려줘요.
+    SES-02 mock은 빠른 답변만 서버 규칙대로 반영하고, 자유 텍스트는 해석하지 않아요(LLM 없음).
 */
 let mockSessionCount = 0
+// mock 세션 저장소 (sessionId → 조건). 새로고침하면 비어요.
+const mockSessions = new Map()
+
+// 서버 QuickAnswer enum과 같은 효과 (session/policy/QuickAnswer.java)
+const MOCK_QUICK_ANSWER_EFFECTS = {
+  PHOTO_FOCUS: { travelStyleTag: '사진 위주' },
+  QUIET_SCENERY: { travelStyleTag: '경치는 한적' },
+  REST_OFTEN: { restLevel: 'OFTEN' },
+  LUNCH_KOREAN: { foodPref: '한식' },
+}
+
+function addMockTravelStyleTag(travelStyle, tag) {
+  const tags = (travelStyle ?? '').split(',').map((item) => item.trim()).filter(Boolean)
+  return tags.includes(tag) ? tags.join(',') : [...tags, tag].join(',')
+}
+
+// 서버 SessionCondition.applyQuickAnswers와 같은 규칙: 태그는 중복 없이 덧붙이고, 휴식은 덮어쓰고, 음식은 빈 칸만 채워요.
+function applyMockQuickAnswers(session, quickAnswers) {
+  return quickAnswers.reduce((next, code) => {
+    const effect = MOCK_QUICK_ANSWER_EFFECTS[code] ?? {}
+    return {
+      ...next,
+      travelStyle: effect.travelStyleTag ? addMockTravelStyleTag(next.travelStyle, effect.travelStyleTag) : next.travelStyle,
+      restLevel: effect.restLevel ?? next.restLevel,
+      foodPref: effect.foodPref && !next.foodPref ? effect.foodPref : next.foodPref,
+    }
+  }, session)
+}
 
 export async function createSession(body) {
   if (USE_MOCK_API) {
     await mockDelay()
     mockSessionCount += 1
-    return { ...body, sessionId: `mock-session-${mockSessionCount}` }
+    const session = { travelStyle: null, restLevel: null, ...body, sessionId: `mock-session-${mockSessionCount}` }
+    mockSessions.set(session.sessionId, session)
+    return session
   }
 
   await ensureGuestSession()
@@ -38,7 +73,10 @@ export async function createSession(body) {
 export async function refineSession(body) {
   if (USE_MOCK_API) {
     await mockDelay()
-    return { sessionId: body.sessionId }
+    const saved = mockSessions.get(body.sessionId) ?? { sessionId: body.sessionId }
+    const next = applyMockQuickAnswers(saved, body.quickAnswers ?? [])
+    mockSessions.set(body.sessionId, next)
+    return { ...next, extractionFailed: false }
   }
 
   await ensureGuestSession()

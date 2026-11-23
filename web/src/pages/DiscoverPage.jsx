@@ -7,6 +7,7 @@ import Button from '../components/common/Button.jsx'
 import { getErrorMessage } from '../api/apiClient.js'
 import { getThemeDetail } from '../api/themeApi.js'
 import { createSession } from '../api/sessionApi.js'
+import { clearDiscoverReturn, peekDiscoverReturn } from './refine/discoverReturn.js'
 import { toSessionRequest } from '../api/sessionAdapters.js'
 
 import {
@@ -66,9 +67,17 @@ function DiscoverPage() {
   const location = useLocation()
   const themeId = location.state?.themeId ?? null
   const parkId = location.state?.parkId ?? null
+  // D-4 '기본 조건 수정'으로 돌아오면 D-4가 넘겨준 값(refine/discoverReturn.js)이 먼저예요.
+  // 처음 그릴 때 한 번만 읽고, 아래 effect에서 비워요.
+  const [returnedFromRefine] = useState(peekDiscoverReturn)
+  useEffect(() => {
+    clearDiscoverReturn()
+  }, [])
   // D-4에서 뒤로 돌아오면 그때 입력값(conditions)이 이 화면 기록에 들어 있어요 (handleNext 참고)
-  const restoredConditions = location.state?.conditions ?? null
+  const restoredConditions = returnedFromRefine?.conditions ?? location.state?.conditions ?? null
   const restoredPrefillStatus = location.state?.prefillStatus ?? null
+  // D-4 입력값(빠른 답변·자유 텍스트). D-4로 다시 갈 때 넘겨서 다시 채워요.
+  const refineInput = returnedFromRefine?.refineInput ?? location.state?.refineInput ?? null
 
   const {
     conditions,
@@ -129,8 +138,8 @@ function DiscoverPage() {
       const session = await createSession(toSessionRequest(conditions))
       // D-4로 가기 전에 지금 D-3 기록에 입력값을 남겨 둬요. (D-1/D-1a에서 받은 themeId·parkId는 그대로)
       // → D-4에서 뒤로가기(navigate(-1))를 하면 이 기록으로 돌아와 입력값이 복원돼요. 브라우저 뒤로가기도 같아요.
-      navigate('/discover', { replace: true, state: { ...location.state, conditions, prefillStatus } })
-      navigate('/discover/refine', { state: { conditions, sessionId: session.sessionId } })
+      navigate('/discover', { replace: true, state: { ...location.state, conditions, prefillStatus, refineInput } })
+      navigate('/discover/refine', { state: { conditions, sessionId: session.sessionId, refineInput } })
     } catch (error) {
       // 서버 업무 오류는 그 문구, 연결 실패는 연결 문구, 그 밖은 공통 문구
       setSubmitError(getErrorMessage(error, '여행 조건을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.'))

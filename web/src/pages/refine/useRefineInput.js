@@ -11,11 +11,13 @@ import { useState } from 'react'
   '추가 요청 없음'을 켜면 칩과 자유 입력은 잠기고(화면), 보낼 때 값은 무시해요.
   입력해 둔 값은 지우지 않아서, 토글을 다시 끄면 그대로 돌아와요.
   (Figma 메모: 비활성화할지 값만 무시할지 미정 → 지금은 둘 다 적용)
+
+  initial: D-4 '기본 조건 수정' → D-3 → D-4로 다시 오면 그때 입력값 { quickAnswers, userText, noExtraRequest }
 */
-export function useRefineInput() {
-  const [quickAnswers, setQuickAnswers] = useState([])
-  const [userText, setUserText] = useState('')
-  const [noExtraRequest, setNoExtraRequest] = useState(false)
+export function useRefineInput(initial = null) {
+  const [quickAnswers, setQuickAnswers] = useState(() => initial?.quickAnswers ?? [])
+  const [userText, setUserText] = useState(() => initial?.userText ?? '')
+  const [noExtraRequest, setNoExtraRequest] = useState(() => initial?.noExtraRequest ?? false)
 
   const toggleQuickAnswer = (value) => {
     setQuickAnswers((prev) =>
