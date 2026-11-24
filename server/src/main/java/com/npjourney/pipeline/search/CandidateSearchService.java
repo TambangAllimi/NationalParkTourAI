@@ -29,6 +29,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -147,13 +148,39 @@ public class CandidateSearchService implements CandidateSearch {
         List<PlaceCandidateDto> result = new ArrayList<>();
         for (PoiCategory category : POI_CATEGORIES) {
             PlaceCategory placeCategory = PlaceCategory.from(category);
-            scored.stream()
+            List<PlaceCandidateDto> inCategory = scored.stream()
                     .filter(candidate -> candidate.category() == placeCategory)
+                    .toList();
+            preferCompanionLabel(inCategory, anchor, companion).stream()
                     .sorted(POI_ORDER)
                     .limit(POI_LIMIT_PER_CATEGORY)
                     .forEach(result::add);
         }
         return result;
+    }
+
+    /**
+     * 엔진은 넘긴 후보 중 이동시간이 짧은 곳을 고르므로 점수만으로는 라벨 장소가 뽑히지 않는다.
+     * 동반자 라벨이 맞는 장소가 있으면 그보다 가까운 무라벨 장소를 뺀다. 더 먼 장소는 남겨 식사·교체 후보로 쓴다.
+     */
+    private static List<PlaceCandidateDto> preferCompanionLabel(List<PlaceCandidateDto> candidates,
+                                                                GeoPointDto anchor, String companion) {
+        Set<String> label = CompanionMatcher.labelOf(companion).map(Set::of).orElseGet(Set::of);
+        OptionalDouble nearestLabeled = candidates.stream()
+                .filter(candidate -> hasLabel(candidate, label))
+                .mapToDouble(candidate -> CandidateScorer.proximity(anchor, candidate.point()))
+                .max();
+        if (nearestLabeled.isEmpty()) {
+            return candidates;
+        }
+        return candidates.stream()
+                .filter(candidate -> hasLabel(candidate, label)
+                        || CandidateScorer.proximity(anchor, candidate.point()) <= nearestLabeled.getAsDouble())
+                .toList();
+    }
+
+    private static boolean hasLabel(PlaceCandidateDto candidate, Set<String> label) {
+        return CandidateScorer.matchedTagCount(label, candidate.tags()) > 0;
     }
 
     private static double poiScore(LocalPoi poi, GeoPointDto anchor, Set<String> preferenceTokens) {

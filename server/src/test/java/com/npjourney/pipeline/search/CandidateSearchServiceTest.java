@@ -489,6 +489,36 @@ class CandidateSearchServiceTest {
 			}
 		}
 
+		private LocalPoi labeledAt(long id, String tags, double dLat) {
+			LocalPoi poi = labeled(id, tags);
+			given(poi.getPoint()).willReturn(new GeoPoint(NAEJANG_ANCHOR.lat() + dLat, NAEJANG_ANCHOR.lng()));
+			return poi;
+		}
+
+		@Test
+		@DisplayName("AC-P4 라벨 장소보다 가까운 무라벨 장소는 빠지고, 남은 자리는 더 먼 장소로 채워 3곳을 유지한다")
+		void dropsNearerUnlabeledAndFillsWithFarther() {
+			assertThat(foods("부모님", labeledAt(1L, null, 0.005), labeledAt(2L, "부모님", 0.02),
+					labeledAt(3L, null, 0.025), labeledAt(4L, null, 0.03), labeledAt(5L, null, 0.035)))
+					.extracting(PlaceCandidateDto::placeRefId).containsExactly(2L, 3L, 4L);
+		}
+
+		@Test
+		@DisplayName("AC-P5 라벨 장소가 여럿이면 가장 가까운 라벨이 기준이고 라벨 장소는 모두 남는다")
+		void nearestLabelIsTheThreshold() {
+			assertThat(foods("부모님", labeledAt(1L, null, 0.005), labeledAt(2L, "부모님", 0.04),
+					labeledAt(3L, "부모님", 0.01), labeledAt(4L, null, 0.015)))
+					.extracting(PlaceCandidateDto::placeRefId).containsExactlyInAnyOrder(2L, 3L, 4L);
+		}
+
+		@Test
+		@DisplayName("AC-P6 동반자와 다른 라벨만 있으면 가까운 순서 그대로다")
+		void otherLabelDoesNotNarrow() {
+			assertThat(foods("혼자", labeledAt(1L, null, 0.005), labeledAt(2L, "부모님", 0.02),
+					labeledAt(3L, null, 0.03)))
+					.extracting(PlaceCandidateDto::placeRefId).containsExactly(1L, 2L, 3L);
+		}
+
 		@Test
 		@DisplayName("AC-P3 라벨이 없는 동반자(친구)나 동반자 미선택이면 점수와 순서가 바뀌지 않는다")
 		void noBonusForOtherCompanions() {
