@@ -406,4 +406,47 @@ class CandidateSearchServiceTest {
 			verify(courseRepository, times(3)).findCandidates(any(), any());
 		}
 	}
+
+	@Nested
+	@DisplayName("U. 일정 후보 부적합 장소 제외")
+	class Unsuitable {
+
+		private LocalPoi named(long id, PoiCategory category, String name) {
+			LocalPoi poi = poi(id, null);
+			given(poi.getCategory()).willReturn(category);
+			given(poi.getName()).willReturn(name);
+			return poi;
+		}
+
+		@Test
+		@DisplayName("AC-U1 주유소·편의점 같은 상권과 주점·노래방 같은 식음은 후보에서 빠지고, 시장·식당은 남는다")
+		void dropsUnsuitablePois() {
+			List<LocalPoi> pois = List.of(
+					named(1L, PoiCategory.COMMERCIAL, "한결주유소"),
+					named(2L, PoiCategory.COMMERCIAL, "씨유정읍역점"),
+					named(3L, PoiCategory.COMMERCIAL, "샘고을시장"),
+					named(4L, PoiCategory.FOOD, "황진이주점"),
+					named(5L, PoiCategory.FOOD, "판도라노래"),
+					named(6L, PoiCategory.FOOD, "국화회관"));
+			given(poiRepository.findInBoundingBox(any(), any(), anyDouble(), anyDouble(), anyDouble(), anyDouble()))
+					.willReturn(pois);
+
+			CandidateSetDto set = search(session(ParkName.NAEJANGSAN));
+
+			assertThat(set.candidates()).extracting(PlaceCandidateDto::placeRefId).containsExactlyInAnyOrder(3L, 6L);
+		}
+
+		@Test
+		@DisplayName("AC-U2 부적합 장소만 있으면 POI 0건으로 보고 다음 완화 단계로 넘어간다")
+		void unsuitableOnlyCountsAsNoCandidates() {
+			List<LocalPoi> gasStationOnly = List.of(named(1L, PoiCategory.COMMERCIAL, "한결주유소"));
+			given(poiRepository.findInBoundingBox(any(), any(), anyDouble(), anyDouble(), anyDouble(), anyDouble()))
+					.willReturn(gasStationOnly);
+
+			CandidateSetDto set = search(session(ParkName.NAEJANGSAN));
+
+			assertThat(set.stage()).isEqualTo(RelaxationStage.THEME_FALLBACK);
+			assertThat(set.candidates()).isEmpty();
+		}
+	}
 }
