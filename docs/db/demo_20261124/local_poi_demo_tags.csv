@@ -1,0 +1,8 @@
+﻿provider,external_id,name,region,category,tags,label_basis,check_before_demo,source_url,label_version
+TOURAPI,2715684,내장산 단풍생태공원,정읍,관광,개인,단풍을 테마로 한 다양한 볼거리가 있는 공간이다.,야외 관람 동선·소요시간 확인,https://www.data.go.kr/data/15101578/openapi.do,demo_v1_20261120
+TOURAPI,1626138,내장산조각공원,정읍,관광,개인,조각 작품 1점씩이 전시되어 있다.,단풍생태공원과 모두 방문하면 보행 중복. 한 곳 선택,https://www.data.go.kr/data/15101578/openapi.do,demo_v1_20261120
+TOURAPI,2859150,제이포렛,정읍,식음,"개인, 부모님",조용한 분위기로 힐링하기 위해 노키즈존으로 운영하고 있으며 / 멍 때리기 좋은 장소들이 곳곳에 조성되어 있다.,원문상 노키즈존. 시연 전 운영 여부 확인 / 입구 접근거리·계단·좌석 확인. 원문상 노키즈존,https://www.data.go.kr/data/15101578/openapi.do,demo_v1_20261120
+TOURAPI,133572,한국관,정읍,식음,"개인, 부모님",산채정식을 내는 곳이다.,1인 주문 가능 여부·영업시간 확인 / 식당 두 곳은 대체 관계. 운영·주차·접근 동선 확인,https://www.data.go.kr/data/15101578/openapi.do,demo_v1_20261120
+TOURAPI,4071803,정읍시립박물관,정읍,관광,"개인, 부모님",정읍의 선사시대부터 근대까지를 볼 수 있는 상설전시실,휴관일·관람시간 확인 / 실내까지 접근거리·계단·승강기 확인. 고령자 적합성 확정 아님,https://www.data.go.kr/data/15101578/openapi.do,demo_v1_20261120
+TOURAPI,2758165,국화회관,정읍,식음,부모님,우렁이 쌈밥정식을 주문하면,한식 선호는 시연 입력 조건이며 모든 부모님의 취향을 의미하지 않음,https://www.data.go.kr/data/15101578/openapi.do,demo_v1_20261120
+TOURAPI,130234,내장산 탐방안내소,정읍,관광,부모님,"종합전시실, 정보검색시스템, 표본실, 영상실, 자료실",공원 입구부터 차량 접근·실제 보행거리 확인 전 확정하지 않음,https://www.data.go.kr/data/15101578/openapi.do,demo_v1_20261120
