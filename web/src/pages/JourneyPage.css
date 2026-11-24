@@ -781,6 +781,7 @@
 .b1-nearby-title {
   margin: 0;
 
+  color: var(--color-text-primary);
   font-size: calc(16px * var(--text-scale));
   font-weight: var(--font-weight-bold);
 }

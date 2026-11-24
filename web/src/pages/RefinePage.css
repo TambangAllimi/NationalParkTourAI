@@ -405,8 +405,134 @@
   text-align: center;
 }
 
+/* =========================
+   조건 확인 단계 (2026-11-23)
+========================= */
+
+.d4-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  padding: 16px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--d4-line);
+  border-radius: var(--card-radius);
+}
+
+.d4-confirm-title {
+  margin: 0;
+
+  color: var(--color-text-primary);
+
+  font-size: calc(18px * var(--text-scale));
+  font-weight: var(--font-weight-bold);
+  line-height: 1.35;
+  word-break: keep-all;
+}
+
+.d4-confirm-source {
+  margin: 0;
+
+  color: var(--d4-label);
+
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.d4-confirm-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  margin: 0;
+  padding: 12px 0;
+
+  border-top: 1px solid var(--d4-line);
+  border-bottom: 1px solid var(--d4-line);
+}
+
+.d4-confirm-row {
+  display: flex;
+  gap: 12px;
+
+  font-size: var(--font-size-body);
+  line-height: 1.45;
+}
+
+.d4-confirm-row dt {
+  flex: 0 0 auto;
+  min-width: 5em;
+
+  color: var(--d4-label);
+}
+
+.d4-confirm-row dd {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.d4-confirm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+}
+
+/* 위쪽 조건 요약 칩(.d4-summary-chip)과 같은 모양 */
+.d4-confirm-chip {
+  padding: 6px 12px;
+
+  background-color: var(--color-selected-bg);
+  color: var(--color-primary);
+
+  border: 1px solid #3D6B35;
+  border-radius: var(--chip-radius);
+
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.d4-confirm-note {
+  margin: 0;
+  padding: 10px 12px;
+
+  background-color: var(--d4-note-bg);
+  color: var(--d4-label);
+
+  border: 1px solid var(--d4-bubble-line);
+  border-radius: var(--button-radius);
+
+  font-size: calc(11px * var(--text-scale));
+  line-height: 1.5;
+}
+
+/* 확인 단계 아래 버튼: 수정 버튼 두 개를 나란히 */
+.d4-confirm-edit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
 /* 큰글씨 모드 (2026-11-19): 조건 요약 칩이 화면보다 길면 줄바꿈해요 */
 :root[data-text-size='large'] .d4-summary-chip {
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+/* 큰글씨 모드: 수정 버튼 두 개는 한 줄에 하나씩 */
+:root[data-text-size='large'] .d4-confirm-edit {
+  grid-template-columns: 1fr;
 }

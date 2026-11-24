@@ -8,7 +8,7 @@ import Button from '../../components/common/Button.jsx'
   - onStart가 null이면 버튼을 숨겨요 (종료된 여행)
   - startPending: 시작 요청(JRN-04) 중 → '시작하는 중…' + 잠금
 */
-function JourneyActions({ areaName, onNearby, onStart, onSave, onEdit, startPending = false }) {
+function JourneyActions({ areaName, onNearby, onStart, onEdit, startPending = false }) {
   return (
     <>
       <section className="b1-nearby">
@@ -24,12 +24,9 @@ function JourneyActions({ areaName, onNearby, onStart, onSave, onEdit, startPend
             {startPending ? '시작하는 중…' : '여행 시작'}
           </Button>
         )}
-        <Button variant="secondary" onClick={onSave}>
-          Journey 저장
-        </Button>
-        <button type="button" className="b1-plain-button" onClick={onEdit}>
+        <Button variant="secondary" onClick={onEdit}>
           조건 수정
-        </button>
+        </Button>
       </div>
     </>
   )
