@@ -6,6 +6,7 @@ import static com.npjourney.pipeline.search.SearchFixtures.NAEJANG_ANCHOR;
 import static com.npjourney.pipeline.search.SearchFixtures.session;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyDouble;
@@ -39,6 +40,7 @@ import com.npjourney.place.entity.NationalParkCourse;
 import com.npjourney.session.entity.SessionCondition;
 import com.npjourney.theme.entity.ThemeCard;
 import com.npjourney.theme.repository.ThemeCardRepository;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -447,6 +449,54 @@ class CandidateSearchServiceTest {
 
 			assertThat(set.stage()).isEqualTo(RelaxationStage.THEME_FALLBACK);
 			assertThat(set.candidates()).isEmpty();
+		}
+	}
+
+	@Nested
+	@DisplayName("P. 동반자 라벨(tags 의 개인·부모님) 가산")
+	class CompanionLabel {
+
+		private LocalPoi labeled(long id, String tags) {
+			LocalPoi poi = poi(id, null);
+			given(poi.getTags()).willReturn(tags);
+			return poi;
+		}
+
+		private List<PlaceCandidateDto> foods(String companion, LocalPoi... pois) {
+			List<LocalPoi> found = List.of(pois);
+			given(poiRepository.findInBoundingBox(any(), any(), anyDouble(), anyDouble(), anyDouble(), anyDouble()))
+					.willReturn(found);
+			return search(session(ParkName.NAEJANGSAN, null, companion, null, null)).candidates();
+		}
+
+		@Test
+		@DisplayName("AC-P1 혼자면 '개인' 라벨, 부모님이면 '부모님' 라벨 장소가 앞서고 라벨 없는 장소도 남는다")
+		void companionLabelRanksFirst() {
+			assertThat(foods("혼자", labeled(1L, null), labeled(2L, "부모님"), labeled(3L, "개인")))
+					.extracting(PlaceCandidateDto::placeRefId).containsExactly(3L, 1L, 2L);
+			assertThat(foods("부모님", labeled(1L, null), labeled(2L, "부모님"), labeled(3L, "개인")))
+					.extracting(PlaceCandidateDto::placeRefId).containsExactly(2L, 1L, 3L);
+		}
+
+		@Test
+		@DisplayName("AC-P2 '개인, 부모님' 공통 라벨은 두 동반자 모두 태그 1개 일치만큼 가산한다")
+		void sharedLabelMatchesBoth() {
+			for (String companion : List.of("혼자", "부모님")) {
+				List<PlaceCandidateDto> result = foods(companion, labeled(1L, null), labeled(2L, "개인, 부모님"));
+				assertThat(result.get(0).placeRefId()).isEqualTo(2L);
+				assertThat(result.get(0).score() - result.get(1).score())
+						.isCloseTo(CandidateScorer.TAG_MATCH_BONUS, within(1e-9));
+			}
+		}
+
+		@Test
+		@DisplayName("AC-P3 라벨이 없는 동반자(친구)나 동반자 미선택이면 점수와 순서가 바뀌지 않는다")
+		void noBonusForOtherCompanions() {
+			for (String companion : Arrays.asList("친구", null)) {
+				List<PlaceCandidateDto> result = foods(companion, labeled(1L, null), labeled(2L, "개인, 부모님"));
+				assertThat(result).extracting(PlaceCandidateDto::placeRefId).containsExactly(1L, 2L);
+				assertThat(result.get(0).score()).isEqualTo(result.get(1).score());
+			}
 		}
 	}
 }

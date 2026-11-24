@@ -30,6 +30,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
@@ -99,8 +101,14 @@ public class CandidateSearchService implements CandidateSearch {
         String companion = stage == WITHOUT_COMPANION ? null : condition.getCompanion();
 
         List<PlaceCandidateDto> candidates = new ArrayList<>(courses);
-        candidates.addAll(searchPois(park, anchor, companion, preferenceTokens));
+        candidates.addAll(searchPois(park, anchor, companion, withCompanionLabel(preferenceTokens, companion)));
         return candidates;
+    }
+
+    /** 동반자 라벨도 취향 태그처럼 일치 1개로 센다(가산 상한·출처 우선 규칙은 그대로). */
+    private static Set<String> withCompanionLabel(Set<String> preferenceTokens, String companion) {
+        return Stream.concat(preferenceTokens.stream(), CompanionMatcher.labelOf(companion).stream())
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     private static Collection<Difficulty> difficultiesFor(WalkLevel maxWalkLevel, RelaxationStage stage) {
