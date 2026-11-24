@@ -127,7 +127,6 @@ function JourneyPage() {
     navigate(`/journey/${journey.journeyId}/items/${item.itemId}/reason`)
   }
 
-  // 아직 화면·API가 없는 버튼들: 임시 안내만 보여줘요.
   // B-2 주변 지역 콘텐츠로 이동. 권역과 journeyId를 넘겨요.
   const handleNearby = () => {
     navigate('/journey/nearby', {
@@ -164,8 +163,6 @@ function JourneyPage() {
       setStarting(false)
     }
   }
-  // TODO: Journey 저장 API·내 여행(R-3) 연결 방식 확인 필요
-  const handleSave = () => setNotice('Journey 저장은 준비 중이에요.')
   // [조건 수정] → M-2 Journey 수정 화면. M-2도 journeyId로 같은 Journey를 다시 불러와요.
   //   주소에 journeyId · sessionId를 넣어 M-2도 새로고침 후 같은 여행을 읽어요.
   //   mock 모드만 화면 조건(conditions · quickAnswers)을 state로 넘겨요. 실제 모드는 M-2가 서버에서 다시 읽어요.
@@ -235,7 +232,6 @@ function JourneyPage() {
               onNearby={handleNearby}
               onStart={journeyStatus === 'COMPLETED' ? null : handleStart}
               startPending={starting}
-              onSave={handleSave}
               onEdit={handleEdit}
             />
           </>
