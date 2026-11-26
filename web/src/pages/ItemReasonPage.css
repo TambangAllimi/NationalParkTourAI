@@ -1,0 +1,449 @@
+/*
+  M-5 추천 이유·정보 출처 화면 전용 스타일
+  바탕·여백은 B-1(.b1-page / .b1-content)과 같고, 색은 tokens.css와 B-1 변수를 써요.
+*/
+
+.m5-content {
+  gap: 12px;
+}
+
+.m5-card {
+  padding: 16px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--b1-line);
+  border-radius: 16px;
+}
+
+.m5-card-title {
+  margin: 0;
+
+  color: var(--color-text-primary);
+  font-size: calc(16px * var(--text-scale));
+  font-weight: var(--font-weight-bold);
+  line-height: 1.4;
+}
+
+.m5-sub-title {
+  margin: 0;
+
+  color: var(--b1-label);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+}
+
+/* =========================
+   장소 카드
+========================= */
+.m5-place {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.m5-place-name {
+  margin: 0;
+
+  color: var(--color-text-primary);
+  font-size: calc(16px * var(--text-scale));
+  font-weight: var(--font-weight-bold);
+}
+
+.m5-place-duration {
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: var(--font-size-caption);
+}
+
+.m5-place-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* =========================
+   추천 이유 카드 (오른쪽 꼬미)
+========================= */
+.m5-reason {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  padding: 18px 16px;
+}
+
+.m5-reason-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.m5-reason-text {
+  flex: 1;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  padding-top: 8px;
+}
+
+.m5-reason-summary {
+  margin: 0;
+
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-body);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.m5-reason-summary.is-empty {
+  color: var(--b1-muted);
+  font-size: var(--font-size-caption);
+}
+
+/* 꼬미: 말풍선 + 이미지 자리 */
+.m5-kkomi {
+  flex-shrink: 0;
+  width: 116px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.m5-kkomi-bubble {
+  position: relative;
+
+  width: 100%;
+  margin: 0;
+  padding: 8px 4px;
+
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 12px;
+
+  /* 꼬미체는 같은 크기에서 글자가 작아 보여서 14px (116px 말풍선에 두 줄로 들어가요) */
+  font-size: calc(14px * var(--text-scale));
+  line-height: 1.45;
+  text-align: center;
+  white-space: pre-line;
+}
+
+/* 말풍선 꼬리 (아래쪽 꼬미를 향해) */
+.m5-kkomi-bubble::after {
+  content: '';
+
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+
+  width: 10px;
+  height: 10px;
+
+  background-color: var(--color-surface);
+  border-right: 1px solid var(--color-border-soft);
+  border-bottom: 1px solid var(--color-border-soft);
+
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.m5-kkomi-figure {
+  width: 96px;
+  height: 96px;
+}
+
+.m5-kkomi-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* kkomi.png는 캐릭터 둘레 여백이 넓어서, 잘리지 않는 선에서 조금 키워 보여줘요 */
+.m5-kkomi-figure img[src$="kkomi.png"] {
+  object-fit: cover;
+  transform: scale(1.4);
+  pointer-events: none;
+}
+
+/* 이미지가 없을 때 자리 표시 (TODO: 실제 꼬미 이미지로 교체) */
+.m5-kkomi-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  height: 100%;
+
+  background-color: var(--b1-avatar-bg);
+  color: var(--b1-muted);
+  border: 2px dashed var(--b1-chip-line);
+  border-radius: 50%;
+
+  font-size: calc(12px * var(--text-scale));
+  font-weight: var(--font-weight-bold);
+}
+
+.m5-reason-details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  padding-top: 12px;
+
+  border-top: 1px solid var(--b1-line);
+}
+
+.m5-detail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  margin: 0;
+  padding-left: 18px;
+
+  color: var(--color-text-primary);
+  font-size: var(--font-size-caption);
+  line-height: 1.55;
+}
+
+.m5-detail-list li::marker {
+  color: var(--color-primary);
+}
+
+.m5-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+}
+
+.m5-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  padding: 6px 12px;
+
+  background-color: var(--color-selected-bg);
+  color: var(--b1-label);
+  border: 1px solid var(--b1-chip-line);
+  border-radius: 999px;
+
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* =========================
+   정보 출처 카드
+========================= */
+.m5-source {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.m5-source-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.m5-source-icon {
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 36px;
+  height: 36px;
+
+  background-color: var(--color-selected-bg);
+  border-radius: 8px;
+
+  font-size: calc(18px * var(--text-scale));
+}
+
+.m5-source-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+}
+
+.m5-source-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+
+  padding: 12px;
+
+  background-color: var(--color-background);
+  border-radius: var(--card-radius);
+}
+
+.m5-source-name {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-body);
+  overflow-wrap: anywhere;
+}
+
+.m5-source-org {
+  color: var(--b1-label);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.m5-source-desc {
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+
+/* 원문 보기: 외부 링크(a)지만 버튼처럼 보이게 */
+.m5-source-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 40px;
+  margin-top: 6px;
+  padding: 0 16px;
+
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border-radius: var(--button-radius);
+
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+}
+
+.m5-source-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.m5-source-link.is-disabled {
+  background-color: #C9D3C4;
+  color: #F5F7F3;
+}
+
+.m5-source-empty,
+.m5-source-note {
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: calc(12px * var(--text-scale));
+  line-height: 1.5;
+}
+
+.m5-sr-only {
+  position: absolute;
+
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* =========================
+   설명 기준 안내 (Figma 베이지 카드)
+========================= */
+.m5-basis {
+  display: flex;
+  gap: 12px;
+
+  padding: 16px;
+
+  background-color: #F2EADB;
+  border: 1px solid #E2D3B8;
+  border-radius: 16px;
+}
+
+.m5-basis-icon {
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 28px;
+  height: 28px;
+
+  background-color: #9A7442;
+  color: #FFFFFF;
+  border-radius: 50%;
+
+  font-size: calc(14px * var(--text-scale));
+  font-weight: var(--font-weight-bold);
+}
+
+.m5-basis-title {
+  margin: 0 0 4px;
+
+  color: var(--color-text-primary);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.m5-basis-text {
+  margin: 0;
+
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+
+/* =========================
+   불러오기 실패
+========================= */
+.m5-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+
+  margin: 40px 0;
+
+  color: var(--b1-muted);
+  font-size: var(--font-size-body);
+}
+
+.m5-error p {
+  margin: 0;
+}
+
+.m5-retry {
+  height: 40px;
+  padding: 0 18px;
+
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--button-radius);
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+
+  cursor: pointer;
+}

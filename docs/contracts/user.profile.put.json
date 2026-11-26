@@ -1,0 +1,46 @@
+{
+  "id": "USR-03",
+  "description": "내 프로필 수정(전체 교체). 프로필이 없으면 새로 만들고 있으면 갱신한다. 요청에 없는 필드는 null 로 저장된다(부분 수정 아님): 바꾸지 않을 값도 다시 보내야 한다. 모든 필드가 선택이라 {} 도 200 이며 5개 필드를 모두 null 로 저장한다. path userId 는 토큰의 sub(본인)와 같아야 한다(다르면 403). 같은 사용자에게 여러 번 호출해도 프로필은 1개이다. staminaLevel 은 LIGHT | NORMAL | ACTIVE, mobilityPref 는 PRIVATE_CAR | PUBLIC_TRANSPORT(단체버스 GROUP_BUS 는 삭제돼 400). travelStyle·interests 는 쉼표로 구분한 자유 텍스트이다. 정의되지 않은 필드는 무시한다. 응답은 USR-02 와 같은 모양이다.",
+  "request": {
+    "method": "PUT",
+    "path": "/api/v1/users/{userId}/profile",
+    "pathVariables": { "userId": "0b9f1c3e-6d52-4f0e-9c1a-2f6e8b7a41d3" },
+    "headers": {
+      "Authorization": "Bearer <accessToken (본인)>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "staminaLevel": "LIGHT",
+      "travelStyle": "힐링,사진",
+      "foodPref": "한식",
+      "mobilityPref": "PRIVATE_CAR",
+      "interests": "역사,문화,사진"
+    },
+    "validation": {
+      "staminaLevel": "선택. LIGHT | NORMAL | ACTIVE 또는 null",
+      "travelStyle": "선택. 쉼표 구분 자유 텍스트(어휘 미확정)",
+      "foodPref": "선택. 자유 텍스트",
+      "mobilityPref": "선택. PRIVATE_CAR | PUBLIC_TRANSPORT 또는 null (GROUP_BUS 는 400)",
+      "interests": "선택. 쉼표 구분 자유 텍스트"
+    }
+  },
+  "responses": {
+    "200": {
+      "success": true,
+      "data": {
+        "userId": "0b9f1c3e-6d52-4f0e-9c1a-2f6e8b7a41d3",
+        "staminaLevel": "LIGHT",
+        "travelStyle": "힐링,사진",
+        "foodPref": "한식",
+        "mobilityPref": "PRIVATE_CAR",
+        "interests": "역사,문화,사진",
+        "updatedAt": "2026-10-09T10:30:00+09:00"
+      },
+      "error": null
+    },
+    "400": { "success": false, "data": null, "error": { "code": "INVALID_REQUEST", "message": "요청 값이 올바르지 않습니다." } },
+    "401": { "success": false, "data": null, "error": { "code": "UNAUTHORIZED", "message": "인증이 필요합니다." } },
+    "403": { "success": false, "data": null, "error": { "code": "FORBIDDEN", "message": "접근 권한이 없습니다." } },
+    "404": { "success": false, "data": null, "error": { "code": "USER_NOT_FOUND", "message": "사용자를 찾을 수 없습니다." } }
+  }
+}

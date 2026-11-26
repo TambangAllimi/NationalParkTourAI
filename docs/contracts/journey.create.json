@@ -1,0 +1,211 @@
+{
+  "id": "JRN-01",
+  "description": "Journey 생성(실제 흐름). 세션 조건으로 후보 검색(B) → 이동시간 행렬(C) → 일정 계산(D) → journey·journey_item 저장 후 201. 201 응답 시점의 reasonStatus 는 항상 PENDING 이고 items[].recommendReason 은 null 이다(추천 이유 Step E 는 커밋 후 비동기로 실행되며, 이후 JRN-02 폴링에서 DONE 또는 FAILED 가 된다. Step E 가 실패해도 이 응답은 201 이다). 값은 예시(Fake 포트, 내장산 샘플 장소)이며 키 집합이 계약이다. 모든 시각은 항상 +09:00 으로 응답한다. 조건에 맞는 후보가 없거나 가용 시간 안에 방문할 장소가 없거나 가용 시간이 뒤집힌 경우는 Journey 를 저장하지 않고 400 INVALID_REQUEST 로 응답하며 message 로 구분한다. 같은 sessionId 로 다시 호출하면 새 Journey 가 만들어진다.",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/journeys",
+    "headers": {
+      "Authorization": "Bearer <accessToken (세션 소유자)>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "sessionId": "3f6c2a1e-8b4d-4c7a-9e2f-5d1b7a9c0e34"
+    },
+    "validation": {
+      "sessionId": "필수. 공백 불가. 존재하고 본인 소유인 세션"
+    }
+  },
+  "responses": {
+    "201": {
+      "success": true,
+      "data": {
+        "journeyId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "title": "내장산 국립공원 당일여행",
+        "region": "NAEJANGSAN",
+        "status": "PLANNING",
+        "durationType": "DAY_TRIP",
+        "transport": "PRIVATE_CAR",
+        "startDate": "2026-10-17",
+        "items": [
+          {
+            "itemId": 101,
+            "seqNo": 1,
+            "placeType": "PARK_COURSE",
+            "placeRefId": 900001,
+            "placeName": "내장산 단풍길 탐방로(샘플)",
+            "category": "TRAIL",
+            "lat": 35.489,
+            "lng": 126.889,
+            "arrivalTime": "2026-10-17T09:09:00+09:00",
+            "departureTime": "2026-10-17T10:39:00+09:00",
+            "durationMin": 90,
+            "travelTimeToNextMin": 3,
+            "travelEstimated": true,
+            "completed": false,
+            "recommendReason": null,
+            "source": "PLAN_A_OFFICIAL",
+            "sourceUrl": null,
+            "addedVia": "INITIAL"
+          },
+          {
+            "itemId": 102,
+            "seqNo": 2,
+            "placeType": "LOCAL_POI",
+            "placeRefId": 900002,
+            "placeName": "정읍 한식당(샘플)",
+            "category": "FOOD",
+            "lat": 35.5,
+            "lng": 126.88,
+            "arrivalTime": "2026-10-17T10:42:00+09:00",
+            "departureTime": "2026-10-17T11:42:00+09:00",
+            "durationMin": 60,
+            "travelTimeToNextMin": 4,
+            "travelEstimated": true,
+            "completed": false,
+            "recommendReason": null,
+            "source": "PLAN_B_TEAM",
+            "sourceUrl": null,
+            "addedVia": "INITIAL"
+          },
+          {
+            "itemId": 103,
+            "seqNo": 3,
+            "placeType": "LOCAL_POI",
+            "placeRefId": 900003,
+            "placeName": "내장호 전망대(샘플)",
+            "category": "SIGHTSEEING",
+            "lat": 35.485,
+            "lng": 126.895,
+            "arrivalTime": "2026-10-17T11:46:00+09:00",
+            "departureTime": "2026-10-17T12:26:00+09:00",
+            "durationMin": 40,
+            "travelTimeToNextMin": null,
+            "travelEstimated": false,
+            "completed": false,
+            "recommendReason": null,
+            "source": "PLAN_B_PUBLIC",
+            "sourceUrl": null,
+            "addedVia": "INITIAL"
+          }
+        ],
+        "origin": {
+          "name": "전주시 덕진구",
+          "point": {
+            "lat": 35.847,
+            "lng": 127.13
+          }
+        },
+        "timing": {
+          "departureTime": "2026-10-17T08:00:00+09:00",
+          "originTravelMin": 69,
+          "originTravelEstimated": true,
+          "returnTravelMin": 69,
+          "returnTravelEstimated": true,
+          "returnArrivalTime": "2026-10-17T13:35:00+09:00"
+        },
+        "segments": [
+          {
+            "fromSeqNo": 0,
+            "toSeqNo": 1,
+            "durationMin": 69,
+            "estimated": true
+          },
+          {
+            "fromSeqNo": 1,
+            "toSeqNo": 2,
+            "durationMin": 3,
+            "estimated": true
+          },
+          {
+            "fromSeqNo": 2,
+            "toSeqNo": 3,
+            "durationMin": 4,
+            "estimated": true
+          }
+        ],
+        "routeEstimated": true,
+        "reasonStatus": "PENDING",
+        "memo": null,
+        "mapRoute": [
+          {
+            "lat": 35.847,
+            "lng": 127.13
+          },
+          {
+            "lat": 35.489,
+            "lng": 126.889
+          },
+          {
+            "lat": 35.5,
+            "lng": 126.88
+          },
+          {
+            "lat": 35.485,
+            "lng": 126.895
+          }
+        ],
+        "createdAt": "2026-10-16T21:30:00+09:00",
+        "updatedAt": "2026-10-16T21:30:00+09:00"
+      },
+      "error": null
+    },
+    "400": {
+      "sessionId": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "sessionId: ..."
+        }
+      },
+      "noCandidate": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "조건에 맞는 후보 장소를 찾을 수 없습니다. 조건을 바꿔 다시 시도해 주세요."
+        }
+      },
+      "invalidWindow": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "가용 시간의 종료 시각은 시작 시각보다 늦어야 합니다."
+        }
+      },
+      "emptyTimeline": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "가용 시간 안에 방문할 수 있는 장소가 없습니다. 시간을 늘려 다시 시도해 주세요."
+        }
+      }
+    },
+    "401": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "UNAUTHORIZED",
+        "message": "인증이 필요합니다."
+      }
+    },
+    "403": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "접근 권한이 없습니다."
+      }
+    },
+    "404": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "SESSION_NOT_FOUND",
+        "message": "조건 세션을 찾을 수 없습니다."
+      }
+    }
+  }
+}

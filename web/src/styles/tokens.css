@@ -1,0 +1,127 @@
+:root {
+  /* =========================
+     Text size (기본 / 큰글씨)
+     - <html data-text-size="large"> 이면 1.3배. 모든 글씨 크기는 calc(Npx * var(--text-scale)) 로 이 값을 곱해요.
+     - 값은 index.html 의 첫 스크립트와 textSize/textSizeStore.js 가 정해요(저장 키 npjourney.textSize).
+  ========================= */
+
+  --text-scale: 1;
+
+  /* =========================
+     Colors
+  ========================= */
+
+  --color-primary: #2D5A27;
+  --color-on-primary: #FFFFFF;
+
+  --color-background: #F5F2EC;
+  --color-surface: #FFFFFF;
+
+  --color-text-primary: #1C2B1A;
+  --color-text-secondary: #4A5548;
+  --color-text-support: #5A7A52;
+
+  --color-border-soft: #C5D5B5;
+  --color-selected-bg: #EBF2E6;
+
+  --color-tab-inactive: #9AAE94;
+
+  --color-badge-bg: #F8F4ED;
+  --color-badge-text: #18372A;
+
+  --color-divider-header: #D4DECE;
+  --color-divider-tabbar: #E0E8D8;
+
+
+  /* =========================
+     Typography
+  ========================= */
+
+  --font-family-base: 'Inter', sans-serif;
+
+  --font-size-badge: calc(10px * var(--text-scale));
+  --font-size-caption: calc(13px * var(--text-scale));
+  --font-size-body: calc(14px * var(--text-scale));
+  --font-size-button: calc(15px * var(--text-scale));
+  --font-size-header: calc(17px * var(--text-scale));
+
+  --font-weight-regular: 400;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+
+  /* =========================
+     Button
+  ========================= */
+
+  --button-height: 50px;
+  --button-radius: 8px;
+
+
+  /* =========================
+     Input
+  ========================= */
+
+  --input-height: 46px;
+  --input-radius: 8px;
+  --input-padding-x: 14px;
+
+
+  /* =========================
+     Chip
+  ========================= */
+
+  --chip-height: 30px;
+  --chip-radius: 999px;
+  --chip-padding-x: 14px;
+  --chip-padding-y: 7px;
+
+
+  /* =========================
+     Card
+  ========================= */
+
+  --card-radius: 10px;
+  --card-padding: 14px;
+  --card-gap: 6px;
+
+
+  /* =========================
+     Badge
+  ========================= */
+
+  --badge-height: 26px;
+  --badge-radius: 999px;
+  --badge-padding-x: 11px;
+  --badge-padding-y: 7px;
+
+
+  /* =========================
+     Header
+  ========================= */
+
+  --header-height: 60px;
+  --header-padding-x: 20px;
+
+
+  /* =========================
+     Tab Bar
+  ========================= */
+
+  --tabbar-height: 72px;
+  --tab-icon-size: 22px;
+  --tab-item-gap: 4px;
+}
+
+/* 큰글씨: 글씨 1.3배 + 글씨가 들어가는 칸의 최소 높이를 함께 키워요(높이는 min-height 로 써서 내용이 길면 더 늘어나요). */
+:root[data-text-size='large'] {
+  --text-scale: 1.3;
+
+  --button-height: 60px;
+  --input-height: 56px;
+  --chip-height: 38px;
+  --badge-height: 32px;
+  --header-height: 68px;
+  --tabbar-height: 84px;
+  --tab-icon-size: 26px;
+}

@@ -1,0 +1,87 @@
+{
+  "id": "STY-03",
+  "description": "AI 여행기 본문 수정(R-2 '저장'). 사용자가 AI 가 쓴 본문을 다듬어 저장하면 content 를 그대로 덮어쓴다(LLM 원본은 따로 보존하지 않는다). 사용자 일기(diaryContent)·평가는 바뀌지 않는다. content 는 공백만으로 이루어질 수 없고 최대 10000자이다. AI 본문이 아직 없으면(여행기가 없거나 일기만 있음) 404 TRAVEL_STORY_NOT_FOUND 이며, 일기 수정은 STY-05 를 쓴다. 화면은 본문을 텍스트로만 렌더링해야 한다(HTML 해석 금지). 응답은 여행기 1건이다. 남의 Journey 는 403, 없는 Journey 는 404 JOURNEY_NOT_FOUND 이다. 값은 예시이며 키 집합이 계약이다.",
+  "request": {
+    "method": "PUT",
+    "path": "/api/v1/journeys/{journeyId}/story",
+    "headers": {
+      "Authorization": "Bearer <accessToken (Journey 소유자)>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "content": "아침 아홉 시, 부모님과 내장산 단풍길을 걸었다. (사용자가 다듬은 본문)"
+    },
+    "validation": {
+      "journeyId": "필수. UUID 형식. 존재하고 본인 소유인 Journey. AI 본문이 있어야 함",
+      "content": "필수. 공백 제외 1자 이상, 최대 10000자"
+    }
+  },
+  "responses": {
+    "200": {
+      "success": true,
+      "data": {
+        "storyId": 3001,
+        "journeyId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "content": "아침 아홉 시, 부모님과 내장산 단풍길을 걸었다. (사용자가 다듬은 본문)",
+        "diaryContent": "엄마가 사진 찍어 달라고 하셔서 계속 멈춰 섰다.",
+        "rating": null,
+        "reuseIntent": null,
+        "createdAt": "2026-10-17T15:00:00+09:00",
+        "updatedAt": "2026-10-17T15:08:00+09:00"
+      },
+      "error": null
+    },
+    "400": {
+      "blank": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "content: 본문을 입력해 주세요."
+        }
+      },
+      "tooLong": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "content: 본문은 10000자 이하여야 합니다."
+        }
+      }
+    },
+    "401": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "UNAUTHORIZED",
+        "message": "인증이 필요합니다."
+      }
+    },
+    "403": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "접근 권한이 없습니다."
+      }
+    },
+    "404": {
+      "journeyNotFound": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "JOURNEY_NOT_FOUND",
+          "message": "Journey 를 찾을 수 없습니다."
+        }
+      },
+      "storyNotFound": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "TRAVEL_STORY_NOT_FOUND",
+          "message": "여행기를 찾을 수 없습니다."
+        }
+      }
+    }
+  }
+}

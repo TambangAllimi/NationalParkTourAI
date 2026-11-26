@@ -1,0 +1,807 @@
+/*
+  M-2 Journey 수정 화면 전용 스타일.
+  화면 틀·색 변수(.b1-page)는 B-1(JourneyPage.css), 바텀시트는 B-3(.b3-*), 확인 창은 M-1(.m1-confirm-*)을 같이 써요.
+  여기에는 M-2에만 있는 카드·변경 표시·확인 화면 스타일만 둬요.
+*/
+
+.m2-page {
+  /* 변경된 항목 주황 표시 (Figma: '변경된 항목은 주황색으로 표시됩니다') */
+  --m2-changed: #B85C14;
+  --m2-changed-bg: #FDF3E7;
+  --m2-changed-line: #E8B07A;
+  /* B-3 시트 하단 줄 색(B-2 화면 변수)을 이 화면에서도 쓰도록 맞춰요 */
+  --lc-line: var(--b1-line);
+}
+
+.m2-content h1,
+.m2-content h2,
+.m2-sheet-layer h2 {
+  /* 기본 h1·h2 색(index.css)은 다크 모드에서 밝아져서 짙은 본문 색으로 고정해요. */
+  color: var(--color-text-primary);
+}
+
+/* 시트가 열려 있을 때도 임시 안내가 보이게 */
+.m2-page .b1-notice {
+  z-index: 300;
+}
+
+
+/* =========================
+   제목 · 안내 · 조건
+========================= */
+.m2-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.m2-heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.m2-title {
+  margin: 0;
+
+  font-size: calc(20px * var(--text-scale));
+  font-weight: var(--font-weight-bold);
+}
+
+.m2-subtitle {
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: var(--font-size-caption);
+}
+
+.m2-reset {
+  flex-shrink: 0;
+
+  padding: 6px 12px;
+
+  background-color: var(--color-surface);
+  color: var(--b1-label);
+  border: 1px solid var(--b1-chip-line);
+  border-radius: 999px;
+
+  font-family: var(--font-family-base);
+  font-size: calc(12px * var(--text-scale));
+  font-weight: var(--font-weight-semibold);
+
+  cursor: pointer;
+}
+
+.m2-reset:disabled {
+  color: var(--b1-faint);
+  border-color: var(--b1-line);
+
+  cursor: not-allowed;
+}
+
+.m2-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  padding: 12px 14px;
+
+  background-color: var(--color-selected-bg);
+  border: 1px solid var(--b1-chip-line);
+  border-radius: var(--card-radius);
+}
+
+.m2-banner-title {
+  color: var(--color-primary);
+  font-size: var(--font-size-body);
+}
+
+.m2-banner-text {
+  color: var(--m2-changed);
+  font-size: calc(12px * var(--text-scale));
+  font-weight: var(--font-weight-semibold);
+}
+
+.m2-condition-edit {
+  padding: 10px 14px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--b1-line);
+  border-radius: var(--card-radius);
+}
+
+.m2-condition-edit-summary {
+  color: var(--b1-label);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+
+  cursor: pointer;
+}
+
+.m2-condition-edit-text {
+  margin: 8px 0 0;
+
+  color: var(--b1-muted);
+  font-size: calc(12px * var(--text-scale));
+  line-height: 1.5;
+}
+
+.m2-hint {
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: calc(12px * var(--text-scale));
+}
+
+
+/* =========================
+   수정 중인 일정 목록
+========================= */
+.m2-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+}
+
+.m2-day-title {
+  margin: 10px 0 6px;
+
+  color: var(--b1-label);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: var(--font-weight-bold);
+}
+
+.m2-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.m2-row-time {
+  flex-shrink: 0;
+
+  width: 42px;
+  padding-top: 12px;
+
+  color: var(--b1-label);
+  font-size: calc(12px * var(--text-scale));
+  font-weight: var(--font-weight-bold);
+}
+
+.m2-leg {
+  margin: 0;
+  padding: 6px 0 6px 50px;
+
+  color: var(--b1-muted);
+  font-size: calc(11px * var(--text-scale));
+}
+
+.m2-leg.is-estimated {
+  color: var(--m2-changed);
+}
+
+/* 출발지 · 귀가 고정 카드 */
+.m2-fixed {
+  flex: 1;
+  min-width: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  padding: 12px 14px;
+
+  background-color: var(--b1-endpoint-bg);
+  border: 1px solid var(--b1-endpoint-line);
+  border-radius: var(--card-radius);
+}
+
+.m2-fixed-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.m2-fixed-name {
+  font-size: var(--font-size-body);
+}
+
+.m2-fixed-help {
+  color: var(--b1-muted);
+  font-size: calc(11px * var(--text-scale));
+}
+
+.m2-fixed-badge {
+  flex-shrink: 0;
+
+  padding: 3px 9px;
+
+  background-color: var(--color-surface);
+  color: var(--b1-muted);
+  border: 1px solid var(--b1-endpoint-line);
+  border-radius: 999px;
+
+  font-size: calc(11px * var(--text-scale));
+  font-weight: var(--font-weight-bold);
+}
+
+/* 장소 카드 */
+.m2-card {
+  flex: 1;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  padding: 12px 14px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--b1-line);
+  border-radius: var(--card-radius);
+}
+
+.m2-card.is-changed {
+  background-color: var(--m2-changed-bg);
+  border: 2px solid var(--m2-changed-line);
+}
+
+.m2-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.m2-card-name {
+  min-width: 0;
+  margin: 0;
+
+  color: var(--color-text-primary);
+  font-size: calc(15px * var(--text-scale));
+  font-weight: var(--font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.m2-card-time,
+.m2-card-original,
+.m2-card-help {
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: calc(12px * var(--text-scale));
+}
+
+.m2-card-original {
+  color: var(--m2-changed);
+}
+
+.m2-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.m2-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+
+  margin-top: 2px;
+}
+
+.m2-icon-button,
+.m2-action-button {
+  min-width: 36px;
+  height: 34px;
+  padding: 0 12px;
+
+  background-color: var(--color-surface);
+  color: var(--b1-label);
+  border: 1px solid var(--b1-chip-line);
+  border-radius: 8px;
+
+  font-family: var(--font-family-base);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: var(--font-weight-semibold);
+
+  cursor: pointer;
+}
+
+.m2-icon-button {
+  padding: 0;
+}
+
+.m2-action-button.is-remove {
+  color: #A0522D;
+  border-color: #E2C2AE;
+}
+
+.m2-action-button.is-replace {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
+}
+
+.m2-icon-button:disabled,
+.m2-action-button:disabled {
+  background-color: var(--b1-endpoint-bg);
+  color: var(--b1-faint);
+  border-color: var(--b1-line);
+
+  cursor: not-allowed;
+}
+
+/* 변경 표시 배지 (바뀜 · 빠짐 · 순서 변경) */
+.m2-mark {
+  flex-shrink: 0;
+
+  padding: 2px 8px;
+
+  background-color: var(--m2-changed-bg);
+  color: var(--m2-changed);
+  border: 1px solid var(--m2-changed-line);
+  border-radius: 999px;
+
+  font-size: calc(11px * var(--text-scale));
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+
+/* =========================
+   변경 요약
+========================= */
+.m2-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  padding: 14px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--b1-line);
+  border-radius: var(--card-radius);
+}
+
+.m2-section-title {
+  margin: 0;
+
+  font-size: calc(16px * var(--text-scale));
+  font-weight: var(--font-weight-bold);
+}
+
+.m2-summary-empty,
+.m2-summary-note {
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: calc(12px * var(--text-scale));
+  line-height: 1.5;
+}
+
+.m2-summary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+}
+
+.m2-summary-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.m2-summary-text {
+  min-width: 0;
+
+  font-size: calc(13px * var(--text-scale));
+  overflow-wrap: anywhere;
+}
+
+.m2-summary-return {
+  margin: 0;
+
+  font-size: calc(13px * var(--text-scale));
+}
+
+.m2-summary-delta {
+  color: var(--m2-changed);
+  font-weight: var(--font-weight-semibold);
+}
+
+
+/* =========================
+   하단 버튼
+========================= */
+.m2-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  margin: 0 calc(-1 * var(--header-padding-x)) -32px;
+  padding: 12px var(--header-padding-x) calc(16px + env(safe-area-inset-bottom));
+
+  background-color: var(--color-background);
+  border-top: 1px solid var(--b1-line);
+}
+
+/* 공통 Button에 disabled가 없어서 이 화면 안에서만 만든 주 버튼 */
+.m2-cta {
+  width: 100%;
+  min-height: var(--button-height);
+
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--button-radius);
+
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-button);
+  font-weight: var(--font-weight-bold);
+
+  cursor: pointer;
+}
+
+.m2-cta:disabled {
+  background-color: #C9D3C4;
+  color: #F5F7F3;
+  border-color: #C9D3C4;
+
+  cursor: not-allowed;
+}
+
+
+/* =========================
+   장소 바꾸기 시트
+========================= */
+.m2-sheet-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.m2-sheet-title {
+  margin: 0;
+
+  font-size: calc(18px * var(--text-scale));
+  font-weight: var(--font-weight-bold);
+}
+
+.m2-sheet-current {
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: var(--font-size-caption);
+}
+
+.m2-sheet-status,
+.m2-sheet-help {
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: calc(12px * var(--text-scale));
+}
+
+.m2-candidates {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+}
+
+.m2-candidate {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 12px 14px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--b1-line);
+  border-radius: var(--card-radius);
+}
+
+.m2-candidate-text {
+  flex: 1;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.m2-candidate-name {
+  color: var(--color-text-primary);
+  font-size: calc(15px * var(--text-scale));
+}
+
+.m2-candidate-summary {
+  color: var(--color-text-secondary);
+  font-size: calc(12px * var(--text-scale));
+}
+
+.m2-candidate-meta {
+  color: var(--b1-label);
+  font-size: calc(11px * var(--text-scale));
+}
+
+.m2-candidate-select {
+  flex-shrink: 0;
+
+  height: 34px;
+  padding: 0 14px;
+
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border: none;
+  border-radius: 8px;
+
+  font-family: var(--font-family-base);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: var(--font-weight-bold);
+
+  cursor: pointer;
+}
+
+
+/* =========================
+   변경사항 확인
+========================= */
+.m2-impact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+
+  padding: 14px;
+
+  background-color: var(--color-selected-bg);
+  border: 1px solid var(--b1-chip-line);
+  border-radius: var(--card-radius);
+}
+
+.m2-impact.is-over {
+  background-color: var(--m2-changed-bg);
+  border-color: var(--m2-changed-line);
+}
+
+.m2-impact-text,
+.m2-impact-detail,
+.m2-impact-warning {
+  margin: 0;
+
+  font-size: var(--font-size-body);
+  line-height: 1.5;
+}
+
+.m2-impact-detail {
+  color: var(--b1-muted);
+  font-size: calc(12px * var(--text-scale));
+}
+
+.m2-impact-warning {
+  color: var(--m2-changed);
+  font-size: calc(12px * var(--text-scale));
+  font-weight: var(--font-weight-semibold);
+}
+
+.m2-impact-delta {
+  padding: 3px 10px;
+
+  background-color: var(--color-surface);
+  color: var(--m2-changed);
+  border: 1px solid var(--m2-changed-line);
+  border-radius: 999px;
+
+  font-size: calc(12px * var(--text-scale));
+  font-weight: var(--font-weight-bold);
+}
+
+.m2-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.m2-compare-list,
+.m2-removed-list {
+  display: flex;
+  flex-direction: column;
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+}
+
+.m2-removed-list {
+  gap: 4px;
+}
+
+.m2-removed-title {
+  margin: 6px 0 0;
+
+  color: var(--b1-muted);
+  font-size: calc(12px * var(--text-scale));
+  font-weight: var(--font-weight-semibold);
+}
+
+.m2-compare-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  min-height: 42px;
+  padding: 8px 12px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--b1-line);
+  border-radius: 8px;
+}
+
+.m2-compare-row.is-changed {
+  background-color: var(--m2-changed-bg);
+  border: 2px solid var(--m2-changed-line);
+}
+
+.m2-compare-row.is-removed .m2-compare-name,
+.m2-compare-row.is-removed .m2-compare-time {
+  color: var(--b1-faint);
+  text-decoration: line-through;
+}
+
+.m2-compare-row.is-original + .m2-compare-row.is-original {
+  margin-top: 4px;
+}
+
+.m2-compare-time {
+  flex-shrink: 0;
+  width: 40px;
+
+  font-size: calc(13px * var(--text-scale));
+  font-weight: var(--font-weight-bold);
+}
+
+.m2-compare-name {
+  flex: 1;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  font-size: calc(13px * var(--text-scale));
+  overflow-wrap: anywhere;
+}
+
+.m2-compare-original {
+  color: var(--m2-changed);
+  font-size: calc(11px * var(--text-scale));
+}
+
+.m2-compare-list .m2-leg {
+  padding: 4px 0 4px 62px;
+}
+
+.m2-original {
+  padding: 10px 14px;
+
+  background-color: var(--b1-endpoint-bg);
+  border: 1px solid var(--b1-endpoint-line);
+  border-radius: var(--card-radius);
+}
+
+.m2-original-summary {
+  margin-bottom: 0;
+
+  color: var(--b1-muted);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+
+  cursor: pointer;
+}
+
+.m2-original[open] .m2-original-summary {
+  margin-bottom: 8px;
+}
+
+
+/* =========================
+   조건 일부 수정 (보행 선호 · 음식 요청 · 집 도착 희망 시각)
+========================= */
+.m2-condition-edit.is-changed {
+  border-color: var(--m2-changed-line);
+}
+
+.m2-condition-edit-summary .m2-mark {
+  margin-left: 8px;
+}
+
+.m2-condition-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  margin-top: 4px;
+}
+
+.m2-condition-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  padding: 10px;
+
+  border: 1px solid var(--b1-line);
+  border-radius: 8px;
+}
+
+.m2-condition-field.is-changed {
+  background-color: var(--m2-changed-bg);
+  border-color: var(--m2-changed-line);
+}
+
+.m2-condition-label {
+  color: var(--b1-label);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: var(--font-weight-bold);
+}
+
+.m2-condition-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.m2-condition-field .common-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.m2-condition-original,
+.m2-condition-warning {
+  color: var(--m2-changed);
+  font-size: calc(11px * var(--text-scale));
+}
+
+.m2-condition-warning {
+  font-weight: var(--font-weight-semibold);
+}
+
+.m2-condition-error {
+  color: #A0522D;
+  font-size: calc(12px * var(--text-scale));
+  font-weight: var(--font-weight-semibold);
+}
+
+.m2-condition-note {
+  margin: 0;
+
+  color: var(--b1-muted);
+  font-size: calc(11px * var(--text-scale));
+  line-height: 1.5;
+}

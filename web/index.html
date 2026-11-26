@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ai_journey</title>
+    <script>
+      // 글씨 크기(기본/큰글씨)를 화면이 그려지기 전에 적용해요. 자세한 규칙: src/textSize/textSizeStore.js
+      try {
+        if (window.localStorage.getItem('npjourney.textSize') === 'large') {
+          document.documentElement.setAttribute('data-text-size', 'large')
+        }
+      } catch (error) {
+        // localStorage 를 쓸 수 없으면 기본 크기로 시작해요.
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

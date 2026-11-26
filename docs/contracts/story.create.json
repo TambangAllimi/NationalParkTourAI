@@ -1,0 +1,81 @@
+{
+  "id": "STY-01",
+  "description": "AI 여행기 생성(R-1 'AI 여행기 만들기' → R-2). 로컬 LLM(Step F)이 이 Journey 의 실제 기록만으로 3~4문단 여행기를 만든다. 근거 데이터는 ① 방문한 장소(매칭된 AUTO·MANUAL 사진이 있거나 완료 표시된 일정 항목), ② 매칭된 사진의 메모, ③ 여행 메모(JRN-05), ④ 사용자 일기(STY-05)이며 UNMATCHED 사진과 방문하지 않은 장소는 쓰지 않는다. 근거 데이터가 하나도 없으면 400 이다. 이미 AI 본문(content)이 있으면 409 DUPLICATE_STORY 이며 화면은 STY-02 조회로 전환한다. 일기만 먼저 저장돼 있으면(content 가 null) 그 여행기에 AI 본문을 채운다. 요청 본문은 없다. LLM 호출은 동기이며 10~30초가 걸릴 수 있으므로 화면은 로딩을 보여주고 요청 타임아웃을 60초 이상으로 둔다. LLM 이 실패하면 502 LLM_CALL_FAILED 이고 아무것도 저장하지 않으므로 화면은 재시도 버튼을 보여준다. 응답은 여행기 1건이다. 남의 Journey 는 403, 없는 Journey 는 404 이다. 값은 예시이며 키 집합이 계약이다.",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/journeys/{journeyId}/story",
+    "headers": {
+      "Authorization": "Bearer <accessToken (Journey 소유자)>"
+    },
+    "body": null,
+    "validation": {
+      "journeyId": "필수. UUID 형식. 존재하고 본인 소유인 Journey. AI 본문(content)이 아직 없어야 함"
+    }
+  },
+  "responses": {
+    "201": {
+      "success": true,
+      "data": {
+        "storyId": 3001,
+        "journeyId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "content": "아침 아홉 시, 내장산 단풍길 탐방로에서 하루를 시작했다. 부모님과 천천히 걸으며 남긴 사진에는 '부모님이 좋아하심'이라는 메모가 붙어 있다.\n\n점심은 정읍 한식당에서 먹었다. ...\n\n오늘 단풍이 좋았다는 메모처럼, 짧지만 꽉 찬 하루였다.",
+        "diaryContent": null,
+        "rating": null,
+        "reuseIntent": null,
+        "createdAt": "2026-10-17T15:00:00+09:00",
+        "updatedAt": "2026-10-17T15:00:00+09:00"
+      },
+      "error": null
+    },
+    "400": {
+      "noRecords": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "message": "여행 기록(매칭된 사진·완료한 장소·메모·일기)이 없어 여행기를 만들 수 없습니다."
+        }
+      }
+    },
+    "401": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "UNAUTHORIZED",
+        "message": "인증이 필요합니다."
+      }
+    },
+    "403": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "접근 권한이 없습니다."
+      }
+    },
+    "404": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "JOURNEY_NOT_FOUND",
+        "message": "Journey 를 찾을 수 없습니다."
+      }
+    },
+    "409": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "DUPLICATE_STORY",
+        "message": "이미 여행기가 있습니다."
+      }
+    },
+    "502": {
+      "success": false,
+      "data": null,
+      "error": {
+        "code": "LLM_CALL_FAILED",
+        "message": "AI 호출에 실패했습니다."
+      }
+    }
+  }
+}
