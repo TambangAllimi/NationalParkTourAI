@@ -1,6 +1,7 @@
 package com.npjourney.record.service;
 
 import com.npjourney.common.enums.MatchStatus;
+import com.npjourney.common.enums.PlaceCategory;
 import com.npjourney.journey.entity.Journey;
 import com.npjourney.journey.entity.JourneyItem;
 import com.npjourney.record.dto.VisitLogDto;
@@ -37,7 +38,7 @@ final class VisitLogAssembler {
                 items.add(toVisitLogItem(item, itemPhotos));
             }
         }
-        return new VisitLogDto(items, stripToNull(journey.getMemo()), stripToNull(diaryContent));
+        return new VisitLogDto(items, stripToNull(journey.getMemo()), stripToNull(diaryContent), journey.getStartDate());
     }
 
     /** UNMATCHED·항목 없는 사진은 버리고(방어적 재필터) 항목별로 묶는다. 각 묶음은 PHOTO_ORDER 순서다. */
@@ -60,7 +61,8 @@ final class VisitLogAssembler {
                 .filter(Objects::nonNull)
                 .toList();
         OffsetDateTime visitedAt = earliestTakenAt != null ? earliestTakenAt : item.getArrivalTime();
-        return new VisitLogItemDto(visitedAt, item.getPlaceName(), sortedPhotos.size(), memos);
+        return new VisitLogItemDto(visitedAt, item.getPlaceName(), sortedPhotos.size(), memos,
+                item.getCategory() == PlaceCategory.FOOD);
     }
 
     private static String stripToNull(String value) {

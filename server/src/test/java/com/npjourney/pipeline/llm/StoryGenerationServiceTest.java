@@ -71,6 +71,16 @@ class StoryGenerationServiceTest {
 		verifySingleStoryCall();
 	}
 
+	@Test
+	@DisplayName("AC-ST-D1 본문에 옮겨 적힌 입력 표시 '(식당·카페)' 는 지우고 돌려준다")
+	void removesFoodPlaceMarkCopiedIntoStory() {
+		respond(storyBody("점심은 국화회관(식당·카페)에서 먹었다.\n\n오후에는 녹원전통찻집(식당·카페)에 들렀다."));
+
+		String story = service().generate(NAEJANG_LOG);
+
+		assertThat(story).isEqualTo("점심은 국화회관에서 먹었다.\n\n오후에는 녹원전통찻집에 들렀다.");
+	}
+
 	// ---- D2
 
 	@Test

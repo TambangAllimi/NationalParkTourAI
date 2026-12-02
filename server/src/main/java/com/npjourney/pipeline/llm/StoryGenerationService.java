@@ -51,7 +51,7 @@ public class StoryGenerationService implements StoryGeneration {
             logOutcome(places, Outcome.REJECTED, parsed.rejectRule().name(), 0, startNanos);
             throw new BusinessException(ErrorCode.LLM_CALL_FAILED);
         }
-        String story = parsed.story();
+        String story = StoryPrompts.removeInputMarks(parsed.story());
         logOutcome(places, Outcome.OK, NO_RULE, story.codePointCount(0, story.length()), startNanos);
         return story;
     }
