@@ -48,7 +48,7 @@ function createTestTripDefaults() {
   return {
     date: getLocalDateAfter(TEST_DAYS_AHEAD),
     departurePoint: '전북대학교',
-    availableTimeStart: '08:00',
+    availableTimeStart: '09:00',
     availableTimeEnd: '18:00',
   }
 }

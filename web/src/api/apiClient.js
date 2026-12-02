@@ -19,7 +19,8 @@
     npjourney.userId      : 게스트 userId
   TODO(보안·인증 정책 확정 후): 저장 위치(쿠키 등)·만료 처리 다시 정하기 (AT-14)
 */
-export const USE_MOCK_API = import.meta.env.VITE_USE_MSW === 'true'
+// 배포 빌드(PROD)에서는 값과 상관없이 항상 실제 API를 써요. (main.jsx의 MSW 조건과 같음)
+export const USE_MOCK_API = import.meta.env.DEV && import.meta.env.VITE_USE_MSW === 'true'
 
 export const AUTH_TOKEN_KEY = 'npjourney.accessToken'
 export const USER_ID_KEY = 'npjourney.userId'
